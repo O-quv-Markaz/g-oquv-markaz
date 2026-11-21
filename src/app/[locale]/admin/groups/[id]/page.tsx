@@ -14,14 +14,17 @@ import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { formatUzs } from "@/lib/format";
 import { getGroup, groupMembers, groupPermissionFacts } from "@/lib/queries";
+import { AttendanceSheet } from "@/components/attendance/AttendanceSheet";
+import { getSheet, isMonth } from "@/lib/attendance-views";
+import { localDateKey } from "@/lib/schedule";
 import { attendanceWindowPreview } from "@/lib/schedule";
 import { requireUser } from "@/lib/session";
 import { formatDay, weekdayName } from "@/lib/weekday";
 
-export default async function GroupDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function GroupDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string; month?: string }> }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, month: rawMonth } = await searchParams;
   const user = await requireUser(["ADMIN", "TEACHER"]);
   const facts = await groupPermissionFacts(id);
   if (!facts) notFound();
@@ -43,6 +46,8 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
         orderBy: { name: "asc" }, select: { id: true, name: true, level: true, capacity: true, _count: { select: { enrollments: { where: { status: "ACTIVE" } } } } },
       })).map((x) => ({ id: x.id, name: x.name, level: x.level, full: x._count.enrollments >= x.capacity }))
     : [];
+  const nowD = getNow();
+  const sheet = tab === "attendance" ? await getSheet(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
   const first = g.schedule[0];
   const preview = first ? attendanceWindowPreview(first.startTime, first.endTime, g) : null;
 
@@ -73,7 +78,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
 
       <Tabs base={base} current={tab} items={[
         { key: "students", label: t("tabs.students") }, { key: "schedule", label: t("tabs.schedule") }, { key: "settings", label: t("tabs.settings") },
-        { key: "activity", label: t("tabs.activity"), soon: <ComingSoon /> }, { key: "attendance", label: t("tabs.attendance"), soon: <ComingSoon /> }, { key: "payments", label: t("tabs.payments"), soon: <ComingSoon /> },
+        { key: "activity", label: t("tabs.activity"), soon: <ComingSoon /> }, { key: "attendance", label: t("tabs.attendance") }, { key: "payments", label: t("tabs.payments"), soon: <ComingSoon /> },
       ]} />
 
       {tab === "students" && <GroupStudents groupId={id} members={members} capacity={g.capacity} targets={targets} archived={archived} />}
@@ -94,11 +99,12 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
               <div key={k} className="rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line"><dt className="text-sm text-muted">{tf(k)}</dt><dd className="font-display text-2xl font-bold">{val}</dd></div>
             ))}
           </dl>
+          <p className="mt-4 rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line" data-testid="policy-text"><span className="font-display font-semibold">{t("policyLabel")}: </span>{t(g.checkOutPolicy === "FLAG_ONLY" ? "policyFlag" : "policyRequired")}</p>
           {preview && first && <p className="mt-4 rounded-2xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">{tf("preview", { start: first.startTime, end: first.endTime, inOpens: preview.checkInOpens, inCloses: preview.checkInCloses, outOpens: preview.checkOutOpens, outCloses: preview.checkOutCloses })}</p>}
         </Section>
       )}
       {tab === "activity" && <EmptyState title={t("activityTitle")} text={t("activityText")} action={<ComingSoon />} />}
-      {tab === "attendance" && <EmptyState title={t("tabs.attendance")} text={t("soonAttendance")} action={<ComingSoon />} />}
+      {tab === "attendance" && (sheet ? <AttendanceSheet sheet={sheet} baseHref={`${base}?tab=attendance`} isAdmin={isAdmin} /> : <EmptyState title={t("tabs.attendance")} text={t("soonAttendance")} />)}
       {tab === "payments" && <EmptyState title={t("tabs.payments")} text={t("soonPayments")} action={<ComingSoon />} mood="happy" />}
     </div>
   );

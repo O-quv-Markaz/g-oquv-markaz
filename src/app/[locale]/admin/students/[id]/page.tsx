@@ -13,12 +13,16 @@ import { formatUzPhone } from "@/lib/phone";
 import { loadAnswers } from "@/lib/onboarding-db";
 import { getStudentDetail } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
+import { StudentAttendanceView } from "@/components/attendance/StudentAttendanceView";
+import { getStudentAttendance, isMonth } from "@/lib/attendance-views";
+import { getNow } from "@/lib/now";
+import { localDateKey } from "@/lib/schedule";
 import { formatDay } from "@/lib/weekday";
 
-export default async function StudentDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function StudentDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string; month?: string }> }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, month: rawMonth } = await searchParams;
   const user = await requireUser(["ADMIN", "TEACHER"]);
   const s = await getStudentDetail(id);
   if (!s) notFound();
@@ -29,6 +33,8 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   const tab = ["overview", "groups", "attendance", "payments"].includes(rawTab ?? "") ? rawTab! : "overview";
   const answers = tab === "overview" ? await loadAnswers(id) : {};
   const isAdmin = user.role === "ADMIN";
+  const nowD = getNow();
+  const attendance = tab === "attendance" ? await getStudentAttendance(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
   const regionLabel = (await getTranslations("regions"))(s.region as never);
   const current = s.enrollments.filter((e) => e.status === "ACTIVE");
   const past = s.enrollments.filter((e) => e.status !== "ACTIVE");
@@ -59,7 +65,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
 
       <Tabs base={base} current={tab} items={[
         { key: "overview", label: t("tabs.overview") }, { key: "groups", label: t("tabs.groups") },
-        { key: "attendance", label: t("tabs.attendance"), soon: <ComingSoon /> }, { key: "payments", label: t("tabs.payments"), soon: <ComingSoon /> },
+        { key: "attendance", label: t("tabs.attendance") }, { key: "payments", label: t("tabs.payments"), soon: <ComingSoon /> },
       ]} />
 
       {tab === "overview" && (
@@ -108,7 +114,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
         </div>
       )}
 
-      {tab === "attendance" && <EmptyState title={t("tabs.attendance")} text={t("soonAttendance")} action={<ComingSoon />} />}
+      {tab === "attendance" && attendance && <StudentAttendanceView data={attendance} baseHref={`${base}?tab=attendance`} />}
       {tab === "payments" && <EmptyState title={t("tabs.payments")} text={t("soonPayments")} action={<ComingSoon />} mood="happy" />}
     </div>
   );

@@ -102,3 +102,13 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Printing the attendance poster: hide everything except #poster */
+.print-only { display: none; }
+@media print {
+  body * { visibility: hidden !important; }
+  .print-only, .print-only * { visibility: visible !important; }
+  .print-only { display: block !important; position: absolute; inset: 0; background: #fff; }
+  body { background: #fff !important; }
+  @page { size: A4; margin: 8mm; }
+}
