@@ -2,6 +2,7 @@ import { CalendarClock, CreditCard, Library, Mail, MapPin, Phone, QrCode, ScanFa
 import { useLocale, useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
+import { AnimatedHeadline } from "@/components/effects/AnimatedHeadline";
 import { Mascot } from "@/components/brand/Mascot";
 import { LandingShell } from "@/components/landing/LandingShell";
 import { Button } from "@/components/ui/Button";
@@ -49,7 +50,7 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
           <div className={cn(wrap, "grid items-center gap-10 pb-16 pt-32 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-40")}>
           <Stagger gap={0.12} className="relative">
             <Item>
-              <h1 className="text-balance text-5xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl">{t("hero.title")}</h1>
+              <AnimatedHeadline text={t("hero.title")} className="text-balance text-5xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl" />
             </Item>
             <Item>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{t("hero.subtitle")}</p>

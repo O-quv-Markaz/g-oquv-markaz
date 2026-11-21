@@ -49,7 +49,7 @@ const statusTone: Record<string, string> = {
 };
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const t = useTranslations("status");
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold", statusTone[status] ?? statusTone.ARCHIVED)}>{label ?? t(status as never)}</span>;
+  return <span data-grow className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold", statusTone[status] ?? statusTone.ARCHIVED)}>{label ?? t(status as never)}</span>;
 }
 
 export const levelColor: Record<string, { bg: string; text: string; bar: string }> = {

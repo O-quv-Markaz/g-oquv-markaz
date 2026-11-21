@@ -295,7 +295,16 @@
     "coordBoth": "Enter both latitude and longitude, or leave both empty.",
     "rotationInvalid": "Use 10 to 300 seconds.",
     "radiusInvalid": "Use a radius from 20 to 5000 meters.",
-    "accuracyInvalid": "Use 20 to 1000 meters."
+    "accuracyInvalid": "Use 20 to 1000 meters.",
+    "amountInvalid": "Enter a whole amount greater than zero.",
+    "amountTooLarge": "That amount is too large.",
+    "methodInvalid": "Choose a payment method.",
+    "noteTooLong": "The note is too long (300 characters at most).",
+    "billingDayInvalid": "Choose a day from 1 to 28.",
+    "numberInvalid": "Enter a whole number from 0 to 30.",
+    "futureDate": "The payment date cannot be in the future.",
+    "notStudent": "Choose a student.",
+    "alreadyVoid": "This payment is already voided."
   },
   "regions": {
     "karakalpakstan": "Karakalpakstan",
@@ -1251,5 +1260,16 @@
       "run": "{n} in a row",
       "noData": "No finished lessons yet"
     }
+  },
+  "billing": {
+    "title": "Billing",
+    "subtitle": "When an unpaid invoice counts as overdue.",
+    "graceDays": "Grace days",
+    "graceHint": "Days after the due date before an unpaid invoice counts as overdue.",
+    "dueSoonDays": "Due-soon days",
+    "dueSoonHint": "How many days before the due date an invoice is shown as due soon.",
+    "saved": "Billing settings saved.",
+    "save": "Save billing settings",
+    "overdueNote": "Overdue payments never block attendance, QR scanning or any student feature."
   }
 }

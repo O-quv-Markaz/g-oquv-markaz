@@ -7,6 +7,7 @@ export function ComingSoon({ className }: { className?: string }) {
   const t = useTranslations("common");
   return (
     <span
+      data-grow
       className={cn(
         "inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sun px-2.5 py-0.5 text-[11px] font-extrabold text-deep",
         "shadow-[inset_0_1px_1px_rgb(255_255_255/0.7),0_2px_0_#d9a93f]",

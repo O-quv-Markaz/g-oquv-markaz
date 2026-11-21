@@ -10,7 +10,9 @@ export type Action =
   | "schedule:read"
   // Step 4: QR attendance
   | "attendance:scan" | "attendance:read" | "attendance:readStudent" | "attendance:override"
-  | "lesson:cancel" | "lesson:uncancel" | "qr:view" | "qr:manage" | "settings:attendance";
+  | "lesson:cancel" | "lesson:uncancel" | "qr:view" | "qr:manage" | "settings:attendance"
+  // Step 5: payments and debtors. Money is the admin's; a student may read only their own.
+  | "payment:read" | "payment:record" | "payment:void" | "invoice:adjust" | "billing:manage" | "settings:billing";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -65,7 +67,7 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "teacher:read":
         return res.id === actor.id; // only their own record
       default:
-        return false; // teacher:* management, student writes, override conflicts
+        return false; // teacher:* management, student writes, override conflicts, all money actions
     }
   }
 
@@ -79,7 +81,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return !!res.studentIds?.includes(actor.id);
       case "student:read":
       case "attendance:readStudent":
-        return res.id === actor.id;
+      case "payment:read":
+        return res.id === actor.id; // own invoices and payments only
       default:
         return false;
     }

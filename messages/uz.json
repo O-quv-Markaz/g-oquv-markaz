@@ -295,7 +295,16 @@
     "coordBoth": "Kenglik va uzunlikni birga kiriting yoki ikkalasini ham boʻsh qoldiring.",
     "rotationInvalid": "10 dan 300 soniyagacha kiriting.",
     "radiusInvalid": "Masofani 20 dan 5000 metrgacha kiriting.",
-    "accuracyInvalid": "20 dan 1000 metrgacha kiriting."
+    "accuracyInvalid": "20 dan 1000 metrgacha kiriting.",
+    "amountInvalid": "Noldan katta butun summani kiriting.",
+    "amountTooLarge": "Bu summa juda katta.",
+    "methodInvalid": "Toʻlov usulini tanlang.",
+    "noteTooLong": "Izoh juda uzun (koʻpi bilan 300 belgi).",
+    "billingDayInvalid": "1 dan 28 gacha kunni tanlang.",
+    "numberInvalid": "0 dan 30 gacha butun son kiriting.",
+    "futureDate": "Toʻlov sanasi kelajakda boʻlishi mumkin emas.",
+    "notStudent": "Oʻquvchini tanlang.",
+    "alreadyVoid": "Bu toʻlov allaqachon bekor qilingan."
   },
   "regions": {
     "karakalpakstan": "Qoraqalpogʻiston",
@@ -1251,5 +1260,16 @@
       "run": "ketma-ket {n} ta",
       "noData": "Hali tugagan dars yoʻq"
     }
+  },
+  "billing": {
+    "title": "Toʻlovlar",
+    "subtitle": "Toʻlanmagan hisob qachon muddati oʻtgan hisoblanadi.",
+    "graceDays": "Imtiyozli kunlar",
+    "graceHint": "Toʻlov muddatidan keyin, toʻlanmagan hisob muddati oʻtgan deb hisoblanguncha kunlar soni.",
+    "dueSoonDays": "Muddat yaqinlashishi (kun)",
+    "dueSoonHint": "Toʻlov muddatiga necha kun qolganda hisob “yaqinda muddati” deb koʻrsatiladi.",
+    "saved": "Toʻlov sozlamalari saqlandi.",
+    "save": "Toʻlov sozlamalarini saqlash",
+    "overdueNote": "Muddati oʻtgan toʻlov davomatni, QR skanerlashni va oʻquvchining boshqa imkoniyatlarini hech qachon cheklamaydi."
   }
 }

@@ -138,3 +138,37 @@ node scripts/e2e-step5-onboarding.cjs   # onboarding finish screen at 12 widths
 E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... DEMO_SEED_PASSWORD=... node scripts/e2e-step5-shells.cjs   # needs `pnpm db:seed:demo`
 ```
 `pnpm test` also guards against two pages resolving to the same URL (the "parallel pages" startup error).
+
+## Visual effects (Step 5)
+
+- **Grid background** (`GridCursorBackground`, root layout): a graph-paper layer behind all content; cells around the mouse light up and fade
+  out over ~1.8 s. Canvas + `requestAnimationFrame` only while a cell is lit. Off on touch devices and with reduced motion.
+  The page gradient lives on `<html>` so the layer (z-index −1) sits above it and below everything else.
+- **Hover grow** (`HoverGrow`, root layout): one delegated listener scales buttons, links, tabs and `data-grow` chips/badges/icons ×1.05, short
+  headings and cards ×1.02, via the independent CSS `scale` property (never fights other transforms, never shifts layout). Opt out
+  with `data-no-grow`; opt in with `data-grow` (or `data-grow="card"`). Never on inputs, table rows, paragraphs or disabled things.
+- **Hero headline** (`AnimatedHeadline`): plain text is server-rendered; after mount it is split into words and re-animates every 4 s
+  (3D rise + blur + gradient shimmer). Pauses when the tab is hidden or the headline is off screen; `aria-label` keeps the full text.
+- `node scripts/e2e-step5-effects.cjs` checks all three (needs a running server).
+
+## Payments and debtors (Step 5, B1: rules, data and API; screens come next)
+
+- **Money** is whole UZS (`formatUzs(450000,"uz")` → `450 000 soʻm`, `UZS`, `сум`). Dates are Asia/Tashkent calendar days; every function takes `now`
+  (so `APP_FAKE_NOW` works). Rules live in `src/lib/billing-core.ts` (pure, unit-tested), database operations in `src/lib/billing-db.ts`.
+- **Invoices**: one per enrollment per monthly period, generated from `joinedAt`, due on the first day of the period (payment in advance),
+  amount = fee **snapshot** (`Enrollment.monthlyFeeOverride`, else `Group.monthlyFee`). `Enrollment.billingDay` (1-28, empty = joining day)
+  shapes periods generated afterwards; a period is never shorter than 20 days. Generation stops when the student leaves / the group is archived
+  or ends; unpaid invoices that start after that are removed.
+- **Statuses** (derived): `PAID`, `OVERDUE` (owed and today > due + `graceDays`), `PARTIAL`, `DUE_SOON` (due within `dueSoonDays`), `UNPAID`.
+  `graceDays` (3) and `dueSoonDays` (5) are on Admin → Settings → Billing.
+- **Payments**: methods `CASH | CARD | BANK_TRANSFER | OTHER`, not in the future, sequential `receiptNo`, partial and multi-month payments allowed.
+  Allocation is oldest unpaid invoice first and is **recomputed** from the active payments; what no invoice can take is credit and is applied
+  automatically when later invoices appear. Voiding (admin, reason) keeps the payment with status `VOID`; adjusting an invoice (admin, reason)
+  keeps `originalAmount`. Every money action writes an `AuditLog` row; each runs in one transaction and `idempotencyKey` makes a retry return the same receipt.
+- **Overdue never blocks anything**: no attendance, QR or student feature reads billing.
+- **Generation**: lazy (`ensureInvoices` when billing data is read) and via the protected, idempotent endpoint:
+
+```bash
+curl -X POST -H "x-cron-secret: $CRON_SECRET" https://your-site/api/cron/billing   # run daily
+```
+- Tests: `pnpm test` builds a throw-away SQLite database from the migrations for the money tests.

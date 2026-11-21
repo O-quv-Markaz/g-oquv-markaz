@@ -42,14 +42,16 @@ model User {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  onboarding    OnboardingAnswer[]
-  enrollments   Enrollment[]
-  taughtGroups  Group[]            @relation("GroupTeacher")
-  attendance    Attendance[]
-  payments      Payment[]
-  xpEvents      XpEvent[]
-  announcements Announcement[]
-  auditLogs     AuditLog[]
+  onboarding       OnboardingAnswer[]
+  enrollments      Enrollment[]
+  taughtGroups     Group[]            @relation("GroupTeacher")
+  attendance       Attendance[]
+  xpEvents         XpEvent[]
+  announcements    Announcement[]
+  auditLogs        AuditLog[]
+  invoices         Invoice[]          @relation("StudentInvoices")
+  payments         Payment[]          @relation("StudentPayments")
+  paymentsReceived Payment[]          @relation("PaymentsReceived")
 
   @@index([role, status])
   @@index([nameSearch])
@@ -106,10 +108,12 @@ model Enrollment {
   status             String    @default("ACTIVE") // ACTIVE | LEFT | TRANSFERRED
   joinedAt           DateTime  @default(now())
   leftAt             DateTime?
-  monthlyFeeOverride Int? // used by payments in Step 5
+  monthlyFeeOverride Int? // UZS, replaces Group.monthlyFee for this student when set
+  billingDay         Int? // 1..28; null = the day of the month the student joined (capped at 28)
   note               String?
   student            User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   group              Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  invoices           Invoice[]
 
   @@index([studentId, status])
   @@index([groupId, status])
@@ -127,22 +131,6 @@ model GroupSchedule {
 }
 
 // ---------- Attendance (Step 4) ----------
-// ---------- Payments (Step 5) ----------
-model Payment {
-  id      String    @id @default(cuid())
-  userId  String
-  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  period  String // "YYYY-MM"
-  amount  Int // UZS
-  dueDate DateTime
-  paidAt  DateTime?
-  status  String    @default("PENDING") // PENDING | PAID | OVERDUE
-  note    String?
-
-  @@index([userId, period])
-  @@index([status, dueDate])
-}
-
 // ---------- Learning & gamification (Steps 6-7) ----------
 model Material {
   id        String   @id @default(cuid())
@@ -253,4 +241,66 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// ---------- Payments and debtors (Step 5) ----------
+// Money is whole UZS. Dates are center-local "YYYY-MM-DD" strings (Asia/Tashkent), instants are UTC.
+model Invoice {
+  id             String    @id @default(cuid())
+  enrollmentId   String
+  studentId      String
+  groupId        String // snapshot of where the student studied
+  periodStart    String
+  periodEnd      String
+  dueDate        String // = periodStart (payment in advance)
+  amount         Int // effective amount (after an admin adjustment)
+  originalAmount Int // snapshot of the fee when the invoice was generated
+  adjustReason   String?
+  adjustedById   String?
+  adjustedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  enrollment  Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  student     User                @relation("StudentInvoices", fields: [studentId], references: [id], onDelete: Cascade)
+  allocations PaymentAllocation[]
+
+  @@unique([enrollmentId, periodStart])
+  @@index([studentId, dueDate])
+  @@index([groupId, dueDate])
+}
+
+model Payment {
+  id             String    @id @default(cuid())
+  studentId      String
+  amount         Int
+  method         String // CASH | CARD | BANK_TRANSFER | OTHER
+  paidAt         DateTime
+  note           String?
+  receivedById   String
+  receiptNo      Int       @unique
+  idempotencyKey String?   @unique
+  status         String    @default("ACTIVE") // ACTIVE | VOID
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  createdAt      DateTime  @default(now())
+
+  student     User                @relation("StudentPayments", fields: [studentId], references: [id], onDelete: Cascade)
+  receivedBy  User                @relation("PaymentsReceived", fields: [receivedById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@index([studentId, paidAt])
+}
+
+/// Derived data: rebuilt from the active payments and the invoices of a student whenever either changes.
+model PaymentAllocation {
+  id        String  @id @default(cuid())
+  paymentId String
+  invoiceId String
+  amount    Int
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([invoiceId])
 }

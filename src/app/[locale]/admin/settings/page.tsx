@@ -2,7 +2,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireCan } from "@/components/admin/guard";
 import { PageHeader } from "@/components/admin/common";
 import { SectionTabs } from "@/components/attendance/SectionTabs";
+import { BillingSettingsForm } from "@/components/admin/BillingSettingsForm";
 import { SettingsForm, SoonLists } from "@/components/attendance/SettingsForm";
+import { getBillingSettings } from "@/lib/billing-db";
 import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
 
@@ -11,8 +13,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   setRequestLocale(locale);
   const user = await requireUser(["ADMIN", "TEACHER"]);
   requireCan(user, "settings:attendance", locale);
+  requireCan(user, "settings:billing", locale);
   const t = await getTranslations("att");
   const s = await getSettings();
+  const billing = await getBillingSettings();
   const tabs = [{ key: "today", label: t("tabs.today"), href: "/admin/attendance" }, { key: "qr", label: t("tabs.qr"), href: "/admin/attendance/qr" }, { key: "settings", label: t("tabs.settings"), href: "/admin/settings" }];
   return (
     <>
@@ -27,6 +31,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           defaultCheckOutOpensMinutesBefore: s.defaultWindows.checkOutOpensMinutesBefore, defaultCheckOutClosesMinutesAfter: s.defaultWindows.checkOutClosesMinutesAfter,
           defaultCheckOutPolicy: s.defaultCheckOutPolicy,
         }} />
+        <BillingSettingsForm initial={billing} />
         <SoonLists />
       </div>
     </>

@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import "@fontsource-variable/rubik/wght.css";
 import "@fontsource-variable/nunito/wght.css";
 import "../globals.css";
+import { GridCursorBackground } from "@/components/effects/GridCursorBackground";
+import { HoverGrow } from "@/components/effects/HoverGrow";
 import { Providers } from "@/components/layout/Providers";
 import { routing } from "@/i18n/routing";
 
@@ -33,7 +35,11 @@ export default async function LocaleLayout({
     <html lang={locale} suppressHydrationWarning>
       <body>
         <NextIntlClientProvider messages={messages}>
-          <Providers>{children}</Providers>
+          <Providers>
+            <GridCursorBackground />
+            <HoverGrow />
+            {children}
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

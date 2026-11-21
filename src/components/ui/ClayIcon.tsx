@@ -45,6 +45,7 @@ export function ClayTile({
   return (
     <span
       aria-hidden
+      data-grow
       className={cn("relative inline-grid shrink-0 place-items-center rounded-[30%] text-white shadow-clay", className)}
       style={{ width: size, height: size, background: `linear-gradient(160deg, ${a}, ${b})` }}
     >
