@@ -81,8 +81,8 @@ async function login(browser, phone, password, urlRe, geo = CENTER) {
   const states = {
     admin: await login(browser, process.env.E2E_ADMIN_PHONE, process.env.E2E_ADMIN_PASSWORD, /\/en\/admin/),
     teacher: await login(browser, kids.teacher.phone, demoPw, /\/en\/admin/),
-    student: await login(browser, dashStudent.phone, demoPw, /\/en\/(dashboard|onboarding)/),
-    flow: await login(browser, flowStudent.phone, demoPw, /\/en\/(dashboard|onboarding)/),
+    student: await login(browser, dashStudent.phone, demoPw, /\/(en|uz|ru)\/(dashboard|onboarding)/),
+    flow: await login(browser, flowStudent.phone, demoPw, /\/(en|uz|ru)\/(dashboard|onboarding)/),
   };
   // /attend keeps the student in their own language, so the preference must match the language being captured
   await prisma.user.updateMany({ where: { id: { in: [dashStudent.id, flowStudent.id] } }, data: { onboardingCompletedAt: new Date(), preferredLocale: LOCALES[0] } });
