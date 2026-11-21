@@ -13,9 +13,9 @@ export function QrCodeView({ value, size = 320, className, label }: { value: str
     return () => { live = false; };
   }, [value, size]);
   return (
-    <div className={cn("grid place-items-center rounded-3xl bg-white p-3 shadow-lift", className)} style={{ width: size, height: size, maxWidth: "100%" }} data-testid="qr-image">
+    <div className={cn("grid aspect-square w-full place-items-center rounded-3xl bg-white p-3 shadow-lift", className)} style={{ maxWidth: size }} data-testid="qr-image">
       {src ? // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={label ?? "QR"} width={size} height={size} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-2xl bg-line/60" />}
+        <img src={src} alt={label ?? "QR"} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-2xl bg-line/60" />}
     </div>
   );
 }

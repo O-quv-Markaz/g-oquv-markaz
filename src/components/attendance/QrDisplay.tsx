@@ -29,7 +29,7 @@ export function QrDisplay({ brandName }: { brandName: string }) {
               </div>
             )}
           </>
-        ) : <div className="h-[420px] w-[420px] max-w-full animate-pulse rounded-3xl bg-white/60" />}
+        ) : <div className="aspect-square w-full max-w-[420px] animate-pulse rounded-3xl bg-white/60" />}
       </div>
     </main>
   );

@@ -5,12 +5,12 @@ export interface PosterLang { code: string; title: string; steps: string[]; foot
 /** A4 poster: brand, a big QR, and the 3 steps in EN / UZ / RU. */
 export function Poster({ brand, tagline, url, langs }: { brand: string; tagline: string; url: string; langs: PosterLang[] }) {
   return (
-    <div id="poster" className="mx-auto flex min-h-[270mm] w-[190mm] flex-col items-center gap-6 bg-white p-10 text-center text-[#073A4B]">
+    <div id="poster" className="mx-auto flex w-[190mm] flex-col items-center gap-5 bg-white p-6 text-center text-[#073A4B]">
       <div>
         <p className="font-display text-6xl font-bold">{brand}</p>
         <p className="mt-1 text-xl">{tagline}</p>
       </div>
-      <QrCodeView value={url} size={560} className="!shadow-none ring-4 ring-[#073A4B]" />
+      <QrCodeView value={url} size={500} className="!shadow-none ring-4 ring-[#073A4B]" />
       <div className="grid w-full grid-cols-3 gap-6 text-left">
         {langs.map((l) => (
           <div key={l.code} className="rounded-2xl border-2 border-[#073A4B]/20 p-4">

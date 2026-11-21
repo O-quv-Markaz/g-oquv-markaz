@@ -47,7 +47,7 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
   return (
     <div className="space-y-5" data-testid="student-attendance">
       <Stagger gap={0.06} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Item><TiltCard className="card flex h-full items-center gap-4 p-5">
+        <Item><TiltCard className="card flex h-full flex-wrap items-center gap-x-4 gap-y-2 p-5">
           <ProgressRing value={data.percent ?? 0} size={84} stroke={10} color="rgb(var(--mint))"><span className="font-display text-xl font-bold" data-testid="percent">{data.percent === null ? "—" : <><AnimatedNumber value={data.percent} />%</>}</span></ProgressRing>
           <div className="min-w-0"><p className="font-display text-lg font-semibold">{t("percent")}</p>{data.percent === null && <p className="text-sm text-muted">{t("noData")}</p>}</div>
         </TiltCard></Item>
@@ -56,9 +56,9 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
           <p className="mt-2 font-display text-4xl font-bold" data-testid="streak"><AnimatedNumber value={data.streak} /></p>
           <p className="font-semibold">{t("streak")}</p><p className="text-sm text-muted">{t("streakHint")}</p>
         </TiltCard></Item>
-        <Item className="sm:col-span-2 lg:col-span-1"><div className="card grid h-full grid-cols-4 gap-2 p-5 text-center">
+        <Item className="sm:col-span-2 lg:col-span-1"><div className="card grid h-full grid-cols-2 gap-3 p-5 text-center sm:grid-cols-4 lg:grid-cols-2">
           {([["present", data.totals.present, "bg-mint/70"], ["late", data.totals.late, "bg-sun"], ["absent", data.totals.absent, "bg-pink text-white"], ["excused", data.totals.excused, "bg-primary/30"]] as const).map(([k, n, c]) => (
-            <div key={k}><span className={cn("mx-auto grid h-12 w-12 place-items-center rounded-2xl font-display text-xl font-bold text-deep", c)} data-testid={`total-${k}`}>{n}</span><p className="mt-2 text-xs font-semibold text-muted">{t(k)}</p></div>
+            <div key={k}><span className={cn("mx-auto grid h-12 w-12 place-items-center rounded-2xl font-display text-xl font-bold text-deep", c)} data-testid={`total-${k}`}>{n}</span><p className="mt-2 break-words text-xs font-semibold text-muted">{t(k)}</p></div>
           ))}
         </div></Item>
       </Stagger>
@@ -105,7 +105,7 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
                   {r.flagged && <p className="flex items-center gap-1 text-sm font-semibold text-coral"><MapPin className="h-3.5 w-3.5" />{t("flagged")}</p>}
                 </div>
                 <div className="text-right">
-                  <StatusBadge status={r.status === "PRESENT" ? "ACTIVE" : r.status === "EXCUSED" ? "PLANNED" : "INACTIVE"} label={label(r)} />
+                  <StatusBadge status={r.status === "PRESENT" ? "ACTIVE" : r.status === "EXCUSED" ? "PLANNED" : "INACTIVE"} label={r.status === "PRESENT" ? ts("PRESENT") : label(r)} />
                   {r.status === "PRESENT" && r.late > 0 && <p className="mt-1 text-sm font-semibold text-coral">{ts("late", { n: r.late })}</p>}
                 </div>
               </li>

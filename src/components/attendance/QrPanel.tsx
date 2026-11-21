@@ -58,7 +58,7 @@ export function QrPanel({ isAdmin, poster }: { isAdmin: boolean; poster: React.R
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_1fr]">
-      <div className="card flex flex-col items-center gap-4 p-6 print:hidden" data-testid="qr-panel">
+      <div className="card flex min-w-0 flex-col items-center gap-4 p-6 print:hidden" data-testid="qr-panel">
         {info ? (
           <>
             <QrCodeView value={info.url} size={340} label={t("title")} />
@@ -69,10 +69,10 @@ export function QrPanel({ isAdmin, poster }: { isAdmin: boolean; poster: React.R
             <p className="max-w-full break-all rounded-xl bg-surface-2 px-3 py-2 text-center text-xs text-muted ring-1 ring-line" data-testid="qr-url">{info.url}</p>
             <p className="text-xs text-muted">{t("version", { n: info.version })}</p>
           </>
-        ) : <div className="h-[340px] w-[340px] max-w-full animate-pulse rounded-3xl bg-line/60" aria-label={t("loading")} />}
+        ) : <div className="aspect-square w-full max-w-[340px] animate-pulse rounded-3xl bg-line/60" aria-label={t("loading")} />}
       </div>
 
-      <div className="space-y-5 print:hidden">
+      <div className="min-w-0 space-y-5 print:hidden">
         <div className="card flex flex-wrap gap-2 p-5">
           <Button type="button" onClick={() => window.print()} data-testid="print-poster"><Printer className="h-5 w-5" />{t("print")}</Button>
           <Button type="button" variant="ghost" onClick={download} data-testid="download-png"><Download className="h-5 w-5" />{t("download")}</Button>

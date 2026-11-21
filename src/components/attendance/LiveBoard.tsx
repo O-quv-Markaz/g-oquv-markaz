@@ -131,7 +131,7 @@ function StudentRow({ s, phase, onOverride, onReject, onConfirm }: { s: BoardStu
       </div>
       {pending && ev && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-coral/15 px-3 py-2" data-testid="flagged">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#b24a22] dark:text-coral"><AlertTriangle className="h-4 w-4" />{t("loc.flagged")}{ev.distance !== null ? ` · ${t("loc.distance", { n: ev.distance })}` : ` · ${t("loc.unavailable")}`}</p>
+          <p className="flex min-w-0 flex-1 basis-48 items-start gap-1.5 text-sm font-semibold text-[#b24a22] dark:text-coral"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{t("loc.flagged")}{ev.distance !== null ? ` · ${t("loc.distance", { n: ev.distance })}` : ` · ${t("loc.unavailable")}`}</span></p>
           <div className="flex gap-1.5">
             <button type="button" onClick={() => onConfirm(s, pending)} data-testid="confirm-loc" className="flex items-center gap-1 rounded-xl bg-mint px-3 py-1.5 text-sm font-bold text-deep"><Check className="h-4 w-4" />{t("loc.confirm")}</button>
             <button type="button" onClick={() => onReject(s, pending)} data-testid="reject-loc" className="flex items-center gap-1 rounded-xl bg-pink px-3 py-1.5 text-sm font-bold text-white"><X className="h-4 w-4" />{t("loc.reject")}</button>
