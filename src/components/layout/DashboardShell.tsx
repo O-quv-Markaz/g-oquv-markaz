@@ -108,7 +108,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         {nav.filter((n) => n.href).map(({ key, label, Icon, href }) => (
           <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
             className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-2 text-[11px] font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
-            <Icon className="h-5 w-5" /><span className="max-w-full truncate">{label}</span>
+            <Icon className="h-5 w-5" /><span className={cn("max-w-full truncate", !isActive(href) && "sr-only min-[480px]:not-sr-only")}>{label}</span>
           </Link>
         ))}
       </nav>

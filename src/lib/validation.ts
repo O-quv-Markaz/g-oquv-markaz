@@ -46,6 +46,13 @@ export const fullName = z
   .min(2, "nameRequired")
   .max(80, "nameLong");
 
+function dateOfBirthOk(v: string) {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return false;
+  const age = (Date.now() - d.getTime()) / (365.25 * 864e5);
+  return age >= 4 && age <= 100;
+}
+
 export const dateOfBirth = z
   .string({ error: "dobRequired" })
   .min(1, "dobRequired")
@@ -101,7 +108,8 @@ export const profileSchema = z.object({
   bio: z.string().trim().max(300, "bioLong").optional().transform((v) => v || null),
   phone,
   email: optionalEmail,
-  dateOfBirth,
+  // optional here: staff accounts have no date of birth. Students are checked in the form and the action.
+  dateOfBirth: z.string().optional().refine((v) => !v || dateOfBirthOk(v), "dobInvalid"),
   gender,
   region: z.enum(REGIONS, { error: "regionInvalid" }),
   district: z.string().trim().min(2, "districtRequired").max(60, "districtRequired"),

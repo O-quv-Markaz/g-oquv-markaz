@@ -88,3 +88,21 @@ describe("validation: group / teacher / student", () => {
     expect(studentSchema.safeParse({ fullName: "Ali Valiyev", phone: "+998 90 111 22 33", dateOfBirth: "2012-01-01", guardianPhone: "12" }).success).toBe(false);
   });
 });
+
+import { formatDay, scheduleSummary, weekdayName } from "./weekday";
+describe("locale-stable names (no Intl, so server and client always match)", () => {
+  it("weekday names per language, 0 = Sunday", () => {
+    expect(weekdayName("en", 1)).toBe("Mon");
+    expect(weekdayName("uz", 1, "long")).toBe("Dushanba");
+    expect(weekdayName("ru", 0, "long")).toBe("Воскресенье");
+    expect(weekdayName("xx", 3)).toBe("Wed");
+  });
+  it("formats dates in the Tashkent timezone", () => {
+    expect(formatDay("en", "2026-11-22T20:00:00Z")).toBe("23 Nov 2026"); // already Monday in Tashkent
+    expect(formatDay("uz", "2026-01-05T00:00:00Z")).toBe("5 yan 2026");
+    expect(formatDay("ru", new Date("2026-12-31T20:00:00Z"))).toBe("1 янв. 2027");
+  });
+  it("summarizes schedules Monday-first and merges equal times", () => {
+    expect(scheduleSummary("en", [{ weekday: 3, startTime: "10:00", endTime: "11:30" }, { weekday: 1, startTime: "10:00", endTime: "11:30" }, { weekday: 0, startTime: "09:00", endTime: "10:00" }])).toBe("Mon, Wed 10:00–11:30 · Sun 09:00–10:00");
+  });
+});

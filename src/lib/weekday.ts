@@ -1,11 +1,29 @@
-/** Localized weekday names via Intl (0 = Sunday). 2024-01-07 was a Sunday. */
+import { localDateKey } from "./schedule";
+
+/**
+ * Names are explicit tables instead of Intl: Node and browsers ship different CLDR data for Uzbek,
+ * which caused server/client text mismatches (hydration errors). 0 = Sunday.
+ */
+const WEEKDAYS: Record<string, { short: string[]; long: string[] }> = {
+  en: { short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], long: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] },
+  uz: { short: ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"], long: ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"] },
+  ru: { short: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], long: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"] },
+};
+const MONTHS: Record<string, string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  uz: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"],
+  ru: ["янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."],
+};
+
 export function weekdayName(locale: string, weekday: number, style: "short" | "long" = "short"): string {
-  const d = new Date(Date.UTC(2024, 0, 7 + weekday));
-  const s = new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(d);
-  return s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+  return (WEEKDAYS[locale] ?? WEEKDAYS.en!)[style][((weekday % 7) + 7) % 7]!;
 }
-export function formatDay(locale: string, iso: string | Date, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
-  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: "Asia/Tashkent" }).format(typeof iso === "string" ? new Date(iso) : iso);
+
+/** "21 Nov 2026" in the center's timezone, identical on server and client. */
+export function formatDay(locale: string, iso: string | Date): string {
+  const key = localDateKey(typeof iso === "string" ? new Date(iso) : iso);
+  const [y, m, d] = key.split("-").map(Number) as [number, number, number];
+  return `${d} ${(MONTHS[locale] ?? MONTHS.en!)[m - 1]} ${y}`;
 }
 
 /** "Mon, Wed 10:00–11:30 · Fri 16:00–17:00" (Monday first, slots with equal times merged). */

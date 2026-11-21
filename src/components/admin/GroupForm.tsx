@@ -25,11 +25,6 @@ export interface GroupFormValues {
   checkInOpensMinutesBefore: number; checkInClosesMinutesAfter: number; checkOutOpensMinutesBefore: number; checkOutClosesMinutesAfter: number;
   schedule: Slot[];
 }
-export const defaultGroupValues = (): GroupFormValues => ({
-  name: "", level: "A1", description: "", teacherId: "", room: "", capacity: 12, monthlyFee: 500000,
-  startDate: localDateKey(new Date()), endDate: "", status: "ACTIVE", ...DEFAULT_WINDOWS, schedule: [],
-});
-
 export interface TeacherOption { id: string; fullName: string }
 
 export function GroupForm({

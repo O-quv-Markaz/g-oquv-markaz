@@ -1,7 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireCan } from "@/components/admin/guard";
 import { PageHeader } from "@/components/admin/common";
-import { defaultGroupValues, GroupForm } from "@/components/admin/GroupForm";
+import { GroupForm } from "@/components/admin/GroupForm";
+import { defaultGroupValues } from "@/lib/group-form";
 import { teacherOptions } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
 

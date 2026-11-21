@@ -59,7 +59,7 @@ export function TeachersView({ rows, filtered }: { rows: TeacherRow[]; filtered:
                   {rows.map((r) => (
                     <tr key={r.id} className="border-t border-line/70 transition-colors hover:bg-primary/5">
                       <td className="px-5 py-3"><Link href={`/admin/teachers/${r.id}`} className="flex items-center gap-3 font-display font-semibold"><UserAvatar name={r.fullName} url={r.avatarUrl} size={40} />{r.fullName}</Link></td>
-                      <td className="px-3 py-3 text-muted">{formatUzPhone(r.phone)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted">{formatUzPhone(r.phone)}</td>
                       <td className="px-3 py-3 text-center font-semibold">{r.groups}</td>
                       <td className="px-3 py-3 text-center font-semibold">{r.students}</td>
                       <td className="px-5 py-3"><StatusBadge status={r.status} label={ts(r.status as never)} /></td>

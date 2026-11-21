@@ -78,7 +78,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
               return (
                 <li key={`${l.groupId}-${i}`}>
                   <Link href={`/admin/groups/${g.id}`} className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl p-3.5 ring-1 transition-colors hover:bg-primary/5", live ? "bg-primary/10 ring-primary" : "bg-surface-2 ring-line", past && "opacity-60")}>
-                    <span className="w-28 shrink-0 font-display text-lg font-bold">{l.startTime}–{l.endTime}</span>
+                    <span className="w-36 shrink-0 whitespace-nowrap font-display text-lg font-bold">{l.startTime}–{l.endTime}</span>
                     <span className="min-w-0 flex-1"><span className="block truncate font-display font-semibold">{g.name}</span>
                       <span className="flex flex-wrap gap-x-3 text-sm text-muted">{isAdmin && g.teacher && <span>{td("withTeacher", { name: g.teacher.fullName })}</span>}{g.room && <span className="flex items-center gap-1"><DoorOpen className="h-3.5 w-3.5" />{g.room}</span>}<span>{td("students_n", { n: g.activeCount })}</span></span></span>
                     {live && <span className="rounded-full bg-pink px-2.5 py-0.5 text-xs font-bold text-white">{td("inProgress")}</span>}

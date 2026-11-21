@@ -74,7 +74,7 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
                   {rows.map((r) => (
                     <tr key={r.id} className="border-t border-line/70 transition-colors hover:bg-primary/5" data-testid="student-row">
                       <td className="px-5 py-3"><Link href={`/admin/students/${r.id}`} className="flex items-center gap-3 font-display font-semibold"><UserAvatar name={r.fullName} url={r.avatarUrl} size={38} />{r.fullName}</Link></td>
-                      <td className="px-3 py-3 text-muted">{formatUzPhone(r.phone)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted">{formatUzPhone(r.phone)}</td>
                       <td className="px-3 py-3">{groupChips(r)}</td>
                       <td className="px-3 py-3"><StatusBadge status={r.status} /></td>
                       <td className="px-5 py-3 text-sm text-muted">{formatDay(locale, r.createdAt)}</td>
