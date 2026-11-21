@@ -1,3 +1,4 @@
+import { getNow } from "@/lib/now";
 import { ArrowLeft, CalendarDays, Coins, DoorOpen, UserRound } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -80,7 +81,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
         <div className="space-y-5">
           {g.schedule.length === 0 ? <EmptyState compact title={t("scheduleEmpty")} /> : (
             <>
-              <WeeklyTimetable linkGroups={false} nowIso={new Date().toISOString()} groups={[{ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, schedule: g.schedule }]} />
+              <WeeklyTimetable linkGroups={false} nowIso={getNow().toISOString()} groups={[{ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, schedule: g.schedule }]} />
               <Section><ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{g.schedule.map((s) => <li key={s.id} className="rounded-2xl bg-surface-2 px-4 py-3 font-semibold ring-1 ring-line">{weekdayName(locale, s.weekday, "long")} · {s.startTime}–{s.endTime}</li>)}</ul></Section>
             </>
           )}

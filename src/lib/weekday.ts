@@ -36,3 +36,9 @@ export function scheduleSummary(locale: string, slots: { weekday: number; startT
   }
   return [...byTime.entries()].map(([time, days]) => `${days.map((d) => weekdayName(locale, d)).join(", ")} ${time}`).join(" · ");
 }
+
+/** "09:41" in the center's timezone (UTC+5), identical on server and client. */
+export function timeOfDay(iso: string | Date): string {
+  const d = new Date((typeof iso === "string" ? new Date(iso) : iso).getTime() + 5 * 3600_000);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}

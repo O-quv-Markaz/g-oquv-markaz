@@ -1,3 +1,4 @@
+import { getNow } from "@/lib/now";
 import { ArrowLeft, Mail, Phone } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -65,7 +66,7 @@ export default async function TeacherDetail({ params }: { params: Promise<{ loca
       </Section>
       <Section title={t("detail.schedule")}>
         {groups.length === 0 ? <EmptyState compact title={t("detail.noSchedule")} /> : (
-          <WeeklyTimetable nowIso={new Date().toISOString()} groups={groups.map((g) => ({ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, schedule: g.schedule }))} />
+          <WeeklyTimetable nowIso={getNow().toISOString()} groups={groups.map((g) => ({ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, schedule: g.schedule }))} />
         )}
       </Section>
     </div>
