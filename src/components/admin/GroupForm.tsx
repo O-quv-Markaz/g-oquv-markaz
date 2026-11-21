@@ -198,7 +198,7 @@ export function GroupForm({
   ];
 
   return (
-    <form onSubmit={submit} noValidate className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+    <form method="post" onSubmit={submit} noValidate className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         {sections.map((s, i) => <motion.div key={i} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.45 }}>{s}</motion.div>)}
       </div>

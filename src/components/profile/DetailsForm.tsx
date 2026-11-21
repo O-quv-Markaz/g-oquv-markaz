@@ -64,7 +64,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
   }
 
   return (
-    <form onSubmit={submit} noValidate className="card space-y-4 p-6">
+    <form method="post" onSubmit={submit} noValidate className="card space-y-4 p-6">
       <h2 className="text-xl font-semibold">{t("details.title")}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("details.fullName")} error={E("fullName")} htmlFor="p-name">

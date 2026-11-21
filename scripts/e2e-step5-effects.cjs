@@ -1,7 +1,11 @@
 /* Step 5 / A5-A7: grid cursor background, hover grow, animated headline. */
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const BASE = process.env.BASE || "http://localhost:3000";
-const OUT = process.env.OUT || "/tmp/s5";
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
+fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 const liveInk = (page) => page.evaluate(() => { const c = document.querySelectorAll("[data-grid-bg] canvas")[1]; if (!c) return -1; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++; return n; });

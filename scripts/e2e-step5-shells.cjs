@@ -1,8 +1,12 @@
 /* Step 5 / A4: app-shell scrolling for the admin, teacher and student shells.
  * E2E_ADMIN_PHONE/E2E_ADMIN_PASSWORD + DEMO_SEED_PASSWORD (demo data seeded). */
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const BASE = process.env.BASE || "http://localhost:3000";
-const OUT = process.env.OUT || "/tmp/s5";
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
+fs.mkdirSync(OUT, { recursive: true });
 const PW = process.env.DEMO_SEED_PASSWORD;
 const USERS = {
   admin: { phone: process.env.E2E_ADMIN_PHONE, pw: process.env.E2E_ADMIN_PASSWORD, pages: ["/admin", "/admin/students", "/admin/teachers", "/admin/groups", "/admin/schedule", "/admin/attendance", "/admin/settings"] },
@@ -27,10 +31,10 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } 
     await page.waitForURL((x) => !x.pathname.endsWith("/login"), { timeout: 60000 });
     for (const w of WIDTHS) {
       await page.setViewportSize({ width: w, height: 800 });
-      for (const path of u.pages) {
-        await page.goto(`${BASE}/en${path}`, { waitUntil: "networkidle" });
+      for (const route of u.pages) {
+        await page.goto(`${BASE}/en${route}`, { waitUntil: "networkidle" });
         await page.waitForTimeout(700);
-        const tag = `${role}-${theme}-${w}${path.replace(/\//g, "_")}`;
+        const tag = `${role}-${theme}-${w}${route.replace(/\//g, "_")}`;
         const m = await page.evaluate(() => {
           const s = document.querySelector("[data-scroll-root]");
           const aside = document.querySelector("aside");
@@ -46,8 +50,8 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } 
           ok(m2.st >= Math.min(100, m2.max - 5) && m2.win === 0 && m2.asideTop === m.asideTop, `${tag}: separate scrolling ${JSON.stringify(m2)} vs ${m.asideTop}`);
           await page.evaluate(() => document.querySelector("[data-scroll-root]").scrollTo({ top: 0, behavior: "instant" }));
         }
-        if ([360, 1024, 1440].includes(w) && (path === USERS[role].pages[0] || path.endsWith("attendance") || path.endsWith("schedule") || path.endsWith("students"))) {
-          await page.screenshot({ path: `${OUT}/shell-${tag}.png` });
+        if ([360, 1024, 1440].includes(w) && (route === USERS[role].pages[0] || route.endsWith("attendance") || route.endsWith("schedule") || route.endsWith("students"))) {
+          await page.screenshot({ route: `${OUT}/shell-${tag}.png` });
         }
       }
     }

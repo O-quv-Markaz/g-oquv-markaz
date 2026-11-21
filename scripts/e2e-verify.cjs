@@ -276,7 +276,10 @@ async function runSurvey(page, { skipLast = false, other = false } = {}) {
     await ap.waitForURL("**/en/admin", { timeout: 20000 });
     check("admin login lands on /admin", true);
     await ap.goto(`${BASE}/en/dashboard`);
-    check("admin opening student /dashboard gets 403", await ap.getByText("You can't open this page").isVisible());
+    await ap.waitForURL("**/en/admin", { timeout: 20000 }).catch(() => {});
+    check("admin opening the student /dashboard is sent to /admin", ap.url().endsWith("/en/admin"), ap.url());
+    await ap.goto(`${BASE}/en/profile`);
+    check("admin opening another student page (/profile) gets 403", await ap.getByText("You can't open this page").isVisible());
     await ap.goto(`${BASE}/en/admin/profile`, { waitUntil: "networkidle" });
     check("admin profile page renders with shared components", await ap.locator("#p-name").isVisible());
     await shot(ap, "flow-admin-profile");

@@ -57,7 +57,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
   );
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5" data-testid="settings-form">
+    <form method="post" onSubmit={submit} noValidate className="space-y-5" data-testid="settings-form">
       <section className={card}>
         <h2 className="text-xl font-semibold">{t("qrSection")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">

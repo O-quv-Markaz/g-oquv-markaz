@@ -35,7 +35,7 @@ export function SecurityForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="card space-y-4 p-6">
+    <form method="post" onSubmit={submit} noValidate className="card space-y-4 p-6">
       <h2 className="text-xl font-semibold">{t("title")}</h2>
       <Field label={t("current")} error={err(errors.currentPassword)}>
         <PasswordInput autoComplete="current-password" value={v.currentPassword} onChange={set("currentPassword")} invalid={!!errors.currentPassword} />

@@ -52,7 +52,7 @@ export function TeacherFormModal({ open, onClose, teacher }: { open: boolean; on
   return (
     <>
       <Modal open={open} onClose={onClose} title={t(editing ? "form.editTitle" : "form.createTitle")}>
-        <form onSubmit={submit} noValidate className="space-y-4">
+        <form method="post" onSubmit={submit} noValidate className="space-y-4">
           <PhotoPicker name={v.fullName} currentUrl={teacher?.avatarUrl} blob={blob} onBlob={setBlob} label={t(blob || teacher?.avatarUrl ? "form.changePhoto" : "form.choosePhoto")} />
           <Field label={t("form.fullName")} error={err(errors.fullName)} htmlFor="tf-name"><TextInput id="tf-name" value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} invalid={!!errors.fullName} /></Field>
           <Field label={t("form.phone")} error={err(errors.phone)} htmlFor="tf-phone"><PhoneInput id="tf-phone" value={v.phone} onChange={(x) => setV({ ...v, phone: x })} invalid={!!errors.phone} /></Field>

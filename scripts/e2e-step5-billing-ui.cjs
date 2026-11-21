@@ -1,7 +1,11 @@
 /* Step 5 / B: admin billing settings form (grace / due-soon days) + validation + persistence. */
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const BASE = process.env.BASE || "http://localhost:3000";
-const OUT = process.env.OUT || "/tmp/s5";
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
+fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 (async () => {

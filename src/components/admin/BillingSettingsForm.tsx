@@ -25,7 +25,7 @@ export function BillingSettingsForm({ initial }: { initial: { graceDays: number;
     });
   }
   return (
-    <form onSubmit={submit} noValidate className="card space-y-4 p-5 sm:p-6" data-testid="billing-settings-form">
+    <form method="post" onSubmit={submit} noValidate className="card space-y-4 p-5 sm:p-6" data-testid="billing-settings-form">
       <div>
         <h2 className="text-2xl font-bold">{t("title")}</h2>
         <p className="mt-1 text-muted">{t("subtitle")}</p>

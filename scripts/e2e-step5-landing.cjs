@@ -1,7 +1,11 @@
-/* Step 5 / A2-A4 landing checks. Needs a server on BASE (default http://localhost:3000). Screenshots → OUT (default /tmp/s5). */
+/* Step 5 / A2-A4 landing checks. Needs a server on BASE (default http://localhost:3000). Screenshots → OUT (default: <temp dir>/s5). */
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const BASE = process.env.BASE || "http://localhost:3000";
-const OUT = process.env.OUT || "/tmp/s5";
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
+fs.mkdirSync(OUT, { recursive: true });
 const WIDTHS = [360, 768, 1024, 1440, 1920];
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };

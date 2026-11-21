@@ -4,19 +4,71 @@ Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · n
 
 ## Run
 
+Needs Node 22 and pnpm 10 (`corepack enable` once, or `npm i -g pnpm`).
+
+**Windows (PowerShell)**
+
+```powershell
+pnpm install
+Copy-Item .env.example .env            # then open .env and set AUTH_SECRET, QR_SECRET and CRON_SECRET (see below)
+pnpm exec prisma migrate deploy        # creates prisma\dev.db
+pnpm dev                               # http://localhost:3000  (/ redirects to /en)
+```
+
+Random secrets in PowerShell (paste the output into `.env`; 32+ characters):
+
+```powershell
+[Convert]::ToBase64String((1..33 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
+```
+
+**macOS / Linux**
+
 ```bash
 pnpm install
-cp .env.example .env          # then set AUTH_SECRET: openssl rand -base64 33
-npx prisma migrate deploy     # creates prisma/dev.db
-pnpm dev                      # http://localhost:3000  (/ redirects to /en)
+cp .env.example .env                   # then set AUTH_SECRET: openssl rand -base64 33
+pnpm exec prisma migrate deploy
+pnpm dev
 ```
+
+`.env` is plain `NAME="value"` lines, one per line (Notepad, VS Code, anything). Save it as UTF-8; `.gitattributes` keeps every text file
+LF on all systems, so a Windows checkout does not fill the diff with line-ending changes.
+
+### Dev server
+
+`pnpm dev` uses **Turbopack** (about 2x faster cold start than webpack here, see below). If Turbopack ever misbehaves use the webpack fallback:
+
+```powershell
+pnpm dev:webpack
+```
+
+Every dev / build / lint command first runs `node scripts/check-routes.cjs`, so a duplicate route is reported with the two file names
+before Next.js can crash. If you see *"You cannot have two parallel pages that resolve to the same path"*:
+
+```powershell
+pnpm check:routes          # names the clashing files, e.g. [locale]\(student)\dashboard\page.tsx and [locale]\dashboard\page.tsx
+# delete the redundant file (keep the one inside the route group), then:
+pnpm clean                 # removes .next and the TypeScript cache
+pnpm dev
+```
+
+| Check | Command |
+| --- | --- |
+| Route conflicts (also part of `dev`, `build`, `lint`) | `pnpm check:routes` |
+| Every route x 3 locales x 4 roles, reports any 500 | `pnpm smoke` (server running, demo data seeded) |
+| Dev compile times (first request of each route) | `pnpm measure:dev` on a fresh `pnpm clean` |
+| Remove `.next` + TypeScript cache (Windows safe) | `pnpm clean` |
+
+Dev compile time, first request of 8 main routes on an empty `.next` (`pnpm measure:dev`, this sandbox): webpack before the optimisations
+84.7 s, webpack after lazy-loading Recharts / the image cropper / confetti and `optimizePackageImports` 72.4 s, **Turbopack 45.6 s**.
+
+`e2e-verify.cjs` deliberately trips the login rate limiter; restart the server before running it a second time.
 
 ## Create the first admin
 
 Teachers and admins are never created by the public sign-up form. Put the credentials in `.env`
 (never commit them), then run the script:
 
-```bash
+```ini
 # .env
 SEED_ADMIN_PHONE="+998 90 123 45 67"
 SEED_ADMIN_PASSWORD="choose-a-strong-password"
@@ -32,12 +84,14 @@ It never prints the password. Log in at `/en/login` with the phone number; admin
 
 For trying the platform with fake teachers, groups and students (all use e-mails ending in `@demo.invalid`):
 
-```bash
+```ini
 # .env
 DEMO_SEED_PASSWORD="choose-a-demo-password"
+```
 
+```powershell
 pnpm db:seed:demo              # creates 4 teachers, 8 groups, 60 students (skips if already present)
-pnpm db:seed:demo -- --reset   # removes the demo data first, then recreates it
+pnpm db:seed:demo:reset        # removes the demo data first, then recreates it
 ```
 
 The demo seed refuses to run when `NODE_ENV=production`. The normal seed (`prisma db seed`, which runs `pnpm create-admin`) never creates fake people.
@@ -67,8 +121,11 @@ Asia/Tashkent). The same QR is used for arrival and departure.
 - **Finalization** is idempotent and runs lazily when attendance is viewed, plus an external scheduler can call the protected endpoint:
 
 ```bash
-# every 5 minutes, e.g. from cron or a hosted scheduler
+# every 5 minutes, e.g. from cron or a hosted scheduler (Windows: use curl.exe, plain `curl` is a PowerShell alias)
 curl -fsS -H "x-cron-secret: $CRON_SECRET" "https://your-domain/api/cron/finalize?days=3"
+```
+```powershell
+curl.exe -fsS -H "x-cron-secret: $env:CRON_SECRET" "https://your-domain/api/cron/finalize?days=3"
 ```
 
 ### Testing on a phone (camera and GPS need HTTPS)
@@ -83,8 +140,22 @@ or ngrok); set `APP_URL` to the public https address so the printed QR contains 
 
 ### Simulating time (dev only)
 
-`APP_FAKE_NOW="2026-11-23T09:31:00+05:00"` in `.env` freezes the server clock. While the dev server runs you can also change it live:
-`curl -X POST localhost:3000/api/dev/now -d '{"iso":"2026-11-23T10:12:00+05:00"}' -H 'content-type: application/json'` (`{"iso":null}` resets).
+`APP_FAKE_NOW="2026-11-23T09:31:00+05:00"` in `.env` freezes the server clock. The ready-made script does it without editing `.env`
+(works in PowerShell, cmd, bash thanks to `cross-env`):
+
+```powershell
+pnpm dev:fake-clock
+```
+
+While the dev server runs you can also change the clock live (`{"iso":null}` resets it):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/dev/now -ContentType 'application/json' -Body '{"iso":"2026-11-23T10:12:00+05:00"}'
+```
+```bash
+curl -X POST localhost:3000/api/dev/now -d '{"iso":"2026-11-23T10:12:00+05:00"}' -H 'content-type: application/json'
+```
+
 Both are ignored when `NODE_ENV=production`; the route does not exist there.
 
 ## Environment variables
@@ -105,16 +176,22 @@ Both are ignored when `NODE_ENV=production`; the route does not exist there.
 
 ## Scripts
 
-`pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm dev:https`
+`pnpm dev` (Turbopack) · `pnpm dev:webpack` · `pnpm dev:https` · `pnpm dev:fake-clock` · `pnpm build` · `pnpm start` · `pnpm lint` ·
+`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
 
-End-to-end checks (Playwright; need a running server, an admin, and for Step 3 the demo data):
+All scripts are cross-platform: Node scripts use `path.join` and `os.tmpdir()`, environment variables go through `cross-env`, nothing needs bash.
 
-```bash
-E2E_ADMIN_PHONE="+998 90 123 45 67" E2E_ADMIN_PASSWORD="..." SHOTS=./e2e-shots node scripts/e2e-verify.cjs           # Step 2: register, survey, profile, uploads
-E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step3.cjs   # Step 3: teachers, groups, conflicts, roles
-LOCALES=en DEMO_SEED_PASSWORD=... E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step3-matrix.cjs  # widths x themes screenshots
-E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step4.cjs   # Step 4 (DEV server only: it drives the fake clock; wipes attendance data)
+End-to-end checks (Playwright; need a running server, an admin, and for Step 3 the demo data). Set the variables in the same PowerShell
+window first (they last until you close it):
+
+```powershell
+$env:E2E_ADMIN_PHONE = "+998 90 123 45 67"; $env:E2E_ADMIN_PASSWORD = "..."; $env:DEMO_SEED_PASSWORD = "..."
+node scripts/e2e-verify.cjs          # Step 2: register, survey, profile, uploads
+node scripts/e2e-step3.cjs           # Step 3: teachers, groups, conflicts, roles
+node scripts/e2e-step4.cjs           # Step 4 (DEV server only: it drives the fake clock; wipes attendance data)
+pnpm smoke                           # every route x locale x role
 ```
+macOS / Linux: `E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step3.cjs`. Screenshots go to `SHOTS` (default `.\e2e-shots`).
 
 ## Structure notes
 
