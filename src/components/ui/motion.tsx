@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useScrollRoot } from "./scroll-root";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -26,12 +27,13 @@ export function Stagger({
   HTMLMotionProps<"div">,
   "children" | "className"
 >) {
+  const root = useScrollRoot();
   return (
     <motion.div
       className={className}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "-60px" }}
+      viewport={{ once: true, margin: "-60px", root }}
       variants={{ hidden: {}, show: { transition: { staggerChildren: gap, delayChildren: delay } } }}
       {...rest}
     >
@@ -107,7 +109,8 @@ export function AnimatedNumber({
   format?: (n: number) => string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
+  const root = useScrollRoot();
+  const inView = useInView(ref, { once: true, root });
   const reduce = useReducedMotion();
   const mv = useMotionValue(0);
   const text = useTransform(mv, (n) => format(n));
@@ -144,6 +147,7 @@ export function ProgressRing({
   color?: string;
   children?: ReactNode;
 }) {
+  const root = useScrollRoot();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -161,7 +165,7 @@ export function ProgressRing({
           strokeDasharray={c}
           initial={{ strokeDashoffset: c }}
           whileInView={{ strokeDashoffset: c * (1 - value / 100) }}
-          viewport={{ once: true }}
+          viewport={{ once: true, root }}
           transition={{ duration: 1.4, ease, delay: 0.2 }}
         />
       </svg>
@@ -179,6 +183,7 @@ export function ProgressBar({
   color?: string;
   className?: string;
 }) {
+  const root = useScrollRoot();
   return (
     <div className={cn("h-3 overflow-hidden rounded-full bg-line/70", className)}>
       <motion.div
@@ -186,7 +191,7 @@ export function ProgressBar({
         style={{ background: color }}
         initial={{ width: 0 }}
         whileInView={{ width: `${value}%` }}
-        viewport={{ once: true }}
+        viewport={{ once: true, root }}
         transition={{ duration: 1.1, ease, delay: 0.15 }}
       />
     </div>

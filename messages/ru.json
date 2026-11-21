@@ -44,7 +44,27 @@
     "skills": "Навыки",
     "features": "Возможности",
     "roadmap": "План",
-    "contact": "Контакты"
+    "contact": "Контакты",
+    "explore": "Разделы сайта",
+    "home": "Главная",
+    "account": "Аккаунт",
+    "soonGroup": "Скоро",
+    "menu": "Меню",
+    "openMenu": "Открыть меню",
+    "closeMenu": "Закрыть меню",
+    "language": "Язык",
+    "contactTitle": "Свяжитесь с нами",
+    "backToTop": "Наверх",
+    "soon": {
+      "news": "Новости и события",
+      "teachers": "Наши преподаватели",
+      "gallery": "Фотогалерея",
+      "courses": "Курсы и цены",
+      "stories": "Истории учеников",
+      "parents": "Уголок родителей",
+      "placement": "Тест на уровень",
+      "blog": "Блог"
+    }
   },
   "landing": {
     "hero": {

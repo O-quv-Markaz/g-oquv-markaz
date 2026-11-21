@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollFade } from "@/components/ui/ScrollFade";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export function AttendanceSheet({ sheet, baseHref, isAdmin }: { sheet: Sheet; ba
   return (
     <div className="card p-4 sm:p-6" data-testid="sheet">
       {nav}
-      <div className="max-h-[70vh] overflow-auto rounded-2xl ring-1 ring-line">
+      <ScrollFade axis="both" tone="bg" className="rounded-2xl ring-1 ring-line" innerClassName="max-h-[70vh]">
         <table className="border-separate border-spacing-0 text-center text-sm">
           <thead>
             <tr>
@@ -94,7 +95,7 @@ export function AttendanceSheet({ sheet, baseHref, isAdmin }: { sheet: Sheet; ba
             </tr>
           </tfoot>
         </table>
-      </div>
+      </ScrollFade>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-muted">
         {(["present", "late", "absent", "excused", "cancelled", "notyet", "na"] as const).map((k) => <span key={k} className="flex items-center gap-1.5"><span className={cn("grid h-5 w-5 place-items-center rounded-md text-[10px]", cellTone[k])}>{glyph[k]}</span>{t(`states.${k}`)}</span>)}
         <span className="flex items-center gap-1.5"><span className="h-5 w-5 rounded-md ring-2 ring-coral" />{t("states.flagged")}</span>

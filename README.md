@@ -124,3 +124,17 @@ E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step4.cjs   # Step 4
 - Uploads: `src/lib/storage.ts` is the storage abstraction (local disk now, swap for S3 later); files are served by the authorized route `/api/files/*`.
 - Roadmap: Steps 1 (foundation), 2 (auth/onboarding/profile), 3 (teachers, students, groups, schedules) and 4 (QR attendance) are done; Step 5 (payments and debtors) is next.
 - Design references were expected in `docs/design-refs/` but are not in the repository yet.
+
+## Step 5: layout and UI checks
+
+The landing page and the student/admin shells are app shells: the window never scrolls, one inner container does
+(`[data-scroll-root]`). Anything that observes scrolling uses that container as its root (`useScrollRoot()`), and
+`scrollMainToTop()` / `lockScroll()` in `src/lib/scroll.ts` replace `window.scrollTo` / body locking. Native scrollbars are
+hidden site-wide; horizontally scrollable areas use `<ScrollFade>` for edge hints.
+
+```bash
+node scripts/e2e-step5-landing.cjs      # landing: full-bleed, sidebar, scroll-spy, 5 widths x 2 themes (BASE, OUT optional)
+node scripts/e2e-step5-onboarding.cjs   # onboarding finish screen at 12 widths
+E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... DEMO_SEED_PASSWORD=... node scripts/e2e-step5-shells.cjs   # needs `pnpm db:seed:demo`
+```
+`pnpm test` also guards against two pages resolving to the same URL (the "parallel pages" startup error).

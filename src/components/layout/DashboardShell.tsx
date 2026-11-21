@@ -9,6 +9,8 @@ import { Logo } from "@/components/brand/Logo";
 import { ClayIcon } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber } from "@/components/ui/motion";
+import { useScrollRootProvider } from "@/components/ui/scroll-root";
+import { SCROLL_ROOT_ATTR } from "@/lib/scroll";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "./LocaleSwitcher";
@@ -55,13 +57,16 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];
+  const { ref: scrollRef, el: scroller, Provider } = useScrollRootProvider();
+  // The window never scrolls here, so a new page must start at the top of the inner container itself.
+  useEffect(() => { scroller?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); }, [pathname, scroller]);
   const isActive = (href?: string) => !!href && (pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1500px] gap-5 p-3 pb-24 sm:p-5 lg:pb-5">
-      <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft lg:flex">
-        <Link href={student ? "/dashboard" : "/admin"}><Logo /></Link>
-        <nav className="mt-8 flex flex-1 flex-col gap-1.5" aria-label="Main">
+    <div data-app-shell className="mx-auto flex h-dvh max-w-[1500px] gap-5 px-3 pt-3 sm:px-5 sm:pt-5">
+      <aside className="mb-5 hidden h-[calc(100%-1.25rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft lg:flex">
+        <Link href={student ? "/dashboard" : "/admin"} className="shrink-0"><Logo /></Link>
+        <nav className="mt-8 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain" aria-label="Main">
           {nav.map(({ key, label, Icon, href }) => {
             const active = isActive(href);
             const body = (
@@ -88,7 +93,9 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         </nav>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      {/* main column scrolls on its own; the horizontal padding leaves room for card shadows */}
+      <div ref={scrollRef} {...{ [SCROLL_ROOT_ATTR]: "shell" }} className="app-scroll -mx-3 min-w-0 flex-1 px-3 pb-28 pt-1 sm:-mx-5 sm:px-5 lg:-mx-1 lg:px-1 lg:pb-8">
+       <Provider>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-w-0 flex-1 basis-48 items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-soft focus-within:ring-4 focus-within:ring-primary/30 sm:max-w-md">
             <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
@@ -105,7 +112,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
             <UserMenu user={user} />
           </div>
         </div>
-        <div className="mt-5">{children}</div>
+        <motion.div key={pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="mt-5">{children}</motion.div>
+       </Provider>
       </div>
 
       {/* mobile tab bar: students get a raised Scan button in the middle */}

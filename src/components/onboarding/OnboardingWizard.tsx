@@ -166,9 +166,9 @@ export function OnboardingWizard({
         </span>
       </div>
 
-      <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-4 py-4 md:grid-cols-[260px_1fr] md:gap-10">
+      <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-4 py-4 md:grid-cols-[minmax(200px,280px)_minmax(0,1fr)] md:gap-8 lg:gap-12">
         {/* mascot */}
-        <div className="flex items-center justify-center gap-3 md:flex-col">
+        <div className="flex items-center justify-center gap-3 px-4 md:flex-col md:px-6">
           <motion.div
             key={mood}
             initial={{ scale: 0.92, rotate: mood === "excited" ? -4 : 0 }}
