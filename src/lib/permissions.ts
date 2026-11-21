@@ -7,7 +7,10 @@ export type Action =
   | "student:list" | "student:pick" | "student:read" | "student:create" | "student:update" | "student:setStatus" | "student:resetPassword"
   | "group:list" | "group:create" | "group:read" | "group:update" | "group:archive" | "group:duplicate"
   | "group:manageStudents" | "group:overrideConflicts"
-  | "schedule:read";
+  | "schedule:read"
+  // Step 4: QR attendance
+  | "attendance:scan" | "attendance:read" | "attendance:readStudent" | "attendance:override"
+  | "lesson:cancel" | "lesson:uncancel" | "qr:view" | "qr:manage" | "settings:attendance";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -32,6 +35,9 @@ export interface Resource {
 export function can(actor: Actor | null | undefined, action: Action, res: Resource = {}): boolean {
   if (!actor) return false;
   if (actor.status && actor.status !== "ACTIVE") return false;
+  // The center QR is for students only: staff never scan, students never see it.
+  if (action === "attendance:scan") return actor.role === "STUDENT";
+  if (action === "qr:view") return actor.role === "ADMIN" || actor.role === "TEACHER";
   if (actor.role === "ADMIN") return true;
 
   if (actor.role === "TEACHER") {
@@ -49,6 +55,11 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "group:duplicate":
       case "group:manageStudents":
         return owns;
+      case "attendance:read":
+      case "attendance:override":
+      case "lesson:cancel":
+        return owns;
+      case "attendance:readStudent":
       case "student:read":
         return !!res.groupTeacherIds?.includes(actor.id);
       case "teacher:read":
@@ -67,6 +78,7 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "teacher:read":
         return !!res.studentIds?.includes(actor.id);
       case "student:read":
+      case "attendance:readStudent":
         return res.id === actor.id;
       default:
         return false;

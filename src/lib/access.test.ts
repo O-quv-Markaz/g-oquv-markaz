@@ -57,9 +57,35 @@ describe("set-password page", () => {
   });
 });
 
+describe("Step 4 routes", () => {
+  it("/attend needs a login but is open to every role (the page explains it to staff)", () => {
+    expect(decideAccess("/attend", null)).toEqual({ type: "redirect", to: "/login" });
+    for (const r of ["STUDENT", "TEACHER", "ADMIN"] as const) expect(decideAccess("/attend", r)).toEqual({ type: "allow" });
+  });
+  it("scanner and my-attendance pages are student-only", () => {
+    for (const p of ["/scan", "/attendance"]) {
+      expect(decideAccess(p, null)).toEqual({ type: "redirect", to: "/login" });
+      expect(decideAccess(p, "STUDENT")).toEqual({ type: "allow" });
+      expect(decideAccess(p, "TEACHER")).toEqual({ type: "forbidden" });
+      expect(decideAccess(p, "ADMIN")).toEqual({ type: "forbidden" });
+    }
+  });
+  it("the QR display page is staff-only", () => {
+    expect(decideAccess("/qr-display", null)).toEqual({ type: "redirect", to: "/login" });
+    expect(decideAccess("/qr-display", "STUDENT")).toEqual({ type: "forbidden" });
+    expect(decideAccess("/qr-display", "TEACHER")).toEqual({ type: "allow" });
+    expect(decideAccess("/qr-display", "ADMIN")).toEqual({ type: "allow" });
+  });
+  it("prefixes do not collide (/attend vs /attendance)", () => {
+    expect(decideAccess("/attendance", "TEACHER")).toEqual({ type: "forbidden" });
+    expect(decideAccess("/attend", "TEACHER")).toEqual({ type: "allow" });
+  });
+});
+
 describe("safeCallback", () => {
   it("only allows same-site relative paths", () => {
     expect(safeCallback("/dashboard")).toBe("/dashboard");
+    expect(safeCallback("/attend?k=s1.AbC_-xyz")).toBe("/attend?k=s1.AbC_-xyz");
     expect(safeCallback("//evil.com")).toBeNull();
     expect(safeCallback("https://evil.com")).toBeNull();
     expect(safeCallback("/\\evil.com")).toBeNull();

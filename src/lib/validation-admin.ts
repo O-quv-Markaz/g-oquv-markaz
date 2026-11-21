@@ -42,6 +42,7 @@ export const groupSchema = z
     checkInClosesMinutesAfter: minutes,
     checkOutOpensMinutesBefore: minutes,
     checkOutClosesMinutesAfter: minutes,
+    checkOutPolicy: z.enum(["REQUIRED", "FLAG_ONLY"]).default("REQUIRED"),
     schedule: z.array(slotSchema).min(1, "scheduleRequired").max(14, "scheduleMany"),
   })
   .refine((g) => !g.endDate || g.endDate >= g.startDate, { path: ["endDate"], message: "endDateBeforeStart" });
