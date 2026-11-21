@@ -81,8 +81,8 @@ const has403 = (page) => page.getByText("You can't open this page").waitFor({ ti
   await login(admin, ADMIN.phone, ADMIN.password);
   await admin.waitForURL("**/en/admin", { timeout: 20000 });
   check("admin logs in and lands on /admin", true);
-  await admin.getByTestId("demo-cards").waitFor();
-  check("admin dashboard shows real counts + demo cards with TEZ KUNDA", (await admin.getByTestId("demo-cards").innerText()).includes("COMING SOON"));
+  await admin.locator("[data-testid=demo-cards]:visible").first().waitFor();
+  check("admin dashboard shows real counts + demo cards with TEZ KUNDA", (await admin.locator("[data-testid=demo-cards]:visible").first().innerText()).includes("COMING SOON"));
   await admin.waitForFunction(() => { const el = document.querySelector("[data-testid='stat-Students']"); return el && Number(el.textContent.replace(/\D/g, "")) >= 60; }, null, { timeout: 8000 }).catch(() => {});
   const studentsStat = await admin.getByTestId("stat-Students").innerText();
   check("dashboard student count is a real number", Number(studentsStat.replace(/\D/g, "")) >= 60, studentsStat);

@@ -120,8 +120,9 @@ const liveInk = (page) => page.evaluate(() => { const c = document.querySelector
     let animated = false;
     for (let i = 0; i < 90; i++) { if (await page.evaluate(() => [...document.querySelectorAll("h1 [data-w]")].some((e) => e.classList.contains("hl-shimmer") || getComputedStyle(e).opacity < 0.95))) { animated = true; break; } await page.waitForTimeout(70); }
     ok(animated, `${loc}: headline animates`);
-    await page.waitForTimeout(3600);
-    ok(await page.evaluate(() => [...document.querySelectorAll("h1 [data-w]")].every((e) => !e.classList.contains("hl-shimmer") && getComputedStyle(e).opacity === "1")), `${loc}: settles back to normal`);
+    let settled = false;
+    for (let i = 0; i < 100 && !settled; i++) { await page.waitForTimeout(80); settled = await page.evaluate(() => [...document.querySelectorAll("h1 [data-w]")].every((e) => !e.classList.contains("hl-shimmer") && getComputedStyle(e).opacity === "1")); }
+    ok(settled, `${loc}: settles back to normal`);
     const box2 = await page.locator("h1").first().boundingBox();
     ok(Math.abs(box2.height - box0.height) < 2, `${loc}: height unchanged after cycle`);
     await page.screenshot({ path: `${OUT}/headline-${loc}.png`, clip: { x: 0, y: 0, width: 1280, height: 500 } });
