@@ -10,6 +10,7 @@ function inject<T>(node: T): T {
       .replaceAll("{{tagline}}", brand.tagline)
       .replaceAll("{{domain}}", brand.domain) as T;
   }
+  if (Array.isArray(node)) return node.map(inject) as T; // keep arrays as arrays (e.g. the poster steps)
   if (node && typeof node === "object") {
     return Object.fromEntries(
       Object.entries(node).map(([k, v]) => [k, inject(v)]),

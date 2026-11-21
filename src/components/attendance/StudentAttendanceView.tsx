@@ -46,17 +46,17 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
 
   return (
     <div className="space-y-5" data-testid="student-attendance">
-      <Stagger gap={0.06} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Item><TiltCard className="card flex items-center gap-4 p-5">
-          <ProgressRing value={data.percent ?? 0} size={92} stroke={11} color="rgb(var(--mint))"><span className="font-display text-xl font-bold" data-testid="percent">{data.percent === null ? "—" : <><AnimatedNumber value={data.percent} />%</>}</span></ProgressRing>
-          <div><p className="font-display text-lg font-semibold">{t("percent")}</p>{data.percent === null && <p className="text-sm text-muted">{t("noData")}</p>}</div>
+      <Stagger gap={0.06} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Item><TiltCard className="card flex h-full items-center gap-4 p-5">
+          <ProgressRing value={data.percent ?? 0} size={84} stroke={10} color="rgb(var(--mint))"><span className="font-display text-xl font-bold" data-testid="percent">{data.percent === null ? "—" : <><AnimatedNumber value={data.percent} />%</>}</span></ProgressRing>
+          <div className="min-w-0"><p className="font-display text-lg font-semibold">{t("percent")}</p>{data.percent === null && <p className="text-sm text-muted">{t("noData")}</p>}</div>
         </TiltCard></Item>
-        <Item><TiltCard className="card p-5">
+        <Item><TiltCard className="card h-full p-5">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-coral/20 text-coral"><Flame className="h-6 w-6" /></span>
           <p className="mt-2 font-display text-4xl font-bold" data-testid="streak"><AnimatedNumber value={data.streak} /></p>
           <p className="font-semibold">{t("streak")}</p><p className="text-sm text-muted">{t("streakHint")}</p>
         </TiltCard></Item>
-        <Item className="sm:col-span-2"><div className="card grid h-full grid-cols-4 gap-2 p-5 text-center">
+        <Item className="sm:col-span-2 lg:col-span-1"><div className="card grid h-full grid-cols-4 gap-2 p-5 text-center">
           {([["present", data.totals.present, "bg-mint/70"], ["late", data.totals.late, "bg-sun"], ["absent", data.totals.absent, "bg-pink text-white"], ["excused", data.totals.excused, "bg-primary/30"]] as const).map(([k, n, c]) => (
             <div key={k}><span className={cn("mx-auto grid h-12 w-12 place-items-center rounded-2xl font-display text-xl font-bold text-deep", c)} data-testid={`total-${k}`}>{n}</span><p className="mt-2 text-xs font-semibold text-muted">{t(k)}</p></div>
           ))}
@@ -71,7 +71,7 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
             <Link href={`${baseHref}${sep}month=${shiftMonth(data.month, 1)}`} scroll={false} aria-label="›" className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 ring-1 ring-line hover:bg-primary/10"><ChevronRight className="h-5 w-5" /></Link>
           </div>
         </div>
-        <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-muted sm:gap-2">
+        <div className="mx-auto grid max-w-xl grid-cols-7 gap-1.5 text-center text-xs font-semibold text-muted sm:gap-2">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => <div key={d}>{weekdayName(locale, d)}</div>)}
           {cells.map((k, i) => {
             if (!k) return <div key={`b${i}`} />;
@@ -85,7 +85,7 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
             );
           })}
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-muted">
+        <div className="mx-auto mt-4 flex max-w-xl flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-muted">
           {([["PRESENT", ts("PRESENT")], ["LATE", t("late")], ["ABSENT", ts("ABSENT")], ["EXCUSED", ts("EXCUSED")], ["UPCOMING", t("upcoming")], ["CANCELLED", t("cancelled")]] as const).map(([k, l]) => (
             <span key={k} className="flex items-center gap-1.5"><span className={cn("h-3.5 w-3.5 rounded-md", tone[k])} />{l}</span>
           ))}

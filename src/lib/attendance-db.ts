@@ -107,7 +107,12 @@ export async function processScan(
 
   try {
     if (action === "checkin") {
-      await db.attendance.create({ data: { ...base, status: "PRESENT", checkInAt: now, lateMinutes: late, ...evidence("In") } });
+      // an automatic (SYSTEM) absence with no check-in is upgraded; anything else is created fresh
+      const upgraded = await db.attendance.updateMany({
+        where: { ...where, source: "SYSTEM", status: "ABSENT", checkInAt: null },
+        data: { status: "PRESENT", source: "QR", checkInAt: now, lateMinutes: late, startTime: lesson.startTime, endTime: lesson.endTime, ...evidence("In") },
+      });
+      if (upgraded.count === 0) await db.attendance.create({ data: { ...base, status: "PRESENT", checkInAt: now, lateMinutes: late, ...evidence("In") } });
       return { ok: true, kind: "checkin", at: now.toISOString(), lesson: info(lesson), lateMinutes: late, warning };
     }
     // check-out (with or without a check-in): only fills a still-empty checkOutAt
@@ -178,6 +183,8 @@ export async function finalizeLessons(groups: AttGroup[], lessons: LessonCtx[], 
 }
 
 const lastRun = new Map<string, number>();
+/** Call after anything that changes what finalization would do (cancel, restore, override, timetable edits). */
+export function resetFinalizeThrottle() { lastRun.clear(); }
 
 /**
  * Finalizes every lesson of the given groups between two local dates whose windows have passed.

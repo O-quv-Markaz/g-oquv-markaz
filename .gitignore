@@ -6,3 +6,5 @@ node_modules
 *.tsbuildinfo
 storage
 e2e-shots
+
+certificates

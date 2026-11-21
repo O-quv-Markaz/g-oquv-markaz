@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { fail, maskPhone, staffActor } from "@/lib/action-utils";
 import { audit } from "@/lib/audit";
-import { finalizeRecent } from "@/lib/attendance-db";
+import { finalizeRecent, resetFinalizeThrottle } from "@/lib/attendance-db";
 import { getNow } from "@/lib/now";
 import { checkEnroll } from "@/lib/capacity";
 import { db } from "@/lib/db";
@@ -13,7 +13,7 @@ import { dateKeyToUtc, detectConflicts, localDateKey, type ConflictItem } from "
 import { fieldErrors } from "@/lib/validation";
 import { groupSchema, transferSchema } from "@/lib/validation-admin";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => { resetFinalizeThrottle(); revalidatePath("/", "layout"); };
 type Errors = Record<string, string>;
 
 export interface ConflictView {

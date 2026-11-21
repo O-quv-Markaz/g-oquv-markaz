@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fail, staffActor } from "@/lib/action-utils";
 import { audit } from "@/lib/audit";
+import { finalizeRecent, resetFinalizeThrottle } from "@/lib/attendance-db";
+import { getNow } from "@/lib/now";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { groupPermissionFacts } from "@/lib/queries";
 import { localDateKey, weekdayOfKey } from "@/lib/schedule";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => { resetFinalizeThrottle(); revalidatePath("/", "layout"); };
 type Result = { ok: true } | { ok: false; errors: Record<string, string> };
 
 const lessonRef = z.object({
@@ -126,5 +128,7 @@ export async function uncancelLessonAction(input: unknown): Promise<Result> {
     await audit({ actorId: actor.id, action: "lesson.uncancel", entityType: "Group", entityId: d.groupId, metadata: { ...key, wasReason: ex.reason } }, tx);
   });
   refresh();
+  // if the lesson's windows have already passed, its absences are created right away
+  await finalizeRecent([d.groupId], getNow(), 60, false);
   return { ok: true };
 }
