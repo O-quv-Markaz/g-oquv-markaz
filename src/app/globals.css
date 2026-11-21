@@ -59,7 +59,7 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; background: rgb(var(--bg)); }
   body {
     @apply font-body text-ink antialiased;
     background: var(--page-bg) fixed;

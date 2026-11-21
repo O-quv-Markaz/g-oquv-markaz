@@ -56,9 +56,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           })}
           <div className="mt-auto flex flex-col gap-1.5 border-t border-line pt-4">
             {extra.map(({ key, Icon }) => (
-              <div key={key} className="flex items-center justify-between rounded-2xl px-4 py-2.5 text-muted">
-                <span className="flex items-center gap-3 font-display font-semibold"><Icon className="h-5 w-5" />{t(`nav.${key}`)}</span>
-                <ComingSoon />
+              <div key={key} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-2xl px-4 py-2.5 text-muted">
+                <span className="flex items-center gap-3 font-display font-semibold"><Icon className="h-5 w-5 shrink-0" />{t(`nav.${key}`)}</span>
+                <ComingSoon className="ml-8" />
               </div>
             ))}
           </div>
