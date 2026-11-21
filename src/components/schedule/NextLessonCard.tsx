@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, DoorOpen, Hourglass } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useServerNow } from "@/components/attendance/useServerNow";
 import { ClayTile } from "@/components/ui/ClayIcon";
 import { getCurrentLesson, getNextLesson, splitDuration, type GroupLike, type Lesson } from "@/lib/schedule";
 import { weekdayName } from "@/lib/weekday";
@@ -16,8 +16,7 @@ const toLike = (g: LessonGroup): GroupLike => ({ ...g, startDate: new Date(g.sta
 export function NextLessonCard({ groups, nowIso }: { groups: LessonGroup[]; nowIso: string }) {
   const t = useTranslations("my");
   const locale = useLocale();
-  const [now, setNow] = useState(() => new Date(nowIso));
-  useEffect(() => { setNow(new Date()); const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
+  const now = useServerNow(nowIso);
 
   const likes = groups.map((g) => ({ g, like: toLike(g) }));
   const current = likes.map(({ g, like }) => ({ g, l: getCurrentLesson(like, now) })).find((x) => x.l) as { g: LessonGroup; l: Lesson } | undefined;

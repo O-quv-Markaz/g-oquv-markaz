@@ -1,3 +1,4 @@
+import { getNow } from "@/lib/now";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmptyState, PageHeader } from "@/components/admin/common";
 import { MyGroupCard } from "@/components/schedule/MyGroupCard";
@@ -15,7 +16,7 @@ export default async function MySchedule({ params }: { params: Promise<{ locale:
   if (!can(user, "schedule:read")) redirect({ href: "/403", locale });
   const t = await getTranslations("my");
   const groups = await myGroupsView(user.id);
-  const nowIso = new Date().toISOString();
+  const nowIso = getNow().toISOString();
 
   return (
     <>

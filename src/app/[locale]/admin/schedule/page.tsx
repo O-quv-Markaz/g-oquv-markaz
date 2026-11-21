@@ -1,3 +1,4 @@
+import { getNow } from "@/lib/now";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireCan } from "@/components/admin/guard";
 import { ClearFilters, EmptyState, FilterSelect, PageHeader } from "@/components/admin/common";
@@ -37,7 +38,7 @@ export default async function SchedulePage({ params, searchParams }: { params: P
         <EmptyState title={t("emptyTitle")} text={isAdmin ? t("emptyText") : t("emptyTeacher")} action={<Link href="/admin/groups/new"><Button type="button">{tg("add")}</Button></Link>} />
       ) : (
         <WeeklyTimetable
-          showTeacher={isAdmin} nowIso={new Date().toISOString()}
+          showTeacher={isAdmin} nowIso={getNow().toISOString()}
           groups={groups.map((g) => ({ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, teacherName: g.teacher?.fullName, schedule: g.schedule }))}
         />
       )}

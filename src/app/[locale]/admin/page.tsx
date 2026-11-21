@@ -7,6 +7,8 @@ import { ClayTile } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber, Floaty, Item, Stagger, TiltCard } from "@/components/ui/motion";
 import { Link } from "@/i18n/navigation";
+import { getSummary } from "@/lib/attendance-views";
+import { getNow } from "@/lib/now";
 import { adminCounts, scheduleGroups, teacherCounts } from "@/lib/queries";
 import { getLessonsForDate, type GroupLike } from "@/lib/schedule";
 import { requireUser } from "@/lib/session";
@@ -21,8 +23,9 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const td = await getTranslations("admin.dash");
   const tc = await getTranslations("common");
 
-  const now = new Date();
-  const [groups, counts] = await Promise.all([scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id)]);
+  const now = getNow();
+  const ta = await getTranslations("att.dash");
+  const [groups, counts, summary] = await Promise.all([scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now)]);
   const active = groups.filter((g) => g.status === "ACTIVE");
   const likes: GroupLike[] = active.map((g) => ({ id: g.id, status: g.status, startDate: new Date(g.startDate), endDate: g.endDate ? new Date(g.endDate) : null, schedule: g.schedule }));
   const lessons = getLessonsForDate(likes, now);
@@ -94,9 +97,33 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
         <Section title={td("myGroups")}><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{active.slice(0, 6).map((g) => <GroupCard key={g.id} g={g} />)}</div></Section>
       )}
 
+      <div className="grid gap-4 md:grid-cols-3" data-testid="attendance-cards">
+        <TiltCard className="card p-5" >
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-mint/25 text-[#058a68] dark:text-mint"><Percent className="h-5 w-5" /></span>
+          <p className="mt-3 font-display text-4xl font-bold" data-testid="rate-today">{summary.today.percent === null ? "—" : <><AnimatedNumber value={summary.today.percent} />%</>}</p>
+          <p className="text-sm font-semibold text-muted">{ta("todayRate")}</p>
+          <p className="mt-1 text-sm text-muted">{summary.today.percent === null ? ta("noData") : `${ta("present", { n: summary.today.present })} · ${ta("absentN", { n: summary.today.absent })}`}</p>
+        </TiltCard>
+        <TiltCard className="card p-5">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/15 text-primary"><CalendarClock className="h-5 w-5" /></span>
+          <p className="mt-3 font-display text-4xl font-bold" data-testid="rate-week">{summary.week.percent === null ? "—" : <><AnimatedNumber value={summary.week.percent} />%</>}</p>
+          <p className="text-sm font-semibold text-muted">{ta("weekRate")}</p>
+        </TiltCard>
+        <TiltCard className="card p-5">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-pink/15 text-pink"><AlertCircle className="h-5 w-5" /></span>
+          <p className="mt-3 font-display text-4xl font-bold" data-testid="absent3-count"><AnimatedNumber value={summary.absentStreak.length} /></p>
+          <p className="text-sm font-semibold text-muted">{ta("absent3")}</p>
+          {summary.absentStreak.length === 0 ? <p className="mt-1 text-sm text-muted">{ta("none")}</p> : (
+            <ul className="mt-2 space-y-1" data-testid="absent3-list">
+              {summary.absentStreak.slice(0, 4).map((a) => <li key={a.studentId} className="flex justify-between gap-2 text-sm"><Link href={`/admin/students/${a.studentId}?tab=attendance`} className="truncate font-semibold hover:text-primary">{a.name}</Link><span className="shrink-0 text-muted">{ta("run", { n: a.run })}</span></li>)}
+            </ul>
+          )}
+        </TiltCard>
+      </div>
+
       {isAdmin && (
-        <div className="grid gap-4 md:grid-cols-3" data-testid="demo-cards">
-          {[{ Icon: Percent, label: td("attendance"), v: "94%" }, { Icon: Wallet, label: td("income"), v: "48 600 000" }, { Icon: AlertCircle, label: td("debtors"), v: "7" }].map(({ Icon, label, v }) => (
+        <div className="grid gap-4 md:grid-cols-2" data-testid="demo-cards">
+          {[{ Icon: Wallet, label: td("income"), v: "48 600 000" }, { Icon: AlertCircle, label: td("debtors"), v: "7" }].map(({ Icon, label, v }) => (
             <div key={label} aria-disabled className="card relative overflow-hidden border-2 border-dashed border-sun/60 p-5">
               <div className="flex items-start justify-between gap-2"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-sun/25 text-[#8a6100] dark:text-sun"><Icon className="h-5 w-5" /></span><ComingSoon /></div>
               <p className="mt-3 font-display text-3xl font-bold opacity-40">{v}</p>

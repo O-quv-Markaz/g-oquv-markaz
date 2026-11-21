@@ -45,7 +45,7 @@ model User {
   onboarding    OnboardingAnswer[]
   enrollments   Enrollment[]
   taughtGroups  Group[]            @relation("GroupTeacher")
-  attendance    AttendanceRecord[]
+  attendance    Attendance[]
   payments      Payment[]
   xpEvents      XpEvent[]
   announcements Announcement[]
@@ -85,11 +85,14 @@ model Group {
   checkInClosesMinutesAfter  Int       @default(20)
   checkOutOpensMinutesBefore Int       @default(10)
   checkOutClosesMinutesAfter Int       @default(20)
+  // REQUIRED: PRESENT without a check-out becomes ABSENT; FLAG_ONLY: stays PRESENT but flagged
+  checkOutPolicy             String    @default("REQUIRED")
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
 
   enrollments Enrollment[]
-  lessons     Lesson[]
+  attendance  Attendance[]
+  exceptions  LessonException[]
   schedule    GroupSchedule[]
 
   @@index([teacherId, status])
@@ -123,34 +126,7 @@ model GroupSchedule {
   @@index([groupId])
 }
 
-model Lesson {
-  id       String   @id @default(cuid())
-  groupId  String
-  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  startsAt DateTime
-  endsAt   DateTime
-  topic    String?
-
-  attendance AttendanceRecord[]
-
-  @@index([groupId, startsAt])
-}
-
 // ---------- Attendance (Step 4) ----------
-model AttendanceRecord {
-  id         String    @id @default(cuid())
-  lessonId   String
-  userId     String
-  lesson     Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status     String    @default("ABSENT") // PRESENT | LATE | ABSENT | EXCUSED
-  checkInAt  DateTime?
-  checkOutAt DateTime?
-  method     String    @default("QR") // QR | MANUAL | FACE (coming soon)
-
-  @@unique([lessonId, userId])
-}
-
 // ---------- Payments (Step 5) ----------
 model Payment {
   id      String    @id @default(cuid())
@@ -219,4 +195,62 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ---------- QR attendance (Step 4) ----------
+// One row per student per lesson occurrence. A lesson occurrence = (groupId, scheduleId, lessonDate).
+// scheduleId is a plain string on purpose: history must survive timetable edits.
+model Attendance {
+  id                     String    @id @default(cuid())
+  studentId              String
+  groupId                String
+  scheduleId             String
+  lessonDate             String // center-local "YYYY-MM-DD"
+  startTime              String // snapshot of the lesson times "HH:mm" (the timetable can change later)
+  endTime                String
+  status                 String    @default("ABSENT") // PRESENT | ABSENT | EXCUSED
+  checkInAt              DateTime?
+  checkOutAt             DateTime?
+  lateMinutes            Int       @default(0)
+  noCheckOut             Boolean   @default(false)
+  source                 String    @default("QR") // QR | MANUAL | SYSTEM
+  markedById             String?
+  note                   String?
+  // Location evidence. Raw coordinates are never stored, only the computed distance and status.
+  checkInLocationStatus  String    @default("NOT_CHECKED") // VERIFIED | OUTSIDE | UNAVAILABLE | NOT_CHECKED
+  checkInDistanceMeters  Int?
+  checkInReviewStatus    String? // PENDING | CONFIRMED | REJECTED
+  checkOutLocationStatus String    @default("NOT_CHECKED")
+  checkOutDistanceMeters Int?
+  checkOutReviewStatus   String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, groupId, scheduleId, lessonDate])
+  @@index([groupId, lessonDate])
+  @@index([studentId, lessonDate])
+}
+
+model LessonException {
+  id          String   @id @default(cuid())
+  groupId     String
+  scheduleId  String
+  lessonDate  String
+  type        String   @default("CANCELLED")
+  reason      String
+  createdById String
+  createdAt   DateTime @default(now())
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, scheduleId, lessonDate])
+}
+
+// Key/value settings (QR mode, geofence, defaults)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

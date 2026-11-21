@@ -104,6 +104,7 @@ async function runSurvey(page, { skipLast = false, other = false } = {}) {
   await page.waitForTimeout(800); await shot(page, "flow-onboarding-q1");
   await page.goto(`${BASE}/en/dashboard`);
   check("unfinished survey blocks dashboard", page.url().includes("/onboarding"));
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500); // let the survey hydrate before using the keyboard
   // resume check: answer 2, reload, still on q3
   await page.keyboard.press("1"); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
   await page.keyboard.press("2"); await page.waitForTimeout(500); await page.keyboard.press("Enter"); await page.waitForTimeout(900);

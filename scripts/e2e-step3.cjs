@@ -197,7 +197,7 @@ const has403 = (page) => page.getByText("You can't open this page").waitFor({ ti
   const total = await firstFew.count();
   check("picker lists students without a group first", (await teacher.getByTestId("picker-list").locator("li").first().innerText()).includes("★") || total > 0);
   let picked = 0;
-  for (let i = 0; i < total && picked < 3; i++) { const cb = firstFew.nth(i); const id = await cb.getAttribute("data-testid"); if (id === `pick-${sRow.id}`) continue; await cb.check(); picked++; }
+  for (let i = 0; i < total && picked < 3; i++) { const cb = firstFew.nth(i); const id = await cb.getAttribute("data-testid"); if (id === `pick-${sRow.id}` || id === `pick-${s2Row.id}`) continue; await cb.check(); picked++; }
   await teacher.getByTestId("picker-add").click();
   await teacher.getByRole("button", { name: "Add anyway" }).waitFor({ timeout: 10000 });
   check("exceeding capacity asks for confirmation", true);

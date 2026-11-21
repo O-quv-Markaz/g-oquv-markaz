@@ -23,6 +23,7 @@ export interface GroupFormValues {
   name: string; level: string; description: string; teacherId: string; room: string; capacity: number; monthlyFee: number;
   startDate: string; endDate: string; status: "PLANNED" | "ACTIVE";
   checkInOpensMinutesBefore: number; checkInClosesMinutesAfter: number; checkOutOpensMinutesBefore: number; checkOutClosesMinutesAfter: number;
+  checkOutPolicy: "REQUIRED" | "FLAG_ONLY";
   schedule: Slot[];
 }
 export interface TeacherOption { id: string; fullName: string }
@@ -178,12 +179,17 @@ export function GroupForm({
 
     <section key="windows" className="card space-y-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="text-xl font-semibold">{t("windowsTitle")}</h2><p className="text-sm text-muted">{t("windowsHelp")}</p></div>
-        <button type="button" onClick={() => setV((s) => ({ ...s, ...DEFAULT_WINDOWS }))} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"><RotateCcw className="h-4 w-4" />{t("reset")}</button></div>
+        <button type="button" onClick={() => setV((s) => ({ ...s, ...DEFAULT_WINDOWS, checkOutPolicy: "REQUIRED" }))} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"><RotateCcw className="h-4 w-4" />{t("reset")}</button></div>
       <div className="grid gap-4 sm:grid-cols-2">
         {([["checkInOpensMinutesBefore", "inOpens"], ["checkInClosesMinutesAfter", "inCloses"], ["checkOutOpensMinutesBefore", "outOpens"], ["checkOutClosesMinutesAfter", "outCloses"]] as const).map(([k, label]) => (
           <Field key={k} label={t(label)} error={err(errors[k])} htmlFor={`g-${k}`}><TextInput id={`g-${k}`} type="number" inputMode="numeric" min={0} max={180} value={v[k]} onChange={(e) => set(k, Number(e.target.value))} invalid={!!errors[k]} /></Field>
         ))}
       </div>
+      <Field label={t("policyTitle")} htmlFor="g-policy" hint={t(v.checkOutPolicy === "REQUIRED" ? "policyRequiredHelp" : "policyFlagHelp")}>
+        <SelectInput id="g-policy" value={v.checkOutPolicy} onChange={(e) => set("checkOutPolicy", e.target.value as "REQUIRED" | "FLAG_ONLY")} data-testid="policy">
+          <option value="REQUIRED">{t("policyRequired")}</option><option value="FLAG_ONLY">{t("policyFlag")}</option>
+        </SelectInput>
+      </Field>
       <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary" data-testid="window-preview">
         {preview && first ? t("preview", { start: first.startTime, end: first.endTime, inOpens: preview.checkInOpens, inCloses: preview.checkInCloses, outOpens: preview.checkOutOpens, outCloses: preview.checkOutCloses }) : t("previewEmpty")}
       </p>

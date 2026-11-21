@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { fail, maskPhone, staffActor } from "@/lib/action-utils";
 import { audit } from "@/lib/audit";
+import { finalizeRecent, resetFinalizeThrottle } from "@/lib/attendance-db";
+import { getNow } from "@/lib/now";
 import { checkEnroll } from "@/lib/capacity";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
@@ -11,7 +13,7 @@ import { dateKeyToUtc, detectConflicts, localDateKey, type ConflictItem } from "
 import { fieldErrors } from "@/lib/validation";
 import { groupSchema, transferSchema } from "@/lib/validation-admin";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => { resetFinalizeThrottle(); revalidatePath("/", "layout"); };
 type Errors = Record<string, string>;
 
 export interface ConflictView {
@@ -104,13 +106,26 @@ export async function saveGroupAction(id: string | null, input: unknown, force =
     startDate: dateKeyToUtc(d.startDate), endDate: d.endDate ? dateKeyToUtc(d.endDate) : null, status: d.status,
     checkInOpensMinutesBefore: d.checkInOpensMinutesBefore, checkInClosesMinutesAfter: d.checkInClosesMinutesAfter,
     checkOutOpensMinutesBefore: d.checkOutOpensMinutesBefore, checkOutClosesMinutesAfter: d.checkOutClosesMinutesAfter,
+    checkOutPolicy: d.checkOutPolicy,
   };
   const saved = await db.$transaction(async (tx) => {
     const g = id
       ? await tx.group.update({ where: { id }, data })
       : await tx.group.create({ data });
-    await tx.groupSchedule.deleteMany({ where: { groupId: g.id } });
-    await tx.groupSchedule.createMany({ data: d.schedule.map((s) => ({ ...s, groupId: g.id })) });
+    // Keep the id of every unchanged slot: attendance and cancellations refer to it. Only removed slots are deleted.
+    const current = await tx.groupSchedule.findMany({ where: { groupId: g.id } });
+    const sig = (s: { weekday: number; startTime: string; endTime: string }) => `${s.weekday}|${s.startTime}|${s.endTime}`;
+    const wanted = new Map<string, number>();
+    for (const s of d.schedule) wanted.set(sig(s), (wanted.get(sig(s)) ?? 0) + 1);
+    const kept = new Map<string, number>();
+    const drop: string[] = [];
+    for (const c of current) {
+      const used = kept.get(sig(c)) ?? 0;
+      if (used < (wanted.get(sig(c)) ?? 0)) kept.set(sig(c), used + 1); else drop.push(c.id);
+    }
+    if (drop.length) await tx.groupSchedule.deleteMany({ where: { id: { in: drop } } });
+    const toCreate = d.schedule.filter((s) => { const left = (wanted.get(sig(s)) ?? 0) - (kept.get(sig(s)) ?? 0); if (left > 0) { kept.set(sig(s), (kept.get(sig(s)) ?? 0) + 1); return true; } return false; });
+    if (toCreate.length) await tx.groupSchedule.createMany({ data: toCreate.map((s) => ({ ...s, groupId: g.id })) });
     await audit({
       actorId: actor.id, action: id ? "group.update" : "group.create", entityType: "Group", entityId: g.id,
       metadata: { name: d.name, teacherId, slots: d.schedule.length, conflictsOverridden: soft.length > 0 },
@@ -127,6 +142,8 @@ export async function archiveGroupAction(id: string): Promise<{ ok: boolean; err
   const facts = await groupPermissionFacts(id);
   if (!actor || !facts) return fail("notFound");
   if (!can(actor, "group:archive", { teacherId: facts.teacherId })) return fail("forbidden");
+  // lessons whose windows already passed must record their absences before the history is closed
+  await finalizeRecent([id], getNow(), 60, false);
   await db.$transaction(async (tx) => {
     const r = await tx.enrollment.updateMany({ where: { groupId: id, status: "ACTIVE" }, data: { status: "LEFT", leftAt: new Date(), note: "group archived" } });
     await tx.group.update({ where: { id }, data: { status: "ARCHIVED" } });

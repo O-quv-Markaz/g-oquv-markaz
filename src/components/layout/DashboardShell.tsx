@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, Search, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { BookOpen, CalendarCheck, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -32,10 +32,13 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const pathname = usePathname();
   const student = user.role === "STUDENT";
   const tm = useTranslations("my");
+  const tat = useTranslations("att");
   const nav: NavItem[] = student
     ? [
         { key: "home", label: t("nav.home"), Icon: Home, href: "/dashboard" },
         { key: "schedule", label: tm("schedule"), Icon: CalendarDays, href: "/schedule" },
+        { key: "scan", label: tat("scan.button"), Icon: QrCode, href: "/scan" },
+        { key: "attendance", label: tat("my.nav"), Icon: CalendarCheck, href: "/attendance" },
         { key: "courses", label: t("nav.courses"), Icon: GraduationCap },
         { key: "library", label: t("nav.library"), Icon: BookOpen },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy },
@@ -48,6 +51,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "students", label: ta("student"), Icon: Users, href: "/admin/students" },
         { key: "groups", label: ta("groups"), Icon: UsersRound, href: "/admin/groups" },
         { key: "schedule", label: ta("schedule"), Icon: CalendarDays, href: "/admin/schedule" },
+        { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
+        ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];
   const isActive = (href?: string) => !!href && (pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
@@ -103,14 +108,29 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         <div className="mt-5">{children}</div>
       </div>
 
-      {/* mobile tab bar */}
-      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
-        {nav.filter((n) => n.href).map(({ key, label, Icon, href }) => (
-          <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
-            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-2 text-[11px] font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
-            <Icon className="h-5 w-5" /><span className={cn("max-w-full truncate", !isActive(href) && "sr-only min-[480px]:not-sr-only")}>{label}</span>
-          </Link>
-        ))}
+      {/* mobile tab bar: students get a raised Scan button in the middle */}
+      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex items-end justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
+        {(() => {
+          const items = nav.filter((n) => n.href && n.key !== "scan");
+          const render = ({ key, label, Icon, href }: NavItem) => (
+            <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
+              className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-2 text-[11px] font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
+              <Icon className="h-5 w-5" /><span className={cn("max-w-full truncate", !isActive(href) && "sr-only min-[480px]:not-sr-only")}>{label}</span>
+            </Link>
+          );
+          if (!student) return items.map(render);
+          const left = items.slice(0, 2), right = items.slice(2);
+          return (
+            <>
+              {left.map(render)}
+              <Link href="/scan" aria-label={tat("scan.button")} data-testid="scan-fab" className="relative -mt-8 flex shrink-0 flex-col items-center gap-0.5 px-1">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-b from-[#ffe08f] to-sun text-deep shadow-[0_8px_0_#d9a93f,0_16px_24px_-6px_rgb(217_169_63/0.6)] ring-4 ring-bg transition-transform active:translate-y-1"><QrCode className="h-8 w-8" strokeWidth={2.4} /></span>
+                <span className="text-[11px] font-bold text-ink">{tat("scan.button")}</span>
+              </Link>
+              {right.map(render)}
+            </>
+          );
+        })()}
       </nav>
     </div>
   );

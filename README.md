@@ -50,6 +50,43 @@ The demo seed refuses to run when `NODE_ENV=production`. The normal seed (`prism
 - New teachers and students created by staff get a one-time temporary password and must choose their own at first login.
 - Times are stored in UTC; the center timezone is Asia/Tashkent (UTC+5, no DST), configured in `src/config/brand.ts`. `weekday` is 0 = Sunday ... 6 = Saturday.
 
+## QR attendance (Step 4)
+
+One QR for the whole center. Students scan it with their own phone (camera app or the in-app scanner); the server finds the
+student from the session and records attendance in the group whose lesson window is open **right now** (server clock,
+Asia/Tashkent). The same QR is used for arrival and departure.
+
+- **Windows** (per group, defaults 30 / 20 and 10 / 20 minutes): check-in opens 30 min before the start and closes 20 min after
+  (a 10:00 lesson: 09:30 to 10:20, the whole closing minute counts). Check-out opens 10 min before the end and closes 20 min after it.
+- **No scan in the check-in window = ABSENT** (created by finalization). Late but inside the window = PRESENT with `lateMinutes`.
+- **Check-out policy** per group: `REQUIRED` (PRESENT without a check-out becomes ABSENT) or `FLAG_ONLY` (stays PRESENT, flagged).
+- **Manual override** (teacher for own groups, admin): PRESENT / ABSENT / EXCUSED with a mandatory reason, logged. Cancelled lessons have no windows and no absences.
+- **QR modes** (admin, Settings): STATIC (fixed code; "Regenerate" invalidates every printed copy) or ROTATING (new code every N seconds, the last 3 are accepted).
+- **Location check** (admin, Settings): OFF, FLAG (accept but ask the teacher to confirm scans away from the center) or ENFORCE (reject them).
+  Only the computed distance and a status are stored, never coordinates. Without a configured center it behaves as OFF.
+- **Finalization** is idempotent and runs lazily when attendance is viewed, plus an external scheduler can call the protected endpoint:
+
+```bash
+# every 5 minutes, e.g. from cron or a hosted scheduler
+curl -fsS -H "x-cron-secret: $CRON_SECRET" "https://your-domain/api/cron/finalize?days=3"
+```
+
+### Testing on a phone (camera and GPS need HTTPS)
+
+```bash
+pnpm dev:https                      # https://localhost:3000, also reachable at https://<your-LAN-IP>:3000
+```
+
+Next generates a local certificate (git-ignored `certificates/`). On the phone open the LAN address and accept the certificate warning,
+or install the mkcert root CA (`mkcert -CAROOT`) for a clean padlock. A tunnel works too (`cloudflared tunnel --url http://localhost:3000`
+or ngrok); set `APP_URL` to the public https address so the printed QR contains it. Open the QR page on the computer, scan with the phone.
+
+### Simulating time (dev only)
+
+`APP_FAKE_NOW="2026-11-23T09:31:00+05:00"` in `.env` freezes the server clock. While the dev server runs you can also change it live:
+`curl -X POST localhost:3000/api/dev/now -d '{"iso":"2026-11-23T10:12:00+05:00"}' -H 'content-type: application/json'` (`{"iso":null}` resets).
+Both are ignored when `NODE_ENV=production`; the route does not exist there.
+
 ## Environment variables
 
 | Name | Purpose |
@@ -59,12 +96,16 @@ The demo seed refuses to run when `NODE_ENV=production`. The normal seed (`prism
 | `AUTH_TRUST_HOST` | `true` behind a proxy / on localhost |
 | `SEED_ADMIN_PHONE`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Used only by `pnpm create-admin` |
 | `DEMO_SEED_PASSWORD` | Password for demo accounts, used only by `pnpm db:seed:demo` |
+| `QR_SECRET` | Signs the center QR tokens (HMAC-SHA256). Required, at least 16 characters |
+| `CRON_SECRET` | Protects `/api/cron/finalize` (header `x-cron-secret`) |
+| `APP_URL` | Public base URL used inside the QR link (defaults to the request origin) |
+| `APP_FAKE_NOW` | Dev only: freeze the server clock |
 | `STORAGE_DIR` | Where uploaded avatars and covers are stored (default `./storage`, git-ignored) |
 | `DEV_ROLE_SWITCHER` | Reserved. No role switcher exists in the codebase. |
 
 ## Scripts
 
-`pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm create-admin` · `pnpm db:seed:demo`
+`pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm dev:https`
 
 End-to-end checks (Playwright; need a running server, an admin, and for Step 3 the demo data):
 
@@ -72,6 +113,7 @@ End-to-end checks (Playwright; need a running server, an admin, and for Step 3 t
 E2E_ADMIN_PHONE="+998 90 123 45 67" E2E_ADMIN_PASSWORD="..." SHOTS=./e2e-shots node scripts/e2e-verify.cjs           # Step 2: register, survey, profile, uploads
 E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step3.cjs   # Step 3: teachers, groups, conflicts, roles
 LOCALES=en DEMO_SEED_PASSWORD=... E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step3-matrix.cjs  # widths x themes screenshots
+E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... node scripts/e2e-step4.cjs   # Step 4 (DEV server only: it drives the fake clock; wipes attendance data)
 ```
 
 ## Structure notes
@@ -80,5 +122,5 @@ LOCALES=en DEMO_SEED_PASSWORD=... E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... nod
 - Design tokens (light/dark CSS variables): `src/app/globals.css`. Heading font: Rubik (Latin + Cyrillic); body: Nunito.
 - Access rules: `src/lib/access.ts` (pure, unit-tested) used by `src/middleware.ts`; pages also check on the server via `src/lib/session.ts`.
 - Uploads: `src/lib/storage.ts` is the storage abstraction (local disk now, swap for S3 later); files are served by the authorized route `/api/files/*`.
-- Roadmap: Steps 1 (foundation), 2 (auth/onboarding/profile) and 3 (teachers, students, groups, schedules) are done; Step 4 (QR attendance) is next.
+- Roadmap: Steps 1 (foundation), 2 (auth/onboarding/profile), 3 (teachers, students, groups, schedules) and 4 (QR attendance) are done; Step 5 (payments and debtors) is next.
 - Design references were expected in `docs/design-refs/` but are not in the repository yet.

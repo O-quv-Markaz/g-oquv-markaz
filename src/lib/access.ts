@@ -23,9 +23,10 @@ export function decideAccess(pathname: string, role: Role | null): AccessDecisio
   if (AUTH_PAGES.some(is)) {
     return role ? { type: "redirect", to: homeForRole(role) } : { type: "allow" };
   }
-  if (is("/set-password")) return role ? { type: "allow" } : { type: "redirect", to: "/login" };
-  const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule"].some(is);
-  const adminArea = is("/admin");
+  // the QR link: needs a login (and comes back here afterwards); staff get a friendly "for students" page from the page itself
+  if (is("/set-password") || is("/attend")) return role ? { type: "allow" } : { type: "redirect", to: "/login" };
+  const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule", "/scan", "/attendance"].some(is);
+  const adminArea = is("/admin") || is("/qr-display");
   if (!studentArea && !adminArea) return { type: "allow" };
 
   if (!role) return { type: "redirect", to: "/login" };

@@ -11,6 +11,9 @@ import { myGroupsView } from "@/lib/queries";
 import { MyGroupCard } from "@/components/schedule/MyGroupCard";
 import { NextLessonCard } from "@/components/schedule/NextLessonCard";
 import { Link } from "@/i18n/navigation";
+import { AttendanceCard } from "@/components/attendance/AttendanceCard";
+import { getStudentCard } from "@/lib/attendance-views";
+import { getNow } from "@/lib/now";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -32,8 +35,9 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const user = await requireUser(["STUDENT"]);
-  const [answers, groups] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id)]);
-  const nowIso = new Date().toISOString();
+  const now = getNow();
+  const [answers, groups, card] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now)]);
+  const nowIso = now.toISOString();
   const tm = await getTranslations("my");
   const [t, ts, tc, to] = await Promise.all([
     getTranslations("dashboard"), getTranslations("landing.skills"), getTranslations("common"), getTranslations("onboarding.q"),
@@ -81,6 +85,7 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
               <NextLessonCard nowIso={nowIso} groups={groups.map((g) => ({ id: g.id, name: g.name, room: g.room, status: g.status, startDate: g.startDate, endDate: g.endDate, schedule: g.schedule }))} />
             </div>
           )}
+          {groups.length > 0 && <div className="mt-5"><AttendanceCard data={card} /></div>}
           {groups.length > 0 && <Link href="/schedule" className="mt-2 inline-block font-display text-sm font-semibold text-primary underline-offset-4 hover:underline">{tm("viewSchedule")}</Link>}
         </Item>
 

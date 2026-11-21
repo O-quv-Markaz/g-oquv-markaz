@@ -112,7 +112,7 @@ export async function getStudentDetail(id: string) {
 const groupSelect = {
   id: true, name: true, level: true, description: true, room: true, capacity: true, monthlyFee: true,
   startDate: true, endDate: true, status: true, teacherId: true,
-  checkInOpensMinutesBefore: true, checkInClosesMinutesAfter: true, checkOutOpensMinutesBefore: true, checkOutClosesMinutesAfter: true,
+  checkInOpensMinutesBefore: true, checkInClosesMinutesAfter: true, checkOutOpensMinutesBefore: true, checkOutClosesMinutesAfter: true, checkOutPolicy: true,
   teacher: { select: { id: true, fullName: true, avatarUrl: true } },
   schedule: { select: { id: true, weekday: true, startTime: true, endTime: true }, orderBy: [{ weekday: "asc" as const }, { startTime: "asc" as const }] },
   _count: { select: { enrollments: { where: { status: ACTIVE } } } },

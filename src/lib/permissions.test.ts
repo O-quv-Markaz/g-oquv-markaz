@@ -10,11 +10,12 @@ const ALL: Action[] = [
   "student:list", "student:pick", "student:read", "student:create", "student:update", "student:setStatus", "student:resetPassword",
   "group:list", "group:create", "group:read", "group:update", "group:archive", "group:duplicate", "group:manageStudents", "group:overrideConflicts",
   "schedule:read",
+  "attendance:scan", "attendance:read", "attendance:readStudent", "attendance:override", "lesson:cancel", "lesson:uncancel", "qr:view", "qr:manage", "settings:attendance",
 ];
 
 describe("ADMIN", () => {
-  it("can do everything", () => {
-    for (const a of ALL) expect(can(admin, a, {}), a).toBe(true);
+  it("can do everything (except scanning, which is for students)", () => {
+    for (const a of ALL.filter((x) => x !== "attendance:scan")) expect(can(admin, a, {}), a).toBe(true);
   });
 });
 
@@ -49,7 +50,7 @@ describe("TEACHER", () => {
 describe("STUDENT", () => {
   it("is read-only", () => {
     const allowed: Action[] = ["schedule:read"];
-    for (const a of ALL.filter((x) => !allowed.includes(x) && x !== "group:read" && x !== "teacher:read" && x !== "student:read")) {
+    for (const a of ALL.filter((x) => !allowed.includes(x) && !["group:read", "teacher:read", "student:read", "attendance:scan", "attendance:readStudent"].includes(x))) {
       expect(can(student, a, { teacherId: "s1", memberIds: ["s1"], id: "s1" }), a).toBe(false);
     }
     expect(can(student, "schedule:read")).toBe(true);
@@ -64,6 +65,45 @@ describe("STUDENT", () => {
     expect(can(student, "teacher:read", { id: "t1", studentIds: ["s9"] })).toBe(false);
     expect(can(student, "student:read", { id: "s1" })).toBe(true);
     expect(can(student, "student:read", { id: "s2" })).toBe(false);
+  });
+});
+
+describe("QR attendance permissions (Step 4)", () => {
+  it("only students scan; staff and anonymous users cannot", () => {
+    expect(can(student, "attendance:scan")).toBe(true);
+    expect(can(teacher, "attendance:scan")).toBe(false);
+    expect(can(admin, "attendance:scan")).toBe(false);
+    expect(can(null, "attendance:scan")).toBe(false);
+    expect(can({ ...student, status: "INACTIVE" }, "attendance:scan")).toBe(false);
+  });
+  it("students never see or manage the center QR", () => {
+    expect(can(student, "qr:view")).toBe(false);
+    expect(can(student, "qr:manage")).toBe(false);
+    expect(can(teacher, "qr:view")).toBe(true);
+    expect(can(admin, "qr:view")).toBe(true);
+  });
+  it("only admins regenerate the QR, change geofence settings and un-cancel lessons", () => {
+    for (const a of ["qr:manage", "settings:attendance", "lesson:uncancel"] as Action[]) {
+      expect(can(admin, a), `${a} admin`).toBe(true);
+      expect(can(teacher, a, { teacherId: "t1" }), `${a} teacher`).toBe(false);
+      expect(can(student, a, { memberIds: ["s1"] }), `${a} student`).toBe(false);
+    }
+  });
+  it("teachers read, override and cancel only in their OWN groups", () => {
+    for (const a of ["attendance:read", "attendance:override", "lesson:cancel"] as Action[]) {
+      expect(can(teacher, a, { teacherId: "t1" }), `${a} own`).toBe(true);
+      expect(can(teacher, a, { teacherId: "t2" }), `${a} other`).toBe(false);
+      expect(can(teacher, a, {}), `${a} none`).toBe(false);
+      expect(can(admin, a, { teacherId: "t2" }), `${a} admin`).toBe(true);
+      expect(can(student, a, { teacherId: "s1" }), `${a} student`).toBe(false);
+    }
+  });
+  it("attendance of one student: admin, their teachers and the student themselves", () => {
+    expect(can(admin, "attendance:readStudent", { id: "s9" })).toBe(true);
+    expect(can(teacher, "attendance:readStudent", { id: "s9", groupTeacherIds: ["t1"] })).toBe(true);
+    expect(can(teacher, "attendance:readStudent", { id: "s9", groupTeacherIds: ["t2"] })).toBe(false);
+    expect(can(student, "attendance:readStudent", { id: "s1" })).toBe(true);
+    expect(can(student, "attendance:readStudent", { id: "s2" })).toBe(false);
   });
 });
 
