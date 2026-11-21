@@ -32,8 +32,8 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
   );
   const groupChips = (r: StudentRow) =>
     r.groups.length ? (
-      <span className="flex flex-wrap gap-1">{r.groups.map((g) => <span key={g.id} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold ring-1 ring-line">{g.name}<LevelBadge level={g.level} /></span>)}</span>
-    ) : <span className="rounded-full bg-coral/20 px-2.5 py-0.5 text-xs font-bold text-[#b24a22] dark:text-coral">{t("noGroupYet")}</span>;
+      <span className="flex flex-wrap gap-1">{r.groups.map((g) => <span key={g.id} data-grow className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold ring-1 ring-line">{g.name}<LevelBadge level={g.level} /></span>)}</span>
+    ) : <span data-grow className="rounded-full bg-coral/20 px-2.5 py-0.5 text-xs font-bold text-[#b24a22] dark:text-coral">{t("noGroupYet")}</span>;
 
   return (
     <>

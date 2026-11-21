@@ -35,7 +35,7 @@ export function LearningSummary({ answers }: { answers: Answers }) {
             {r.items.map((it, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 {r.tone === "path" && i === 1 && <span className="text-muted" aria-hidden>→</span>}
-                <span className="rounded-full bg-primary/12 px-3 py-1 text-sm font-semibold text-primary">{it}</span>
+                <span data-grow className="rounded-full bg-primary/12 px-3 py-1 text-sm font-semibold text-primary">{it}</span>
               </span>
             ))}
           </dd>

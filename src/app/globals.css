@@ -62,10 +62,10 @@
   /* No native scrollbars anywhere; scrolling itself (wheel, trackpad, keyboard, touch) is untouched. */
   * { scrollbar-width: none; -ms-overflow-style: none; }
   *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  html { scroll-behavior: smooth; background: rgb(var(--bg)); }
+  /* the page background lives on <html> so the grid layer (z-index -1) can sit above it and below all content */
+  html { scroll-behavior: smooth; background: rgb(var(--bg)); background-image: var(--page-bg); background-attachment: fixed; }
   body {
     @apply font-body text-ink antialiased;
-    background: var(--page-bg) fixed;
     min-height: 100dvh;
   }
   h1, h2, h3, h4 { @apply font-display; letter-spacing: -0.01em; }
@@ -92,6 +92,16 @@
     animation-fill-mode: both;
     opacity: var(--blob-opacity);
     filter: blur(2px);
+  }
+  /* hero headline shimmer: base colour = ink, a sun/mint band sweeps through (only while the class is on) */
+  .hl-shimmer {
+    background-image: linear-gradient(100deg, rgb(var(--ink)) 40%, rgb(var(--sun)) 47%, rgb(var(--mint)) 53%, rgb(var(--ink)) 60%);
+    background-size: 280% 100%;
+    background-position: 130% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
   .text-gradient {
     background: linear-gradient(100deg, rgb(var(--primary)), rgb(var(--mint)) 55%, rgb(var(--sun)));

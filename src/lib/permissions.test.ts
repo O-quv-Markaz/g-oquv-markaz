@@ -107,6 +107,24 @@ describe("QR attendance permissions (Step 4)", () => {
   });
 });
 
+describe("money (Step 5)", () => {
+  const money: Action[] = ["payment:record", "payment:void", "invoice:adjust", "billing:manage", "settings:billing"];
+  it("only admins record, void and adjust; teachers and students never", () => {
+    for (const a of money) {
+      expect(can(admin, a), `${a} admin`).toBe(true);
+      expect(can(teacher, a, { teacherId: "t1" }), `${a} teacher`).toBe(false);
+      expect(can(student, a, { id: "s1" }), `${a} student`).toBe(false);
+    }
+  });
+  it("a student reads only their own payments; teachers none", () => {
+    expect(can(admin, "payment:read", { id: "s9" })).toBe(true);
+    expect(can(student, "payment:read", { id: "s1" })).toBe(true);
+    expect(can(student, "payment:read", { id: "s2" })).toBe(false);
+    expect(can(teacher, "payment:read", { id: "s9", groupTeacherIds: ["t1"] })).toBe(false);
+  });
+  it("deactivated admins cannot touch money", () => { expect(can({ ...admin, status: "INACTIVE" }, "payment:record")).toBe(false); });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);
