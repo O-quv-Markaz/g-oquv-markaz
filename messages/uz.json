@@ -1,0 +1,83 @@
+{
+  "meta": { "title": "{{brand}} — ingliz tili oʻquv markazi", "description": "{{brand}}: {{tagline}} Baxmal tumanidagi birinchi ingliz tili oʻquv markazi." },
+  "common": { "comingSoon": "TEZ KUNDA", "toggleTheme": "Mavzuni almashtirish", "login": "Kirish", "openDashboard": "Panelni koʻrish", "backHome": "Bosh sahifaga", "demo": "Namuna maʼlumot" },
+  "nav": { "skills": "Koʻnikmalar", "features": "Imkoniyatlar", "roadmap": "Reja", "contact": "Aloqa" },
+  "landing": {
+    "hero": {
+      "title": "Ingliz tilida erkin gapiring.",
+      "subtitle": "{{brand}} — Baxmaldagi birinchi ingliz tili oʻquv markazi. Kichik guruhlar, mehribon ustozlar va natijangizni oʻzi kuzatib boradigan platforma.",
+      "cta": "{{brand}}ga qoʻshilish",
+      "ctaSecondary": "Ichida nima bor",
+      "seats": "oʻquvchi oʻrni",
+      "skillsCount": "asosiy koʻnikma",
+      "languages": "sayt tili"
+    },
+    "skills": {
+      "title": "Toʻrt koʻnikma, bitta kundalik odat",
+      "subtitle": "Har bir darsda toʻrttasi ham mashq qilinadi: ingliz tili maktab fani emas, kundalik vositaga aylanadi.",
+      "reading": { "name": "Oʻqish", "text": "Darajangizga mos qisqa matnlar." },
+      "listening": { "name": "Tinglash", "text": "Jonli ovozlar, bosqichma-bosqich." },
+      "speaking": { "name": "Gapirish", "text": "Birinchi kundan kichik guruhda suhbat." },
+      "writing": { "name": "Yozish", "text": "Dastlabki gaplardan toʻliq xatgacha." }
+    },
+    "features": {
+      "title": "Haqiqiy oʻquv markazi uchun yaratilgan",
+      "subtitle": "Eshikdan boshqaruv paneligacha markazga kerak hamma narsa.",
+      "qr": { "name": "QR orqali kirish", "text": "Har bir oʻquvchida shaxsiy QR kod bor. Eshikda skanerlang, davomat tayyor." },
+      "payments": { "name": "Toʻlov va qarzdorlar", "text": "Oylik toʻlovlar nazoratda, kimning muddati yaqin yoki oʻtganini aniq koʻrasiz." },
+      "library": { "name": "Darslik va qoʻllanmalar", "text": "Kitoblar, qoʻllanmalar va tez oʻrganish usullari bir joyda." },
+      "leaderboard": { "name": "Reyting va oʻzaro testlar", "text": "Ball toʻplang, reytingda yuqoriga chiqing, bir-biringizni sinang." },
+      "faceId": { "name": "Face ID orqali kirish", "text": "Kiring, tanilasiz, QR kerak emas." }
+    },
+    "roadmap": {
+      "title": "Nima qurilmoqda",
+      "subtitle": "Platforma bosqichma-bosqich rivojlanadi. Hozirgi holat:",
+      "done": "Tayyor",
+      "next": "Navbatda",
+      "later": "Keyinroq",
+      "steps": {
+        "s1": "Asos va dizayn",
+        "s2": "Hisob, soʻrovnoma, profil",
+        "s3": "Guruh, oʻquvchi, ustoz, jadval",
+        "s4": "QR davomat",
+        "s5": "Toʻlov va qarzdorlar",
+        "s6": "Oʻquv maydoni va kutubxona",
+        "s7": "Ball, reyting, testlar",
+        "s8": "Hisobot va eʼlonlar",
+        "s9": "Sayqal va ishga tushirish"
+      }
+    },
+    "contact": { "title": "Mehmon boʻling", "subtitle": "Markazni Baxmal tumanida topasiz yoki bizga yozing.", "phone": "Telefon", "email": "Email", "telegram": "Telegram", "address": "Manzil" }
+  },
+  "login": {
+    "title": "Qaytganingiz bilan",
+    "subtitle": "{{brand}}da oʻqishni davom ettirish uchun kiring.",
+    "email": "Email yoki telefon",
+    "password": "Parol",
+    "submit": "Kirish",
+    "notice": "Hisoblar keyingi versiyada ochiladi. Bu sahifa yakuniy koʻrinishni koʻrsatadi.",
+    "side": "Keyingi darsingiz sizni kutmoqda."
+  },
+  "dashboard": {
+    "nav": { "home": "Bosh sahifa", "courses": "Kurslarim", "library": "Kutubxona", "leaderboard": "Reyting", "quizzes": "Oʻzaro testlar", "profile": "Profil", "settings": "Sozlamalar", "help": "Yordam" },
+    "search": "Dars, kitob, odamlarni qidirish",
+    "greeting": "Salom, Madina!",
+    "greetingText": "Haftalik maqsadga 2 ta dars qoldi. Seriyani davom ettiring.",
+    "start": "Bugungi darsni boshlash",
+    "goal": "Kunlik maqsad",
+    "goalText": "{total} daqiqadan {done}",
+    "continue": "Oʻqishni davom ettirish",
+    "continueTitle": "4-bob: Kundalik tartib",
+    "continueText": "Present Simple va gapirish mashqi",
+    "resume": "Davom etish",
+    "skills": "Koʻnikmalaringiz",
+    "leaderboard": "Reyting",
+    "you": "Siz",
+    "week": "Haftalik ball",
+    "streak": "kunlik seriya",
+    "gems": "olmos",
+    "points": "ball",
+    "level": "Daraja"
+  },
+  "notFound": { "title": "Bunday sahifa yoʻq", "text": "Manzilni tekshiring yoki boshiga qayting." }
+}

@@ -1,0 +1,173 @@
+// Dev: SQLite. For production switch `provider` to "postgresql" and set DATABASE_URL.
+// The schema deliberately avoids enums, scalar lists and Json so it is valid on both.
+// Enum-like string columns are validated with Zod (src/lib/enums.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users (Step 2) ----------
+model User {
+  id           String   @id @default(cuid())
+  role         String   @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String?
+  fullName     String
+  locale       String   @default("uz")
+  avatarUrl    String?
+  coverUrl     String?
+  bio          String?
+  qrToken      String   @unique @default(cuid()) // personal QR payload (Step 4)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  survey         SurveyResponse?
+  enrollments    Enrollment[]
+  taughtGroups   Group[]          @relation("GroupTeacher")
+  attendance     AttendanceRecord[]
+  payments       Payment[]
+  xpEvents       XpEvent[]
+  announcements  Announcement[]
+}
+
+model SurveyResponse {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level     String?
+  goal      String?
+  answers   String   @default("{}") // JSON string (portable)
+  createdAt DateTime @default(now())
+}
+
+// ---------- Groups & schedule (Step 3) ----------
+model Group {
+  id        String  @id @default(cuid())
+  name      String
+  level     String?
+  teacherId String?
+  teacher   User?   @relation("GroupTeacher", fields: [teacherId], references: [id])
+  monthlyFee Int    @default(0) // minor units: UZS
+  // Per-group attendance windows, in minutes (Step 4)
+  checkInOpenBefore   Int @default(30) // opens 30 min before start
+  checkInCloseAfter   Int @default(20) // closes 20 min after start
+  checkOutOpenBefore  Int @default(20)
+  checkOutCloseAfter  Int @default(30)
+  active    Boolean @default(true)
+  createdAt DateTime @default(now())
+
+  enrollments Enrollment[]
+  lessons     Lesson[]
+  schedule    ScheduleSlot[]
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  groupId   String
+  joinedAt  DateTime @default(now())
+  leftAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+}
+
+model ScheduleSlot {
+  id        String @id @default(cuid())
+  groupId   String
+  group     Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  weekday   Int    // 1 = Monday ... 7 = Sunday
+  startTime String // "HH:mm"
+  endTime   String // "HH:mm"
+  room      String?
+}
+
+model Lesson {
+  id       String   @id @default(cuid())
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  endsAt   DateTime
+  topic    String?
+
+  attendance AttendanceRecord[]
+
+  @@index([groupId, startsAt])
+}
+
+// ---------- Attendance (Step 4) ----------
+model AttendanceRecord {
+  id           String    @id @default(cuid())
+  lessonId     String
+  userId       String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       String    @default("ABSENT") // PRESENT | LATE | ABSENT | EXCUSED
+  checkInAt    DateTime?
+  checkOutAt   DateTime?
+  method       String    @default("QR") // QR | MANUAL | FACE (coming soon)
+
+  @@unique([lessonId, userId])
+}
+
+// ---------- Payments (Step 5) ----------
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period    String   // "YYYY-MM"
+  amount    Int      // UZS
+  dueDate   DateTime
+  paidAt    DateTime?
+  status    String   @default("PENDING") // PENDING | PAID | OVERDUE
+  note      String?
+
+  @@index([userId, period])
+  @@index([status, dueDate])
+}
+
+// ---------- Learning & gamification (Steps 6-7) ----------
+model Material {
+  id        String   @id @default(cuid())
+  title     String
+  kind      String   // TEXTBOOK | GUIDE | METHOD
+  level     String?
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Quiz {
+  id        String   @id @default(cuid())
+  title     String
+  authorId  String
+  questions String   @default("[]") // JSON string
+  createdAt DateTime @default(now())
+}
+
+// ---------- Admin extras (Step 8) ----------
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+}

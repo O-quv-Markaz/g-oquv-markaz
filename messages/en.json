@@ -1,0 +1,83 @@
+{
+  "meta": { "title": "{{brand}} — English learning center", "description": "{{brand}}: {{tagline}} The first English learning center in Baxmal district, Jizzax." },
+  "common": { "comingSoon": "COMING SOON", "toggleTheme": "Toggle theme", "login": "Log in", "openDashboard": "Preview dashboard", "backHome": "Back to home", "demo": "Demo data" },
+  "nav": { "skills": "Skills", "features": "Features", "roadmap": "Roadmap", "contact": "Contact" },
+  "landing": {
+    "hero": {
+      "title": "Say it in English. Mean it.",
+      "subtitle": "{{brand}} is the first English learning center in Baxmal. Small groups, friendly teachers, and a place that tracks your progress for you.",
+      "cta": "Join {{brand}}",
+      "ctaSecondary": "See what's inside",
+      "seats": "learner seats",
+      "skillsCount": "core skills",
+      "languages": "site languages"
+    },
+    "skills": {
+      "title": "Four skills, one daily habit",
+      "subtitle": "Every lesson trains all four, so English stops being a school subject and becomes something you use.",
+      "reading": { "name": "Reading", "text": "Short texts that match your level." },
+      "listening": { "name": "Listening", "text": "Real voices, real speed, slowly." },
+      "speaking": { "name": "Speaking", "text": "Talk from day one, in small groups." },
+      "writing": { "name": "Writing", "text": "From first sentences to full emails." }
+    },
+    "features": {
+      "title": "Built for a real learning center",
+      "subtitle": "Everything the center needs, from the door to the dashboard.",
+      "qr": { "name": "QR check-in", "text": "Each student has a personal QR. Scan at the door and attendance is done." },
+      "payments": { "name": "Payments and debts", "text": "Monthly payments tracked, with a clear list of who is due soon or late." },
+      "library": { "name": "Textbooks and guides", "text": "Books, guides and fast-learning methods in one library." },
+      "leaderboard": { "name": "Leaderboard and peer quizzes", "text": "Earn points, climb the board, and test each other." },
+      "faceId": { "name": "Face ID check-in", "text": "Walk in, get recognised, no QR needed." }
+    },
+    "roadmap": {
+      "title": "What's being built",
+      "subtitle": "The platform grows in steps. Here is where we are.",
+      "done": "Done",
+      "next": "Next",
+      "later": "Later",
+      "steps": {
+        "s1": "Foundation and design",
+        "s2": "Accounts, onboarding survey, profile",
+        "s3": "Groups, students, teachers, schedules",
+        "s4": "QR attendance",
+        "s5": "Payments and debtors",
+        "s6": "Learning area and library",
+        "s7": "Points, leaderboard, quizzes",
+        "s8": "Reports and announcements",
+        "s9": "Polish and launch"
+      }
+    },
+    "contact": { "title": "Come and say hello", "subtitle": "Find the center in Baxmal district, or write to us.", "phone": "Phone", "email": "Email", "telegram": "Telegram", "address": "Address" }
+  },
+  "login": {
+    "title": "Welcome back",
+    "subtitle": "Log in to continue learning with {{brand}}.",
+    "email": "Email or phone",
+    "password": "Password",
+    "submit": "Log in",
+    "notice": "Accounts open in the next release. This page shows the final look.",
+    "side": "Your next lesson is waiting."
+  },
+  "dashboard": {
+    "nav": { "home": "Home", "courses": "My courses", "library": "Library", "leaderboard": "Leaderboard", "quizzes": "Peer quizzes", "profile": "Profile", "settings": "Settings", "help": "Help" },
+    "search": "Search lessons, books, people",
+    "greeting": "Hi, Madina!",
+    "greetingText": "You are 2 lessons from your weekly goal. Keep the streak going.",
+    "start": "Start today's lesson",
+    "goal": "Daily goal",
+    "goalText": "{done} of {total} minutes",
+    "continue": "Continue learning",
+    "continueTitle": "Unit 4: Daily routines",
+    "continueText": "Present Simple, with speaking practice",
+    "resume": "Resume",
+    "skills": "Your skills",
+    "leaderboard": "Leaderboard",
+    "you": "You",
+    "week": "Points this week",
+    "streak": "day streak",
+    "gems": "gems",
+    "points": "pts",
+    "level": "Level"
+  },
+  "notFound": { "title": "This page doesn't exist", "text": "Check the address or go back to the start." }
+}
