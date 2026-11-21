@@ -1,94 +1,165 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, HelpCircle, Home, Search, Settings, Swords, Trophy, UserRound, GraduationCap } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { BookOpen, ChevronDown, GraduationCap, Home, LogOut, Search, Swords, Trophy, UserRound, Users, CalendarDays, UsersRound } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/brand/Logo";
 import { ClayIcon } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber } from "@/components/ui/motion";
+import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserAvatar } from "./UserAvatar";
 
-const nav = [
-  { key: "home", Icon: Home, active: true },
-  { key: "courses", Icon: GraduationCap },
-  { key: "library", Icon: BookOpen },
-  { key: "leaderboard", Icon: Trophy },
-  { key: "quizzes", Icon: Swords },
-  { key: "profile", Icon: UserRound },
-] as const;
+export interface ShellUser {
+  name: string;
+  avatarUrl: string | null;
+  role: "STUDENT" | "TEACHER" | "ADMIN";
+  level: string; // "A2", "—"
+  streak: number;
+  points: number;
+}
 
-const extra = [
-  { key: "settings", Icon: Settings },
-  { key: "help", Icon: HelpCircle },
-] as const;
+type NavItem = { key: string; label: string; Icon: typeof Home; href?: string };
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
   const t = useTranslations("dashboard");
+  const ta = useTranslations("admin");
+  const pathname = usePathname();
+  const student = user.role === "STUDENT";
+  const nav: NavItem[] = student
+    ? [
+        { key: "home", label: t("nav.home"), Icon: Home, href: "/dashboard" },
+        { key: "courses", label: t("nav.courses"), Icon: GraduationCap },
+        { key: "library", label: t("nav.library"), Icon: BookOpen },
+        { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy },
+        { key: "quizzes", label: t("nav.quizzes"), Icon: Swords },
+        { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/profile" },
+      ]
+    : [
+        { key: "home", label: t("nav.home"), Icon: Home, href: "/admin" },
+        { key: "students", label: ta("student"), Icon: Users },
+        { key: "groups", label: ta("groups"), Icon: UsersRound },
+        { key: "schedule", label: ta("schedule"), Icon: CalendarDays },
+        { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
+      ];
+  const isActive = (href?: string) => !!href && (pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1500px] gap-5 p-3 sm:p-5">
+    <div className="mx-auto flex min-h-dvh max-w-[1500px] gap-5 p-3 pb-24 sm:p-5 md:pb-5">
       <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft md:flex">
-        <Link href="/"><Logo /></Link>
-        <nav className="mt-8 flex flex-1 flex-col gap-1.5">
-          {nav.map(({ key, Icon, ...rest }) => {
-            const active = "active" in rest;
-            return (
-              <button
-                key={key}
-                className={cn(
-                  "relative flex items-center gap-3 rounded-2xl px-4 py-3 text-left font-display font-semibold transition-colors",
-                  active ? "text-white" : "text-muted hover:bg-surface-2 hover:text-ink",
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="pill"
-                    className="absolute inset-0 -z-0 rounded-2xl bg-gradient-to-b from-[#2fb0d6] to-primary shadow-clay"
-                  />
-                )}
-                <Icon className="relative h-5 w-5" />
-                <span className="relative">{t(`nav.${key}`)}</span>
-              </button>
+        <Link href={student ? "/dashboard" : "/admin"}><Logo /></Link>
+        <nav className="mt-8 flex flex-1 flex-col gap-1.5" aria-label="Main">
+          {nav.map(({ key, label, Icon, href }) => {
+            const active = isActive(href);
+            const body = (
+              <>
+                {active && <motion.span layoutId="pill" className="absolute inset-0 rounded-2xl bg-gradient-to-b from-[#2fb0d6] to-primary shadow-clay" />}
+                <Icon className="relative h-5 w-5 shrink-0" />
+                <span className="relative">{label}</span>
+                {!href && <ComingSoon className="relative ml-auto" />}
+              </>
+            );
+            const cls = cn("relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-3 font-display font-semibold transition-colors", active ? "text-white" : "text-muted");
+            return href ? (
+              <Link key={key} href={href} aria-current={active ? "page" : undefined} className={cn(cls, !active && "hover:bg-surface-2 hover:text-ink")}>{body}</Link>
+            ) : (
+              <div key={key} aria-disabled className={cn(cls, "opacity-80")}>{body}</div>
             );
           })}
-          <div className="mt-auto flex flex-col gap-1.5 border-t border-line pt-4">
-            {extra.map(({ key, Icon }) => (
-              <div key={key} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-2xl px-4 py-2.5 text-muted">
-                <span className="flex items-center gap-3 font-display font-semibold"><Icon className="h-5 w-5 shrink-0" />{t(`nav.${key}`)}</span>
-                <ComingSoon className="ml-8" />
-              </div>
-            ))}
-          </div>
         </nav>
       </aside>
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-soft focus-within:ring-4 focus-within:ring-primary/30 sm:max-w-md">
+          <label className="flex min-w-0 flex-1 basis-48 items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-soft focus-within:ring-4 focus-within:ring-primary/30 sm:max-w-md">
             <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-            <input placeholder={t("search")} className="w-full bg-transparent outline-none placeholder:text-muted" />
+            <input placeholder={t("search")} className="w-full min-w-0 bg-transparent outline-none placeholder:text-muted" />
           </label>
-          <div className="ml-auto flex items-center gap-2">
-            <Pill kind="flame" value={12} label={t("streak")} />
-            <Pill kind="gem" value={340} label={t("gems")} />
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {student && <Pill kind="flame" value={user.streak} label={t("streak")} />}
+            {student && <Pill kind="trophy" value={user.points} label={t("points")} />}
+            <span className="hidden rounded-2xl bg-surface px-3 py-2 font-display text-sm font-semibold shadow-soft sm:block" title={t("level")}>
+              {student ? `${t("level")} ${user.level}` : ta("title")}
+            </span>
             <LocaleSwitcher />
             <ThemeToggle />
+            <UserMenu user={user} />
           </div>
         </div>
         <div className="mt-5">{children}</div>
       </div>
+
+      {/* mobile tab bar */}
+      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl p-2 shadow-lift glass md:hidden">
+        {nav.filter((n) => n.href).map(({ key, label, Icon, href }) => (
+          <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
+            className={cn("flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
+            <Icon className="h-5 w-5" />{label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
 
-function Pill({ kind, value, label }: { kind: "flame" | "gem"; value: number; label: string }) {
+function Pill({ kind, value, label }: { kind: "flame" | "trophy"; value: number; label: string }) {
   return (
-    <span className="flex items-center gap-2 rounded-2xl bg-surface py-1.5 pl-1.5 pr-4 shadow-soft" title={label}>
-      <span className={kind === "flame" ? "animate-flame" : ""}><ClayIcon kind={kind} size={34} /></span>
+    <span className="flex items-center gap-2 rounded-2xl bg-surface py-1.5 pl-1.5 pr-3.5 shadow-soft" title={label} aria-label={`${value} ${label}`}>
+      <span className={kind === "flame" ? "animate-flame" : ""}><ClayIcon kind={kind} size={32} /></span>
       <AnimatedNumber value={value} className="font-display text-lg font-bold" />
     </span>
+  );
+}
+
+function UserMenu({ user }: { user: ShellUser }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const profileHref = user.role === "STUDENT" ? "/profile" : "/admin/profile";
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className="flex items-center gap-2 rounded-2xl bg-surface py-1.5 pl-1.5 pr-3 shadow-soft hover:shadow-lift">
+        <UserAvatar name={user.name} url={user.avatarUrl} size={34} />
+        <span className="hidden max-w-32 truncate font-display font-semibold sm:block">{user.name.split(" ")[0]}</span>
+        <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <motion.div role="menu" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-3xl bg-surface p-3 shadow-lift ring-1 ring-line">
+          <div className="flex items-center gap-3 p-2">
+            <UserAvatar name={user.name} url={user.avatarUrl} size={46} />
+            <div className="min-w-0">
+              <p className="truncate font-display font-semibold">{user.name}</p>
+              <p className="text-sm text-muted">{t(`profile.roles.${user.role}`)}{user.role === "STUDENT" && ` · ${t("userMenu.level")} ${user.level}`}</p>
+            </div>
+          </div>
+          <Link role="menuitem" href={profileHref} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-3 rounded-2xl px-3 py-2.5 font-display font-semibold hover:bg-surface-2">
+            <UserRound className="h-5 w-5 text-primary" /> {t("userMenu.profile")}
+          </Link>
+          <form action={logoutAction.bind(null, locale)}>
+            <button role="menuitem" type="submit" className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-display font-semibold text-pink hover:bg-pink/10">
+              <LogOut className="h-5 w-5" /> {t("common.logout")}
+            </button>
+          </form>
+        </motion.div>
+      )}
+    </div>
   );
 }

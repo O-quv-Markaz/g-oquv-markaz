@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import "@fontsource-variable/fredoka/wght.css";
+import "@fontsource-variable/rubik/wght.css";
 import "@fontsource-variable/nunito/wght.css";
 import "../globals.css";
 import { Providers } from "@/components/layout/Providers";
