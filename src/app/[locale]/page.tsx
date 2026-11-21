@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
 import { Mascot } from "@/components/brand/Mascot";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { LandingShell } from "@/components/landing/LandingShell";
 import { Button } from "@/components/ui/Button";
 import { ClayIcon, type ClayKind } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
@@ -27,6 +27,9 @@ const features = [
   { key: "faceId", Icon: ScanFace, soon: true },
 ] as const;
 
+/** Readable content width; section backgrounds and blobs sit outside it so they run edge to edge. */
+const wrap = "relative mx-auto w-full max-w-[1180px] px-4 sm:px-6";
+
 const steps = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const;
 
 export default function Home({ params }: { params: Promise<{ locale: string }> }) {
@@ -36,13 +39,14 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
   const lang = useLocale() as keyof typeof brand.contact.address;
 
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-[min(1180px,calc(100%-1.5rem))] overflow-x-clip">
+    <LandingShell>
+      <main>
         {/* HERO */}
-        <section className="relative grid items-center gap-10 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
-          <Blob className="-left-24 -top-10 h-80 w-80" color="rgb(var(--sun))" />
-          <Blob className="-right-20 top-10 h-96 w-96" color="rgb(var(--primary))" delay={3} />
+        <section id="home" className="relative isolate overflow-x-clip">
+          <Blob className="-left-24 top-16 h-80 w-80 md:h-[26rem] md:w-[26rem]" color="rgb(var(--sun))" />
+          <Blob className="-right-28 top-72 h-64 w-64 sm:top-24 sm:h-96 sm:w-96 md:h-[30rem] md:w-[30rem]" color="rgb(var(--primary))" delay={3} />
+          <Blob className="bottom-0 left-1/3 h-64 w-64" color="rgb(var(--mint))" delay={6} />
+          <div className={cn(wrap, "grid items-center gap-10 pb-16 pt-32 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-40")}>
           <Stagger gap={0.12} className="relative">
             <Item>
               <h1 className="text-balance text-5xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl">{t("hero.title")}</h1>
@@ -82,10 +86,14 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
             <Floaty className="absolute bottom-10 left-2" delay={3}><ClayIcon kind="flame" size={60} /></Floaty>
             <Floaty className="absolute bottom-4 right-6" delay={0.5}><ClayIcon kind="trophy" size={68} /></Floaty>
           </div>
+          </div>
         </section>
 
         {/* SKILLS */}
-        <section id="skills" className="scroll-mt-28 py-16">
+        <section id="skills" className="relative isolate scroll-mt-4 overflow-x-clip py-16">
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-surface/60 to-transparent" />
+          <Blob className="-right-28 top-1/3 h-72 w-72" color="rgb(var(--pink))" delay={2} />
+          <div className={wrap}>
           <SectionTitle title={t("skills.title")} subtitle={t("skills.subtitle")} />
           <Stagger className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {skills.map(({ key, tint }) => (
@@ -98,10 +106,14 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
               </Item>
             ))}
           </Stagger>
+          </div>
         </section>
 
         {/* FEATURES */}
-        <section id="features" className="scroll-mt-28 py-16">
+        <section id="features" className="relative isolate scroll-mt-4 overflow-x-clip py-16">
+          <Blob className="-left-32 top-10 h-80 w-80" color="rgb(var(--mint))" delay={1} />
+          <Blob className="-right-24 bottom-0 h-72 w-72" color="rgb(var(--sun))" delay={4} />
+          <div className={wrap}>
           <SectionTitle title={t("features.title")} subtitle={t("features.subtitle")} />
           <Stagger className="mt-10 grid gap-5 md:grid-cols-6">
             {features.map(({ key, Icon, soon }, i) => (
@@ -119,10 +131,14 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
               </Item>
             ))}
           </Stagger>
+          </div>
         </section>
 
         {/* ROADMAP */}
-        <section id="roadmap" className="scroll-mt-28 py-16">
+        <section id="roadmap" className="relative isolate scroll-mt-4 overflow-x-clip py-16">
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-primary/[0.07] to-transparent" />
+          <Blob className="-right-32 top-0 h-72 w-72" color="rgb(var(--primary))" delay={2} />
+          <div className={wrap}>
           <SectionTitle title={t("roadmap.title")} subtitle={t("roadmap.subtitle")} />
           <Stagger gap={0.06} className="mt-10 grid gap-3 md:grid-cols-3">
             {steps.map((s, i) => {
@@ -149,12 +165,14 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
               );
             })}
           </Stagger>
+          </div>
         </section>
 
-        {/* CONTACT */}
-        <section id="contact" className="scroll-mt-28 py-16">
-          <Stagger className="card relative overflow-hidden bg-gradient-to-br from-deep to-primary p-8 text-white md:p-12">
-            <Blob className="-right-10 -top-10 h-64 w-64" color="rgb(var(--sun))" />
+        {/* CONTACT: full-bleed band */}
+        <section id="contact" className="relative isolate mt-8 scroll-mt-0 overflow-x-clip bg-gradient-to-br from-deep to-primary py-20 text-white">
+          <Blob className="-right-20 -top-16 h-80 w-80" color="rgb(var(--sun))" />
+          <Blob className="-bottom-24 -left-20 h-72 w-72" color="rgb(var(--mint))" delay={3} />
+          <Stagger className={wrap}>
             <Item>
               <h2 className="text-4xl font-bold">{t("contact.title")}</h2>
               <p className="mt-2 max-w-lg text-white/80">{t("contact.subtitle")}</p>
@@ -182,11 +200,11 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
           </Stagger>
         </section>
       </main>
-      <footer className="py-10 text-center text-sm text-muted">
+      <footer className="bg-deep py-10 text-center text-sm text-white/70">
         <CalendarClock className="mx-auto mb-2 h-4 w-4" aria-hidden />
         © {new Date().getFullYear()} {brand.name} · {brand.domain}
       </footer>
-    </>
+    </LandingShell>
   );
 }
 

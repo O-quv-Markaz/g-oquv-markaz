@@ -59,6 +59,9 @@
 }
 
 @layer base {
+  /* No native scrollbars anywhere; scrolling itself (wheel, trackpad, keyboard, touch) is untouched. */
+  * { scrollbar-width: none; -ms-overflow-style: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
   html { scroll-behavior: smooth; background: rgb(var(--bg)); }
   body {
     @apply font-body text-ink antialiased;
@@ -71,6 +74,8 @@
 }
 
 @layer components {
+  /* The one scroll container of an app-shell page; contained so the browser toolbars and rubber-banding stay calm. */
+  .app-scroll { overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
   .card {
     @apply rounded-card bg-surface shadow-soft;
   }
@@ -83,6 +88,8 @@
   .dark .glass { border-color: rgb(46 178 214 / 0.14); }
   .blob {
     @apply animate-blob;
+    border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; /* shape before a delayed animation starts */
+    animation-fill-mode: both;
     opacity: var(--blob-opacity);
     filter: blur(2px);
   }
@@ -106,6 +113,8 @@
 /* Printing the attendance poster: hide everything except #poster */
 .print-only { display: none; }
 @media print {
+  /* app-shell containers must not clip the printout */
+  html, body, [data-scroll-root], [data-app-shell] { height: auto !important; overflow: visible !important; }
   body * { visibility: hidden !important; }
   .print-only, .print-only * { visibility: visible !important; }
   .print-only { display: block !important; position: absolute; inset: 0; background: #fff; }

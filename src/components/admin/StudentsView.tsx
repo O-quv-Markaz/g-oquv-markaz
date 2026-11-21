@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollFade } from "@/components/ui/ScrollFade";
 import { Download, Plus, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -67,8 +68,8 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
                 </li>
               ))}
             </ul>
-            <div className="card hidden overflow-hidden md:block">
-              <table className="w-full text-left">
+            <ScrollFade className="card hidden overflow-hidden md:block">
+              <table className="w-full min-w-[640px] text-left">
                 <thead className="bg-surface-2 font-display text-sm text-muted"><tr><th className="px-5 py-3">{t("name")}</th><th className="px-3 py-3">{t("phone")}</th><th className="px-3 py-3">{t("groups")}</th><th className="px-3 py-3">{t("status")}</th><th className="px-5 py-3">{t("joined")}</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
@@ -82,7 +83,7 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
             <Pagination page={page} pages={pages} total={total} />
           </>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollFade } from "@/components/ui/ScrollFade";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { ChevronLeft, ChevronRight, DoorOpen, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -82,7 +83,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
   return (
     <div data-testid="timetable">
       {/* ---------- desktop: week grid ---------- */}
-      <div className="card hidden overflow-x-auto md:block">
+      <ScrollFade className="card hidden md:block">
         <div className="min-w-[760px]">
           <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-line/70 bg-surface-2">
             <div />
@@ -126,7 +127,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
             ))}
           </div>
         </div>
-      </div>
+      </ScrollFade>
 
       {/* ---------- mobile: day agenda with swipe ---------- */}
       <div className="md:hidden">

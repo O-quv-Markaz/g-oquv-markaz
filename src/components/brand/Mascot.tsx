@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 export type Mood = "happy" | "thinking" | "excited" | "celebrate";
 
 /** Friendly round owl mascot, pure SVG so it themes and animates cheaply. Mood changes eyes, wings and extras. */
@@ -7,7 +8,7 @@ export function Mascot({ size = 220, className, mood = "happy" }: { size?: numbe
   const pr = mood === "excited" ? 15 : 12;
   const wingsUp = mood === "excited" || mood === "celebrate";
   return (
-    <svg viewBox="0 0 220 220" width={size} height={size} className={className} role="img" aria-label="Mascot">
+    <svg viewBox="0 0 220 220" width={size} height={size} className={cn("overflow-visible", className)} role="img" aria-label="Mascot">
       <defs>
         <linearGradient id="mb" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#3fb2d6" />

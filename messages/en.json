@@ -44,7 +44,27 @@
     "skills": "Skills",
     "features": "Features",
     "roadmap": "Roadmap",
-    "contact": "Contact"
+    "contact": "Contact",
+    "explore": "Explore",
+    "home": "Home",
+    "account": "Account",
+    "soonGroup": "Coming soon",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "language": "Language",
+    "contactTitle": "Contact us",
+    "backToTop": "Back to top",
+    "soon": {
+      "news": "News and events",
+      "teachers": "Our teachers",
+      "gallery": "Photo gallery",
+      "courses": "Courses and prices",
+      "stories": "Student stories",
+      "parents": "Parents' corner",
+      "placement": "Placement test",
+      "blog": "Blog"
+    }
   },
   "landing": {
     "hero": {

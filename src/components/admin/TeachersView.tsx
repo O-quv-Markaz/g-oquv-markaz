@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollFade } from "@/components/ui/ScrollFade";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -50,8 +51,8 @@ export function TeachersView({ rows, filtered }: { rows: TeacherRow[]; filtered:
               ))}
             </ul>
             {/* desktop: table */}
-            <div className="card hidden overflow-hidden md:block">
-              <table className="w-full text-left">
+            <ScrollFade className="card hidden overflow-hidden md:block">
+              <table className="w-full min-w-[640px] text-left">
                 <thead className="bg-surface-2 font-display text-sm text-muted">
                   <tr><th className="px-5 py-3">{t("name")}</th><th className="px-3 py-3">{t("phone")}</th><th className="px-3 py-3 text-center">{t("groups")}</th><th className="px-3 py-3 text-center">{t("students")}</th><th className="px-5 py-3">{t("status")}</th></tr>
                 </thead>
@@ -67,7 +68,7 @@ export function TeachersView({ rows, filtered }: { rows: TeacherRow[]; filtered:
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
           </>
         )}
       </div>

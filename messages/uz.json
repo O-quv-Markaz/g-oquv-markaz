@@ -44,7 +44,27 @@
     "skills": "Koʻnikmalar",
     "features": "Imkoniyatlar",
     "roadmap": "Reja",
-    "contact": "Aloqa"
+    "contact": "Aloqa",
+    "explore": "Sayt boʻlimlari",
+    "home": "Bosh sahifa",
+    "account": "Hisob",
+    "soonGroup": "Tez kunda",
+    "menu": "Menyu",
+    "openMenu": "Menyuni ochish",
+    "closeMenu": "Menyuni yopish",
+    "language": "Til",
+    "contactTitle": "Biz bilan bogʻlaning",
+    "backToTop": "Yuqoriga qaytish",
+    "soon": {
+      "news": "Yangiliklar va tadbirlar",
+      "teachers": "Ustozlarimiz",
+      "gallery": "Foto galereya",
+      "courses": "Kurslar va narxlar",
+      "stories": "Oʻquvchilar hikoyalari",
+      "parents": "Ota-onalar burchagi",
+      "placement": "Darajani aniqlash testi",
+      "blog": "Blog"
+    }
   },
   "landing": {
     "hero": {

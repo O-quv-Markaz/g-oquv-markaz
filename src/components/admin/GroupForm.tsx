@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollMainToTop } from "@/lib/scroll";
 import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -93,7 +94,7 @@ export function GroupForm({
     e.preventDefault();
     const payload = { ...v, teacherId: isAdmin ? v.teacherId : "" };
     const parsed = groupSchema.safeParse(payload);
-    if (!parsed.success) { setErrors(fieldErrors(parsed.error)); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (!parsed.success) { setErrors(fieldErrors(parsed.error)); scrollMainToTop(); return; }
     if (isAdmin && !v.teacherId) return setErrors({ teacherId: "teacherRequired" });
     setErrors({});
     start(async () => {
