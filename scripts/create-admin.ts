@@ -2,6 +2,7 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { normalizeUzPhone } from "../src/lib/phone";
+import { normalizeSearch } from "../src/lib/search";
 
 async function main() {
   const phone = normalizeUzPhone(process.env.SEED_ADMIN_PHONE ?? "");
@@ -18,7 +19,7 @@ async function main() {
       await db.user.update({ where: { id: existing.id }, data: { role: "ADMIN", passwordHash, onboardingCompletedAt: existing.onboardingCompletedAt ?? new Date() } });
       console.log(`Updated existing user ${phone} to ADMIN and reset the password.`);
     } else {
-      await db.user.create({ data: { role: "ADMIN", fullName: name, phone, passwordHash, onboardingCompletedAt: new Date() } });
+      await db.user.create({ data: { role: "ADMIN", fullName: name, nameSearch: normalizeSearch(name), phone, passwordHash, onboardingCompletedAt: new Date() } });
       console.log(`Created admin ${phone}.`); // password is never printed
     }
   } finally {

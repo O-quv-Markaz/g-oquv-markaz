@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { normalizeSearch } from "@/lib/search";
 import { userForAction } from "@/lib/session";
 import { changePasswordSchema, fieldErrors, profileSchema } from "@/lib/validation";
 import { headers } from "next/headers";
@@ -16,6 +17,7 @@ export async function updateProfileAction(input: unknown): Promise<ActionResult>
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
   const d = parsed.data;
+  if (user.role === "STUDENT" && !d.dateOfBirth) return { ok: false, errors: { dateOfBirth: "dobRequired" } };
 
   const clash = await db.user.findFirst({
     where: { id: { not: user.id }, OR: [{ phone: d.phone }, ...(d.email ? [{ email: d.email }] : [])] },
@@ -26,8 +28,8 @@ export async function updateProfileAction(input: unknown): Promise<ActionResult>
   await db.user.update({
     where: { id: user.id },
     data: {
-      fullName: d.fullName, bio: d.bio, phone: d.phone, email: d.email,
-      dateOfBirth: new Date(d.dateOfBirth), gender: d.gender || null,
+      fullName: d.fullName, nameSearch: normalizeSearch(d.fullName), bio: d.bio, phone: d.phone, email: d.email,
+      dateOfBirth: d.dateOfBirth ? new Date(d.dateOfBirth) : null, gender: d.gender || null,
       region: d.region, district: d.district, address: d.address, guardianPhone: d.guardianPhone,
       interests: JSON.stringify(d.interests),
       preferredLocale: d.preferredLocale, preferredTheme: d.preferredTheme,

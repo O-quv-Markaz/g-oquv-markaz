@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, ChevronDown, GraduationCap, Home, LogOut, Search, Swords, Trophy, UserRound, Users, CalendarDays, UsersRound } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, Search, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -31,9 +31,11 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const ta = useTranslations("admin");
   const pathname = usePathname();
   const student = user.role === "STUDENT";
+  const tm = useTranslations("my");
   const nav: NavItem[] = student
     ? [
         { key: "home", label: t("nav.home"), Icon: Home, href: "/dashboard" },
+        { key: "schedule", label: tm("schedule"), Icon: CalendarDays, href: "/schedule" },
         { key: "courses", label: t("nav.courses"), Icon: GraduationCap },
         { key: "library", label: t("nav.library"), Icon: BookOpen },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy },
@@ -42,9 +44,10 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
       ]
     : [
         { key: "home", label: t("nav.home"), Icon: Home, href: "/admin" },
-        { key: "students", label: ta("student"), Icon: Users },
-        { key: "groups", label: ta("groups"), Icon: UsersRound },
-        { key: "schedule", label: ta("schedule"), Icon: CalendarDays },
+        ...(user.role === "ADMIN" ? [{ key: "teachers", label: ta("teachers"), Icon: Presentation, href: "/admin/teachers" }] : []),
+        { key: "students", label: ta("student"), Icon: Users, href: "/admin/students" },
+        { key: "groups", label: ta("groups"), Icon: UsersRound, href: "/admin/groups" },
+        { key: "schedule", label: ta("schedule"), Icon: CalendarDays, href: "/admin/schedule" },
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];
   const isActive = (href?: string) => !!href && (pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
@@ -104,8 +107,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
       <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
         {nav.filter((n) => n.href).map(({ key, label, Icon, href }) => (
           <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
-            className={cn("flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
-            <Icon className="h-5 w-5" />{label}
+            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-2 text-[11px] font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>
+            <Icon className="h-5 w-5" /><span className={cn("max-w-full truncate", !isActive(href) && "sr-only min-[480px]:not-sr-only")}>{label}</span>
           </Link>
         ))}
       </nav>

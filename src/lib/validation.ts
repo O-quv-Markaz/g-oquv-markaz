@@ -6,7 +6,7 @@ import { REGIONS } from "./regions";
  * Error messages are i18n keys under the "validation" namespace.
  * The client and server share these schemas; the UI translates the key.
  */
-const phone = z
+export const phone = z
   .string({ error: "phoneRequired" })
   .trim()
   .min(1, "phoneRequired")
@@ -16,7 +16,7 @@ const phone = z
     return n ?? z.NEVER;
   });
 
-const optionalPhone = z
+export const optionalPhone = z
   .string()
   .trim()
   .optional()
@@ -27,7 +27,7 @@ const optionalPhone = z
     return n ?? z.NEVER;
   });
 
-const optionalEmail = z
+export const optionalEmail = z
   .string()
   .trim()
   .toLowerCase()
@@ -40,13 +40,20 @@ export const passwordField = z
   .min(8, "passwordShort")
   .max(72, "passwordLong"); // bcrypt limit
 
-const fullName = z
+export const fullName = z
   .string({ error: "nameRequired" })
   .trim()
   .min(2, "nameRequired")
   .max(80, "nameLong");
 
-const dateOfBirth = z
+function dateOfBirthOk(v: string) {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return false;
+  const age = (Date.now() - d.getTime()) / (365.25 * 864e5);
+  return age >= 4 && age <= 100;
+}
+
+export const dateOfBirth = z
   .string({ error: "dobRequired" })
   .min(1, "dobRequired")
   .refine((v) => {
@@ -101,7 +108,8 @@ export const profileSchema = z.object({
   bio: z.string().trim().max(300, "bioLong").optional().transform((v) => v || null),
   phone,
   email: optionalEmail,
-  dateOfBirth,
+  // optional here: staff accounts have no date of birth. Students are checked in the form and the action.
+  dateOfBirth: z.string().optional().refine((v) => !v || dateOfBirthOk(v), "dobInvalid"),
   gender,
   region: z.enum(REGIONS, { error: "regionInvalid" }),
   district: z.string().trim().min(2, "districtRequired").max(60, "districtRequired"),

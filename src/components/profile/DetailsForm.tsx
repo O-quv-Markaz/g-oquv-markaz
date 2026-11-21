@@ -42,6 +42,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
     const payload = { ...v };
     const parsed = profileSchema.safeParse(payload);
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
+    if (v.role === "STUDENT" && !v.dateOfBirth) return setErrors({ dateOfBirth: "dobRequired" });
     setErrors({});
     const before = data;
     onSaved({ ...v, phone: parsed.data.phone, guardianPhone: parsed.data.guardianPhone ?? "" }); // optimistic
@@ -75,7 +76,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
         <Field label={ta("email")} optional error={E("email")} htmlFor="p-email">
           <TextInput id="p-email" type="email" value={v.email} onChange={(e) => set("email", e.target.value)} invalid={!!errors.email} />
         </Field>
-        <Field label={ta("dob")} error={E("dateOfBirth")} htmlFor="p-dob">
+        <Field label={ta("dob")} optional={v.role !== "STUDENT"} error={E("dateOfBirth")} htmlFor="p-dob">
           <TextInput id="p-dob" type="date" value={v.dateOfBirth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set("dateOfBirth", e.target.value)} invalid={!!errors.dateOfBirth} />
         </Field>
         <Field label={ta("gender")} optional>

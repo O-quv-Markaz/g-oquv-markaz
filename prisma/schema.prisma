@@ -13,93 +13,114 @@ datasource db {
 
 // ---------- Users (Step 2) ----------
 model User {
-  id           String   @id @default(cuid())
-  role         String   @default("STUDENT") // STUDENT | TEACHER | ADMIN
-  phone        String   @unique // normalized "+998XXXXXXXXX"
-  email        String?  @unique
-  passwordHash String
-  fullName     String
-  avatarUrl    String?
-  coverUrl     String?
-  bio          String?
-  dateOfBirth  DateTime?
-  gender       String? // MALE | FEMALE
-  region       String   @default("jizzakh")
-  district     String   @default("Baxmal")
-  address      String?
-  guardianPhone String?
-  interests    String   @default("[]") // JSON array (portable)
-  preferredLocale String @default("en")
-  preferredTheme  String @default("light") // light | dark
-  qrToken      String   @unique @default(cuid()) // personal QR payload (Step 4)
-  points       Int      @default(0)
-  streakDays   Int      @default(0)
+  id                    String    @id @default(cuid())
+  role                  String    @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  phone                 String    @unique // normalized "+998XXXXXXXXX"
+  email                 String?   @unique
+  passwordHash          String
+  fullName              String
+  avatarUrl             String?
+  coverUrl              String?
+  bio                   String?
+  dateOfBirth           DateTime?
+  gender                String? // MALE | FEMALE
+  region                String    @default("jizzakh")
+  district              String    @default("Baxmal")
+  address               String?
+  guardianPhone         String?
+  interests             String    @default("[]") // JSON array (portable)
+  preferredLocale       String    @default("en")
+  preferredTheme        String    @default("light") // light | dark
+  qrToken               String    @unique @default(cuid()) // personal QR payload (Step 4)
+  points                Int       @default(0)
+  streakDays            Int       @default(0)
+  status                String    @default("ACTIVE") // ACTIVE | INACTIVE | ARCHIVED
+  mustChangePassword    Boolean   @default(false)
+  nameSearch            String    @default("") // lowercase, normalized fullName for portable search
   onboardingCompletedAt DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  lastLoginAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
-  onboarding     OnboardingAnswer[]
-  enrollments    Enrollment[]
-  taughtGroups   Group[]          @relation("GroupTeacher")
-  attendance     AttendanceRecord[]
-  payments       Payment[]
-  xpEvents       XpEvent[]
-  announcements  Announcement[]
+  onboarding    OnboardingAnswer[]
+  enrollments   Enrollment[]
+  taughtGroups  Group[]            @relation("GroupTeacher")
+  attendance    AttendanceRecord[]
+  payments      Payment[]
+  xpEvents      XpEvent[]
+  announcements Announcement[]
+  auditLogs     AuditLog[]
+
+  @@index([role, status])
+  @@index([nameSearch])
 }
 
 model OnboardingAnswer {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   questionKey String
-  value     String   // JSON-encoded string | string[]
-  updatedAt DateTime @updatedAt
+  value       String // JSON-encoded string | string[]
+  updatedAt   DateTime @updatedAt
 
   @@unique([userId, questionKey])
 }
 
 // ---------- Groups & schedule (Step 3) ----------
 model Group {
-  id        String  @id @default(cuid())
-  name      String
-  level     String?
-  teacherId String?
-  teacher   User?   @relation("GroupTeacher", fields: [teacherId], references: [id])
-  monthlyFee Int    @default(0) // minor units: UZS
-  // Per-group attendance windows, in minutes (Step 4)
-  checkInOpenBefore   Int @default(30) // opens 30 min before start
-  checkInCloseAfter   Int @default(20) // closes 20 min after start
-  checkOutOpenBefore  Int @default(20)
-  checkOutCloseAfter  Int @default(30)
-  active    Boolean @default(true)
-  createdAt DateTime @default(now())
+  id                         String    @id @default(cuid())
+  name                       String
+  level                      String? // A1 | A2 | B1 | B2 | C1
+  description                String?
+  teacherId                  String?
+  teacher                    User?     @relation("GroupTeacher", fields: [teacherId], references: [id])
+  room                       String?
+  capacity                   Int       @default(15)
+  monthlyFee                 Int       @default(0) // UZS
+  startDate                  DateTime
+  endDate                    DateTime?
+  status                     String    @default("ACTIVE") // PLANNED | ACTIVE | ARCHIVED
+  // Per-group attendance windows in minutes (used by QR attendance in Step 4)
+  checkInOpensMinutesBefore  Int       @default(30)
+  checkInClosesMinutesAfter  Int       @default(20)
+  checkOutOpensMinutesBefore Int       @default(10)
+  checkOutClosesMinutesAfter Int       @default(20)
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 
   enrollments Enrollment[]
   lessons     Lesson[]
-  schedule    ScheduleSlot[]
+  schedule    GroupSchedule[]
+
+  @@index([teacherId, status])
+  @@index([status])
 }
 
 model Enrollment {
-  id        String   @id @default(cuid())
-  userId    String
-  groupId   String
-  joinedAt  DateTime @default(now())
-  leftAt    DateTime?
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  id                 String    @id @default(cuid())
+  studentId          String
+  groupId            String
+  status             String    @default("ACTIVE") // ACTIVE | LEFT | TRANSFERRED
+  joinedAt           DateTime  @default(now())
+  leftAt             DateTime?
+  monthlyFeeOverride Int? // used by payments in Step 5
+  note               String?
+  student            User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  group              Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, groupId])
+  @@index([studentId, status])
+  @@index([groupId, status])
 }
 
-model ScheduleSlot {
+model GroupSchedule {
   id        String @id @default(cuid())
   groupId   String
   group     Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  weekday   Int    // 1 = Monday ... 7 = Sunday
-  startTime String // "HH:mm"
+  weekday   Int // 0 = Sunday ... 6 = Saturday (JS convention)
+  startTime String // "HH:mm" in the center's local time (Asia/Tashkent)
   endTime   String // "HH:mm"
-  room      String?
+
+  @@index([groupId])
 }
 
 model Lesson {
@@ -117,30 +138,30 @@ model Lesson {
 
 // ---------- Attendance (Step 4) ----------
 model AttendanceRecord {
-  id           String    @id @default(cuid())
-  lessonId     String
-  userId       String
-  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status       String    @default("ABSENT") // PRESENT | LATE | ABSENT | EXCUSED
-  checkInAt    DateTime?
-  checkOutAt   DateTime?
-  method       String    @default("QR") // QR | MANUAL | FACE (coming soon)
+  id         String    @id @default(cuid())
+  lessonId   String
+  userId     String
+  lesson     Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     String    @default("ABSENT") // PRESENT | LATE | ABSENT | EXCUSED
+  checkInAt  DateTime?
+  checkOutAt DateTime?
+  method     String    @default("QR") // QR | MANUAL | FACE (coming soon)
 
   @@unique([lessonId, userId])
 }
 
 // ---------- Payments (Step 5) ----------
 model Payment {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  period    String   // "YYYY-MM"
-  amount    Int      // UZS
-  dueDate   DateTime
-  paidAt    DateTime?
-  status    String   @default("PENDING") // PENDING | PAID | OVERDUE
-  note      String?
+  id      String    @id @default(cuid())
+  userId  String
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period  String // "YYYY-MM"
+  amount  Int // UZS
+  dueDate DateTime
+  paidAt  DateTime?
+  status  String    @default("PENDING") // PENDING | PAID | OVERDUE
+  note    String?
 
   @@index([userId, period])
   @@index([status, dueDate])
@@ -150,7 +171,7 @@ model Payment {
 model Material {
   id        String   @id @default(cuid())
   title     String
-  kind      String   // TEXTBOOK | GUIDE | METHOD
+  kind      String // TEXTBOOK | GUIDE | METHOD
   level     String?
   url       String
   createdAt DateTime @default(now())
@@ -183,4 +204,19 @@ model Announcement {
   authorId  String
   author    User     @relation(fields: [authorId], references: [id])
   createdAt DateTime @default(now())
+}
+
+// ---------- Audit (UI is "coming soon") ----------
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  metadata   String   @default("{}") // JSON string
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }

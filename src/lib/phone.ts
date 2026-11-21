@@ -13,10 +13,15 @@ export function normalizeUzPhone(input: string): string | null {
   return `+998${national}`;
 }
 
-/** Formats user typing as "+998 XX XXX XX XX" for the input mask. */
+/**
+ * Formats user typing as "+998 XX XXX XX XX" for the input mask.
+ * Robust to pasting a full number into the pre-filled "+998 " prefix (digits then start with 998998...).
+ */
 export function formatUzPhone(input: string): string {
   let d = input.replace(/\D/g, "");
   if (d.startsWith("998")) d = d.slice(3);
+  // a national number has at most 9 digits, so a longer run that still starts with 998 carries a second country code
+  while (d.length > 9 && d.startsWith("998")) d = d.slice(3);
   d = d.slice(0, 9);
   const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
   return parts.length ? `+998 ${parts.join(" ")}` : input.trim() ? "+998 " : "";
