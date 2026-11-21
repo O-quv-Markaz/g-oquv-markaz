@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { setPreferenceAction } from "@/app/actions/profile";
 import { cn } from "@/lib/utils";
 
 export function LocaleSwitcher() {
@@ -14,7 +15,11 @@ export function LocaleSwitcher() {
       {routing.locales.map((l) => (
         <button
           key={l}
-          onClick={() => router.replace(pathname, { locale: l })}
+          onClick={() => {
+            document.cookie = `NEXT_LOCALE=${l}; path=/; max-age=31536000; samesite=lax`;
+            void setPreferenceAction({ locale: l });
+            router.replace(pathname, { locale: l });
+          }}
           aria-pressed={l === locale}
           className={cn(
             "rounded-xl px-2.5 py-1.5 font-display text-sm font-semibold uppercase transition-colors",

@@ -1,7 +1,34 @@
 {
-  "meta": { "title": "{{brand}} — English learning center", "description": "{{brand}}: {{tagline}} The first English learning center in Baxmal district, Jizzax." },
-  "common": { "comingSoon": "COMING SOON", "toggleTheme": "Toggle theme", "login": "Log in", "openDashboard": "Preview dashboard", "backHome": "Back to home", "demo": "Demo data" },
-  "nav": { "skills": "Skills", "features": "Features", "roadmap": "Roadmap", "contact": "Contact" },
+  "meta": {
+    "title": "{{brand}} — English learning center",
+    "description": "{{brand}}: {{tagline}} The first English learning center in Baxmal district, Jizzax."
+  },
+  "common": {
+    "comingSoon": "COMING SOON",
+    "toggleTheme": "Toggle theme",
+    "login": "Log in",
+    "openDashboard": "Preview dashboard",
+    "backHome": "Back to home",
+    "demo": "Demo data",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Finish",
+    "logout": "Log out",
+    "optional": "optional",
+    "or": "or",
+    "close": "Close",
+    "remove": "Remove",
+    "loading": "Loading"
+  },
+  "nav": {
+    "skills": "Skills",
+    "features": "Features",
+    "roadmap": "Roadmap",
+    "contact": "Contact"
+  },
   "landing": {
     "hero": {
       "title": "Say it in English. Mean it.",
@@ -15,19 +42,46 @@
     "skills": {
       "title": "Four skills, one daily habit",
       "subtitle": "Every lesson trains all four, so English stops being a school subject and becomes something you use.",
-      "reading": { "name": "Reading", "text": "Short texts that match your level." },
-      "listening": { "name": "Listening", "text": "Real voices, real speed, slowly." },
-      "speaking": { "name": "Speaking", "text": "Talk from day one, in small groups." },
-      "writing": { "name": "Writing", "text": "From first sentences to full emails." }
+      "reading": {
+        "name": "Reading",
+        "text": "Short texts that match your level."
+      },
+      "listening": {
+        "name": "Listening",
+        "text": "Real voices, real speed, slowly."
+      },
+      "speaking": {
+        "name": "Speaking",
+        "text": "Talk from day one, in small groups."
+      },
+      "writing": {
+        "name": "Writing",
+        "text": "From first sentences to full emails."
+      }
     },
     "features": {
       "title": "Built for a real learning center",
       "subtitle": "Everything the center needs, from the door to the dashboard.",
-      "qr": { "name": "QR check-in", "text": "Each student has a personal QR. Scan at the door and attendance is done." },
-      "payments": { "name": "Payments and debts", "text": "Monthly payments tracked, with a clear list of who is due soon or late." },
-      "library": { "name": "Textbooks and guides", "text": "Books, guides and fast-learning methods in one library." },
-      "leaderboard": { "name": "Leaderboard and peer quizzes", "text": "Earn points, climb the board, and test each other." },
-      "faceId": { "name": "Face ID check-in", "text": "Walk in, get recognised, no QR needed." }
+      "qr": {
+        "name": "QR check-in",
+        "text": "Each student has a personal QR. Scan at the door and attendance is done."
+      },
+      "payments": {
+        "name": "Payments and debts",
+        "text": "Monthly payments tracked, with a clear list of who is due soon or late."
+      },
+      "library": {
+        "name": "Textbooks and guides",
+        "text": "Books, guides and fast-learning methods in one library."
+      },
+      "leaderboard": {
+        "name": "Leaderboard and peer quizzes",
+        "text": "Earn points, climb the board, and test each other."
+      },
+      "faceId": {
+        "name": "Face ID check-in",
+        "text": "Walk in, get recognised, no QR needed."
+      }
     },
     "roadmap": {
       "title": "What's being built",
@@ -47,22 +101,29 @@
         "s9": "Polish and launch"
       }
     },
-    "contact": { "title": "Come and say hello", "subtitle": "Find the center in Baxmal district, or write to us.", "phone": "Phone", "email": "Email", "telegram": "Telegram", "address": "Address" }
-  },
-  "login": {
-    "title": "Welcome back",
-    "subtitle": "Log in to continue learning with {{brand}}.",
-    "email": "Email or phone",
-    "password": "Password",
-    "submit": "Log in",
-    "notice": "Accounts open in the next release. This page shows the final look.",
-    "side": "Your next lesson is waiting."
+    "contact": {
+      "title": "Come and say hello",
+      "subtitle": "Find the center in Baxmal district, or write to us.",
+      "phone": "Phone",
+      "email": "Email",
+      "telegram": "Telegram",
+      "address": "Address"
+    }
   },
   "dashboard": {
-    "nav": { "home": "Home", "courses": "My courses", "library": "Library", "leaderboard": "Leaderboard", "quizzes": "Peer quizzes", "profile": "Profile", "settings": "Settings", "help": "Help" },
+    "nav": {
+      "home": "Home",
+      "courses": "My courses",
+      "library": "Library",
+      "leaderboard": "Leaderboard",
+      "quizzes": "Peer quizzes",
+      "profile": "Profile",
+      "settings": "Settings",
+      "help": "Help"
+    },
     "search": "Search lessons, books, people",
-    "greeting": "Hi, Madina!",
-    "greetingText": "You are 2 lessons from your weekly goal. Keep the streak going.",
+    "greeting": "Hi, {name}!",
+    "greetingText": "Your goal today is {minutes} minutes. Small steps add up.",
     "start": "Start today's lesson",
     "goal": "Daily goal",
     "goalText": "{done} of {total} minutes",
@@ -76,8 +137,339 @@
     "week": "Points this week",
     "streak": "day streak",
     "gems": "gems",
-    "points": "pts",
-    "level": "Level"
+    "points": "points",
+    "level": "Level",
+    "path": "Path to your target",
+    "pathText": "{from} to {to}"
   },
-  "notFound": { "title": "This page doesn't exist", "text": "Check the address or go back to the start." }
+  "notFound": {
+    "title": "This page doesn't exist",
+    "text": "Check the address or go back to the start."
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Log in to continue learning with {{brand}}.",
+    "identifier": "Phone or email",
+    "identifierPlaceholder": "+998 90 123 45 67",
+    "password": "Password",
+    "remember": "Remember me",
+    "submit": "Log in",
+    "forgot": "Forgot password?",
+    "google": "Continue with Google",
+    "noAccount": "New here?",
+    "registerLink": "Create an account",
+    "haveAccount": "Already have an account?",
+    "loginLink": "Log in",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "side": "Your next lesson is waiting.",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "It takes one minute. No email needed.",
+    "fullName": "Full name",
+    "phone": "Phone number",
+    "email": "Email",
+    "confirmPassword": "Confirm password",
+    "dob": "Date of birth",
+    "gender": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "region": "Region",
+    "district": "District",
+    "guardian": "Parent or guardian phone",
+    "guardianMinor": "You are under 18. Add a parent or guardian phone so the center can reach them.",
+    "registerSubmit": "Create account",
+    "strength": [
+      "Too short",
+      "Weak",
+      "Okay",
+      "Good",
+      "Strong"
+    ],
+    "passwordHint": "At least 8 characters. Mix letters, numbers and symbols for a stronger password.",
+    "errors": {
+      "loginFailed": "The phone, email or password is wrong.",
+      "registerFailed": "We couldn't create an account with these details. If you already have one, log in instead.",
+      "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+      "unauthorized": "Your session has ended. Log in again.",
+      "updateFailed": "We couldn't save these details. Check them and try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "validation": {
+    "phoneRequired": "Enter your phone number.",
+    "phoneInvalid": "Enter a valid Uzbek number: +998 XX XXX XX XX.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "passwordShort": "Use at least 8 characters.",
+    "passwordLong": "Use at most 72 characters.",
+    "passwordMismatch": "The passwords don't match.",
+    "passwordSame": "The new password must be different.",
+    "currentPasswordWrong": "The current password is wrong.",
+    "confirmRequired": "Repeat the password.",
+    "nameRequired": "Enter your full name (at least 2 letters).",
+    "nameLong": "The name is too long.",
+    "dobRequired": "Enter your date of birth.",
+    "dobInvalid": "Enter a real date of birth.",
+    "regionInvalid": "Choose a region.",
+    "districtRequired": "Enter your district.",
+    "identifierRequired": "Enter your phone or email.",
+    "identifierInvalid": "Enter a valid phone number or email.",
+    "bioLong": "Keep the bio under 300 characters.",
+    "addressLong": "Keep the address under 160 characters.",
+    "interestsMany": "Choose up to 10 interests.",
+    "unauthorized": "Your session has ended. Log in again.",
+    "updateFailed": "We couldn't save these details. Check them and try again.",
+    "rateLimited": "Too many attempts. Wait a few minutes and try again."
+  },
+  "regions": {
+    "karakalpakstan": "Karakalpakstan",
+    "andijan": "Andijan",
+    "bukhara": "Bukhara",
+    "fergana": "Fergana",
+    "jizzakh": "Jizzakh",
+    "khorezm": "Khorezm",
+    "namangan": "Namangan",
+    "navoi": "Navoi",
+    "kashkadarya": "Kashkadarya",
+    "samarkand": "Samarkand",
+    "sirdarya": "Sirdarya",
+    "surkhandarya": "Surkhandarya",
+    "tashkent_region": "Tashkent region",
+    "tashkent_city": "Tashkent city"
+  },
+  "forbidden": {
+    "title": "You can't open this page",
+    "text": "Your account doesn't have access to this area. Go back to your own home page.",
+    "action": "Go to my home"
+  },
+  "userMenu": {
+    "profile": "My profile",
+    "level": "Level",
+    "streak": "day streak",
+    "points": "points"
+  },
+  "onboarding": {
+    "step": "Question {current} of {total}",
+    "title": "Let's set up your learning plan",
+    "saving": "Saved",
+    "placementNote": "A placement test will find your level for you.",
+    "otherPlaceholder": "Write your goal",
+    "hintMulti": "Choose all that apply",
+    "hintSingle": "Choose one",
+    "doneTitle": "You're all set, {name}!",
+    "doneSubtitle": "Here is your learning profile.",
+    "summary": {
+      "title": "Your learning profile",
+      "reasons": "Why you learn",
+      "path": "Your path",
+      "goal": "Main goal",
+      "skills": "Focus skills",
+      "style": "Learning style",
+      "time": "Study time",
+      "daily": "Daily goal",
+      "minutes": "{n} min a day"
+    },
+    "toDashboard": "Go to dashboard",
+    "saveError": "We couldn't save this answer. Check your connection.",
+    "finishError": "Answer all required questions first.",
+    "q": {
+      "reasons": {
+        "title": "Why do you want to learn English?",
+        "options": {
+          "abroad": "Study abroad",
+          "job": "Get a better job",
+          "exam": "Pass an exam (IELTS, CEFR)",
+          "university": "University entrance",
+          "travel": "Travel",
+          "foreigners": "Talk with foreigners",
+          "school": "Improve school grades",
+          "it": "IT and the internet",
+          "fun": "Just for fun and self-development"
+        }
+      },
+      "currentLevel": {
+        "title": "What is your current level?",
+        "options": {
+          "beginner": "Complete beginner",
+          "A1": "A1",
+          "A2": "A2",
+          "B1": "B1",
+          "B2": "B2",
+          "C1": "C1",
+          "unknown": "I don't know"
+        }
+      },
+      "targetLevel": {
+        "title": "What level do you want to reach?",
+        "options": {
+          "A2": "A2",
+          "B1": "B1",
+          "B2": "B2",
+          "C1": "C1",
+          "fluent": "Fluent"
+        }
+      },
+      "futureGoal": {
+        "title": "What is your main future goal?",
+        "options": {
+          "study_abroad": "Study abroad",
+          "work_abroad": "Work abroad",
+          "job_uz": "A better job in Uzbekistan",
+          "business": "Start my own business",
+          "teacher": "Become a teacher",
+          "it_career": "Build an IT career",
+          "other": "Other"
+        }
+      },
+      "skills": {
+        "title": "Which skills do you want to improve most?",
+        "options": {
+          "speaking": "Speaking",
+          "listening": "Listening",
+          "reading": "Reading",
+          "writing": "Writing",
+          "vocabulary": "Vocabulary",
+          "grammar": "Grammar",
+          "pronunciation": "Pronunciation"
+        }
+      },
+      "learningStyle": {
+        "title": "How do you learn best?",
+        "options": {
+          "videos": "Videos",
+          "games": "Games and challenges",
+          "flashcards": "Flashcards",
+          "texts": "Reading texts",
+          "speaking": "Speaking practice",
+          "music": "Music and podcasts",
+          "quizzes": "Quizzes and tests"
+        }
+      },
+      "priorStudy": {
+        "title": "Have you studied English before?",
+        "options": {
+          "never": "Never",
+          "school": "Only at school",
+          "course": "At another course",
+          "self": "Self-study (apps, videos)"
+        }
+      },
+      "weeklyTime": {
+        "title": "How much time can you study each week outside lessons?",
+        "options": {
+          "lt2": "Under 2 hours",
+          "2to4": "2-4 hours",
+          "4to7": "4-7 hours",
+          "7plus": "7+ hours"
+        }
+      },
+      "studyTime": {
+        "title": "When do you prefer to study?",
+        "options": {
+          "morning": "Morning",
+          "afternoon": "Afternoon",
+          "evening": "Evening"
+        }
+      },
+      "dailyGoal": {
+        "title": "Set your daily goal",
+        "options": {
+          "10": "10 minutes",
+          "15": "15 minutes",
+          "20": "20 minutes",
+          "30": "30 minutes"
+        }
+      },
+      "source": {
+        "title": "How did you hear about us?",
+        "options": {
+          "instagram": "Instagram",
+          "telegram": "Telegram",
+          "friends": "Friends or family",
+          "school": "School",
+          "poster": "Poster or banner",
+          "other": "Other"
+        }
+      }
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "changeAvatar": "Change photo",
+    "changeCover": "Change cover",
+    "removePhoto": "Remove photo",
+    "removeCover": "Remove cover",
+    "roles": {
+      "STUDENT": "Student",
+      "TEACHER": "Teacher",
+      "ADMIN": "Admin"
+    },
+    "stats": {
+      "level": "Level",
+      "points": "Points",
+      "streak": "Streak",
+      "group": "Group",
+      "noGroup": "Not in a group yet",
+      "days": "{n} days",
+      "unknownLevel": "Not set"
+    },
+    "details": {
+      "title": "Personal details",
+      "fullName": "Full name",
+      "bio": "About me",
+      "bioPlaceholder": "A few words about you",
+      "address": "Address",
+      "interests": "Interests",
+      "interestsPlaceholder": "Type an interest and press Enter",
+      "language": "Language",
+      "theme": "Theme",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "saved": "Profile saved",
+    "goals": {
+      "title": "My learning goals",
+      "edit": "Edit answers",
+      "empty": "You haven't answered the survey yet.",
+      "done": "Goals updated",
+      "retake": "Retake the survey"
+    },
+    "security": {
+      "title": "Security",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "done": "Password changed"
+    },
+    "soon": {
+      "notifications": "Notification settings",
+      "delete": "Delete my account"
+    },
+    "crop": {
+      "avatarTitle": "Crop your photo",
+      "coverTitle": "Crop your cover",
+      "zoom": "Zoom",
+      "apply": "Save photo",
+      "uploading": "Uploading",
+      "done": "Photo updated",
+      "removed": "Photo removed",
+      "errors": {
+        "badType": "Use a JPG, PNG or WebP image.",
+        "tooLarge": "The image is larger than 5 MB.",
+        "noFile": "Choose an image first.",
+        "unauthorized": "Your session has ended. Log in again.",
+        "rateLimited": "Too many uploads. Try again in a few minutes.",
+        "generic": "The upload failed. Try again."
+      }
+    }
+  },
+  "admin": {
+    "title": "Admin panel",
+    "welcome": "Welcome, {name}",
+    "text": "Groups, students, teachers and schedules arrive in the next release.",
+    "student": "Students",
+    "groups": "Groups",
+    "schedule": "Schedule"
+  }
 }

@@ -1,7 +1,34 @@
 {
-  "meta": { "title": "{{brand}} — ingliz tili oʻquv markazi", "description": "{{brand}}: {{tagline}} Baxmal tumanidagi birinchi ingliz tili oʻquv markazi." },
-  "common": { "comingSoon": "TEZ KUNDA", "toggleTheme": "Mavzuni almashtirish", "login": "Kirish", "openDashboard": "Panelni koʻrish", "backHome": "Bosh sahifaga", "demo": "Namuna maʼlumot" },
-  "nav": { "skills": "Koʻnikmalar", "features": "Imkoniyatlar", "roadmap": "Reja", "contact": "Aloqa" },
+  "meta": {
+    "title": "{{brand}} — ingliz tili oʻquv markazi",
+    "description": "{{brand}}: {{tagline}} Baxmal tumanidagi birinchi ingliz tili oʻquv markazi."
+  },
+  "common": {
+    "comingSoon": "TEZ KUNDA",
+    "toggleTheme": "Mavzuni almashtirish",
+    "login": "Kirish",
+    "openDashboard": "Panelni koʻrish",
+    "backHome": "Bosh sahifaga",
+    "demo": "Namuna maʼlumot",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "next": "Keyingisi",
+    "back": "Orqaga",
+    "skip": "Oʻtkazib yuborish",
+    "finish": "Yakunlash",
+    "logout": "Chiqish",
+    "optional": "ixtiyoriy",
+    "or": "yoki",
+    "close": "Yopish",
+    "remove": "Olib tashlash",
+    "loading": "Yuklanmoqda"
+  },
+  "nav": {
+    "skills": "Koʻnikmalar",
+    "features": "Imkoniyatlar",
+    "roadmap": "Reja",
+    "contact": "Aloqa"
+  },
   "landing": {
     "hero": {
       "title": "Ingliz tilida erkin gapiring.",
@@ -15,19 +42,46 @@
     "skills": {
       "title": "Toʻrt koʻnikma, bitta kundalik odat",
       "subtitle": "Har bir darsda toʻrttasi ham mashq qilinadi: ingliz tili maktab fani emas, kundalik vositaga aylanadi.",
-      "reading": { "name": "Oʻqish", "text": "Darajangizga mos qisqa matnlar." },
-      "listening": { "name": "Tinglash", "text": "Jonli ovozlar, bosqichma-bosqich." },
-      "speaking": { "name": "Gapirish", "text": "Birinchi kundan kichik guruhda suhbat." },
-      "writing": { "name": "Yozish", "text": "Dastlabki gaplardan toʻliq xatgacha." }
+      "reading": {
+        "name": "Oʻqish",
+        "text": "Darajangizga mos qisqa matnlar."
+      },
+      "listening": {
+        "name": "Tinglash",
+        "text": "Jonli ovozlar, bosqichma-bosqich."
+      },
+      "speaking": {
+        "name": "Gapirish",
+        "text": "Birinchi kundan kichik guruhda suhbat."
+      },
+      "writing": {
+        "name": "Yozish",
+        "text": "Dastlabki gaplardan toʻliq xatgacha."
+      }
     },
     "features": {
       "title": "Haqiqiy oʻquv markazi uchun yaratilgan",
       "subtitle": "Eshikdan boshqaruv paneligacha markazga kerak hamma narsa.",
-      "qr": { "name": "QR orqali kirish", "text": "Har bir oʻquvchida shaxsiy QR kod bor. Eshikda skanerlang, davomat tayyor." },
-      "payments": { "name": "Toʻlov va qarzdorlar", "text": "Oylik toʻlovlar nazoratda, kimning muddati yaqin yoki oʻtganini aniq koʻrasiz." },
-      "library": { "name": "Darslik va qoʻllanmalar", "text": "Kitoblar, qoʻllanmalar va tez oʻrganish usullari bir joyda." },
-      "leaderboard": { "name": "Reyting va oʻzaro testlar", "text": "Ball toʻplang, reytingda yuqoriga chiqing, bir-biringizni sinang." },
-      "faceId": { "name": "Face ID orqali kirish", "text": "Kiring, tanilasiz, QR kerak emas." }
+      "qr": {
+        "name": "QR orqali kirish",
+        "text": "Har bir oʻquvchida shaxsiy QR kod bor. Eshikda skanerlang, davomat tayyor."
+      },
+      "payments": {
+        "name": "Toʻlov va qarzdorlar",
+        "text": "Oylik toʻlovlar nazoratda, kimning muddati yaqin yoki oʻtganini aniq koʻrasiz."
+      },
+      "library": {
+        "name": "Darslik va qoʻllanmalar",
+        "text": "Kitoblar, qoʻllanmalar va tez oʻrganish usullari bir joyda."
+      },
+      "leaderboard": {
+        "name": "Reyting va oʻzaro testlar",
+        "text": "Ball toʻplang, reytingda yuqoriga chiqing, bir-biringizni sinang."
+      },
+      "faceId": {
+        "name": "Face ID orqali kirish",
+        "text": "Kiring, tanilasiz, QR kerak emas."
+      }
     },
     "roadmap": {
       "title": "Nima qurilmoqda",
@@ -47,22 +101,29 @@
         "s9": "Sayqal va ishga tushirish"
       }
     },
-    "contact": { "title": "Mehmon boʻling", "subtitle": "Markazni Baxmal tumanida topasiz yoki bizga yozing.", "phone": "Telefon", "email": "Email", "telegram": "Telegram", "address": "Manzil" }
-  },
-  "login": {
-    "title": "Qaytganingiz bilan",
-    "subtitle": "{{brand}}da oʻqishni davom ettirish uchun kiring.",
-    "email": "Email yoki telefon",
-    "password": "Parol",
-    "submit": "Kirish",
-    "notice": "Hisoblar keyingi versiyada ochiladi. Bu sahifa yakuniy koʻrinishni koʻrsatadi.",
-    "side": "Keyingi darsingiz sizni kutmoqda."
+    "contact": {
+      "title": "Mehmon boʻling",
+      "subtitle": "Markazni Baxmal tumanida topasiz yoki bizga yozing.",
+      "phone": "Telefon",
+      "email": "Email",
+      "telegram": "Telegram",
+      "address": "Manzil"
+    }
   },
   "dashboard": {
-    "nav": { "home": "Bosh sahifa", "courses": "Kurslarim", "library": "Kutubxona", "leaderboard": "Reyting", "quizzes": "Oʻzaro testlar", "profile": "Profil", "settings": "Sozlamalar", "help": "Yordam" },
+    "nav": {
+      "home": "Bosh sahifa",
+      "courses": "Kurslarim",
+      "library": "Kutubxona",
+      "leaderboard": "Reyting",
+      "quizzes": "Oʻzaro testlar",
+      "profile": "Profil",
+      "settings": "Sozlamalar",
+      "help": "Yordam"
+    },
     "search": "Dars, kitob, odamlarni qidirish",
-    "greeting": "Salom, Madina!",
-    "greetingText": "Haftalik maqsadga 2 ta dars qoldi. Seriyani davom ettiring.",
+    "greeting": "Salom, {name}!",
+    "greetingText": "Bugungi maqsadingiz {minutes} daqiqa. Kichik qadamlar katta natija beradi.",
     "start": "Bugungi darsni boshlash",
     "goal": "Kunlik maqsad",
     "goalText": "{total} daqiqadan {done}",
@@ -77,7 +138,338 @@
     "streak": "kunlik seriya",
     "gems": "olmos",
     "points": "ball",
-    "level": "Daraja"
+    "level": "Daraja",
+    "path": "Maqsad sari yoʻl",
+    "pathText": "{from} dan {to} gacha"
   },
-  "notFound": { "title": "Bunday sahifa yoʻq", "text": "Manzilni tekshiring yoki boshiga qayting." }
+  "notFound": {
+    "title": "Bunday sahifa yoʻq",
+    "text": "Manzilni tekshiring yoki boshiga qayting."
+  },
+  "auth": {
+    "loginTitle": "Qaytganingiz bilan",
+    "loginSubtitle": "{{brand}}da oʻqishni davom ettirish uchun kiring.",
+    "identifier": "Telefon yoki email",
+    "identifierPlaceholder": "+998 90 123 45 67",
+    "password": "Parol",
+    "remember": "Meni eslab qol",
+    "submit": "Kirish",
+    "forgot": "Parolni unutdingizmi?",
+    "google": "Google orqali davom etish",
+    "noAccount": "Yangimisiz?",
+    "registerLink": "Hisob yaratish",
+    "haveAccount": "Hisobingiz bormi?",
+    "loginLink": "Kirish",
+    "showPassword": "Parolni koʻrsatish",
+    "hidePassword": "Parolni yashirish",
+    "side": "Keyingi darsingiz sizni kutmoqda.",
+    "registerTitle": "Hisob yarating",
+    "registerSubtitle": "Bir daqiqa vaqt oladi. Email shart emas.",
+    "fullName": "Ism va familiya",
+    "phone": "Telefon raqami",
+    "email": "Email",
+    "confirmPassword": "Parolni tasdiqlang",
+    "dob": "Tugʻilgan sana",
+    "gender": "Jinsi",
+    "male": "Erkak",
+    "female": "Ayol",
+    "region": "Viloyat",
+    "district": "Tuman",
+    "guardian": "Ota-ona yoki vasiy telefoni",
+    "guardianMinor": "Siz 18 yoshga toʻlmagansiz. Markaz bogʻlana olishi uchun ota-ona yoki vasiy telefonini kiriting.",
+    "registerSubmit": "Hisob yaratish",
+    "strength": [
+      "Juda qisqa",
+      "Zaif",
+      "Oʻrtacha",
+      "Yaxshi",
+      "Kuchli"
+    ],
+    "passwordHint": "Kamida 8 belgi. Harf, raqam va belgilarni aralashtiring.",
+    "errors": {
+      "loginFailed": "Telefon, email yoki parol notoʻgʻri.",
+      "registerFailed": "Bu maʼlumotlar bilan hisob yaratib boʻlmadi. Hisobingiz boʻlsa, kiring.",
+      "rateLimited": "Juda koʻp urinish. Bir necha daqiqadan soʻng qayta urining.",
+      "unauthorized": "Seans tugadi. Qaytadan kiring.",
+      "updateFailed": "Maʼlumotlarni saqlab boʻlmadi. Tekshirib, qayta urining.",
+      "generic": "Xatolik yuz berdi. Qayta urining."
+    }
+  },
+  "validation": {
+    "phoneRequired": "Telefon raqamingizni kiriting.",
+    "phoneInvalid": "Oʻzbekiston raqamini kiriting: +998 XX XXX XX XX.",
+    "emailInvalid": "Toʻgʻri email manzilini kiriting.",
+    "passwordRequired": "Parolni kiriting.",
+    "passwordShort": "Kamida 8 belgi kiriting.",
+    "passwordLong": "Koʻpi bilan 72 belgi.",
+    "passwordMismatch": "Parollar mos kelmadi.",
+    "passwordSame": "Yangi parol eskisidan farq qilishi kerak.",
+    "currentPasswordWrong": "Joriy parol notoʻgʻri.",
+    "confirmRequired": "Parolni takrorlang.",
+    "nameRequired": "Ism va familiyangizni kiriting (kamida 2 harf).",
+    "nameLong": "Ism juda uzun.",
+    "dobRequired": "Tugʻilgan sanani kiriting.",
+    "dobInvalid": "Haqiqiy tugʻilgan sanani kiriting.",
+    "regionInvalid": "Viloyatni tanlang.",
+    "districtRequired": "Tumanni kiriting.",
+    "identifierRequired": "Telefon yoki emailni kiriting.",
+    "identifierInvalid": "Toʻgʻri telefon raqami yoki email kiriting.",
+    "bioLong": "Maʼlumot 300 belgidan oshmasin.",
+    "addressLong": "Manzil 160 belgidan oshmasin.",
+    "interestsMany": "Eng koʻpi bilan 10 ta qiziqish tanlang.",
+    "unauthorized": "Seans tugadi. Qaytadan kiring.",
+    "updateFailed": "Maʼlumotlarni saqlab boʻlmadi. Tekshirib, qayta urining.",
+    "rateLimited": "Juda koʻp urinish. Bir necha daqiqadan soʻng qayta urining."
+  },
+  "regions": {
+    "karakalpakstan": "Qoraqalpogʻiston",
+    "andijan": "Andijon",
+    "bukhara": "Buxoro",
+    "fergana": "Fargʻona",
+    "jizzakh": "Jizzax",
+    "khorezm": "Xorazm",
+    "namangan": "Namangan",
+    "navoi": "Navoiy",
+    "kashkadarya": "Qashqadaryo",
+    "samarkand": "Samarqand",
+    "sirdarya": "Sirdaryo",
+    "surkhandarya": "Surxondaryo",
+    "tashkent_region": "Toshkent viloyati",
+    "tashkent_city": "Toshkent shahri"
+  },
+  "forbidden": {
+    "title": "Bu sahifani ocha olmaysiz",
+    "text": "Hisobingizda bu boʻlimga ruxsat yoʻq. Oʻz bosh sahifangizga qayting.",
+    "action": "Bosh sahifamga"
+  },
+  "userMenu": {
+    "profile": "Profilim",
+    "level": "Daraja",
+    "streak": "kunlik seriya",
+    "points": "ball"
+  },
+  "onboarding": {
+    "step": "{total} savoldan {current}-si",
+    "title": "Oʻqish rejangizni tuzamiz",
+    "saving": "Saqlandi",
+    "placementNote": "Darajangizni aniqlash testi yordam beradi.",
+    "otherPlaceholder": "Maqsadingizni yozing",
+    "hintMulti": "Mos keladiganlarining hammasini tanlang",
+    "hintSingle": "Bittasini tanlang",
+    "doneTitle": "Hammasi tayyor, {name}!",
+    "doneSubtitle": "Mana sizning oʻqish profilingiz.",
+    "summary": {
+      "title": "Oʻqish profilingiz",
+      "reasons": "Nega oʻrganasiz",
+      "path": "Yoʻlingiz",
+      "goal": "Asosiy maqsad",
+      "skills": "Eʼtibor beriladigan koʻnikmalar",
+      "style": "Oʻrganish uslubi",
+      "time": "Oʻqish vaqti",
+      "daily": "Kunlik maqsad",
+      "minutes": "Kuniga {n} daqiqa"
+    },
+    "toDashboard": "Panelga oʻtish",
+    "saveError": "Javobni saqlab boʻlmadi. Internetni tekshiring.",
+    "finishError": "Avval barcha majburiy savollarga javob bering.",
+    "q": {
+      "reasons": {
+        "title": "Nega ingliz tilini oʻrganmoqchisiz?",
+        "options": {
+          "abroad": "Chet elda oʻqish",
+          "job": "Yaxshiroq ish topish",
+          "exam": "Imtihon topshirish (IELTS, CEFR)",
+          "university": "Universitetga kirish",
+          "travel": "Sayohat",
+          "foreigners": "Chet elliklar bilan gaplashish",
+          "school": "Maktab baholarini yaxshilash",
+          "it": "IT va internet",
+          "fun": "Shunchaki qiziqish va rivojlanish uchun"
+        }
+      },
+      "currentLevel": {
+        "title": "Hozirgi darajangiz qanday?",
+        "options": {
+          "beginner": "Mutlaqo boshlovchi",
+          "A1": "A1",
+          "A2": "A2",
+          "B1": "B1",
+          "B2": "B2",
+          "C1": "C1",
+          "unknown": "Bilmayman"
+        }
+      },
+      "targetLevel": {
+        "title": "Qaysi darajaga yetmoqchisiz?",
+        "options": {
+          "A2": "A2",
+          "B1": "B1",
+          "B2": "B2",
+          "C1": "C1",
+          "fluent": "Erkin gapirish"
+        }
+      },
+      "futureGoal": {
+        "title": "Kelajakdagi asosiy maqsadingiz?",
+        "options": {
+          "study_abroad": "Chet elda oʻqish",
+          "work_abroad": "Chet elda ishlash",
+          "job_uz": "Oʻzbekistonda yaxshiroq ish",
+          "business": "Oʻz biznesimni boshlash",
+          "teacher": "Oʻqituvchi boʻlish",
+          "it_career": "IT sohasida karyera",
+          "other": "Boshqa"
+        }
+      },
+      "skills": {
+        "title": "Qaysi koʻnikmalarni koʻproq rivojlantirmoqchisiz?",
+        "options": {
+          "speaking": "Gapirish",
+          "listening": "Tinglash",
+          "reading": "Oʻqish",
+          "writing": "Yozish",
+          "vocabulary": "Soʻz boyligi",
+          "grammar": "Grammatika",
+          "pronunciation": "Talaffuz"
+        }
+      },
+      "learningStyle": {
+        "title": "Qanday oʻrganish sizga qulay?",
+        "options": {
+          "videos": "Videolar",
+          "games": "Oʻyin va topshiriqlar",
+          "flashcards": "Kartochkalar",
+          "texts": "Matn oʻqish",
+          "speaking": "Gapirish mashqi",
+          "music": "Musiqa va podkastlar",
+          "quizzes": "Test va viktorinalar"
+        }
+      },
+      "priorStudy": {
+        "title": "Ilgari ingliz tilini oʻrganganmisiz?",
+        "options": {
+          "never": "Yoʻq, hech qachon",
+          "school": "Faqat maktabda",
+          "course": "Boshqa kursda",
+          "self": "Mustaqil (ilova, video)"
+        }
+      },
+      "weeklyTime": {
+        "title": "Darsdan tashqari haftasiga qancha vaqt ajrata olasiz?",
+        "options": {
+          "lt2": "2 soatdan kam",
+          "2to4": "2-4 soat",
+          "4to7": "4-7 soat",
+          "7plus": "7+ soat"
+        }
+      },
+      "studyTime": {
+        "title": "Qachon oʻqish qulay?",
+        "options": {
+          "morning": "Ertalab",
+          "afternoon": "Kunduzi",
+          "evening": "Kechqurun"
+        }
+      },
+      "dailyGoal": {
+        "title": "Kunlik maqsadingizni belgilang",
+        "options": {
+          "10": "10 daqiqa",
+          "15": "15 daqiqa",
+          "20": "20 daqiqa",
+          "30": "30 daqiqa"
+        }
+      },
+      "source": {
+        "title": "Biz haqimizda qayerdan eshitdingiz?",
+        "options": {
+          "instagram": "Instagram",
+          "telegram": "Telegram",
+          "friends": "Doʻst yoki oila",
+          "school": "Maktab",
+          "poster": "Plakat yoki banner",
+          "other": "Boshqa"
+        }
+      }
+    }
+  },
+  "profile": {
+    "title": "Profilim",
+    "changeAvatar": "Rasmni almashtirish",
+    "changeCover": "Muqovani almashtirish",
+    "removePhoto": "Rasmni olib tashlash",
+    "removeCover": "Muqovani olib tashlash",
+    "roles": {
+      "STUDENT": "Oʻquvchi",
+      "TEACHER": "Ustoz",
+      "ADMIN": "Admin"
+    },
+    "stats": {
+      "level": "Daraja",
+      "points": "Ball",
+      "streak": "Seriya",
+      "group": "Guruh",
+      "noGroup": "Hali guruhda emas",
+      "days": "{n} kun",
+      "unknownLevel": "Belgilanmagan"
+    },
+    "details": {
+      "title": "Shaxsiy maʼlumotlar",
+      "fullName": "Ism va familiya",
+      "bio": "Men haqimda",
+      "bioPlaceholder": "Oʻzingiz haqingizda bir necha soʻz",
+      "address": "Manzil",
+      "interests": "Qiziqishlar",
+      "interestsPlaceholder": "Qiziqishni yozing va Enter bosing",
+      "language": "Til",
+      "theme": "Mavzu",
+      "light": "Yorugʻ",
+      "dark": "Qorongʻi"
+    },
+    "saved": "Profil saqlandi",
+    "goals": {
+      "title": "Oʻqish maqsadlarim",
+      "edit": "Javoblarni tahrirlash",
+      "empty": "Soʻrovnomaga hali javob bermagansiz.",
+      "done": "Maqsadlar yangilandi",
+      "retake": "Soʻrovnomani qayta topshirish"
+    },
+    "security": {
+      "title": "Xavfsizlik",
+      "current": "Joriy parol",
+      "new": "Yangi parol",
+      "confirm": "Yangi parolni tasdiqlang",
+      "submit": "Parolni oʻzgartirish",
+      "done": "Parol oʻzgartirildi"
+    },
+    "soon": {
+      "notifications": "Bildirishnoma sozlamalari",
+      "delete": "Hisobimni oʻchirish"
+    },
+    "crop": {
+      "avatarTitle": "Rasmni qirqing",
+      "coverTitle": "Muqovani qirqing",
+      "zoom": "Kattalashtirish",
+      "apply": "Rasmni saqlash",
+      "uploading": "Yuklanmoqda",
+      "done": "Rasm yangilandi",
+      "removed": "Rasm olib tashlandi",
+      "errors": {
+        "badType": "JPG, PNG yoki WebP rasm tanlang.",
+        "tooLarge": "Rasm 5 MB dan katta.",
+        "noFile": "Avval rasm tanlang.",
+        "unauthorized": "Seans tugadi. Qaytadan kiring.",
+        "rateLimited": "Juda koʻp yuklash. Bir necha daqiqadan soʻng urining.",
+        "generic": "Yuklab boʻlmadi. Qayta urining."
+      }
+    }
+  },
+  "admin": {
+    "title": "Admin paneli",
+    "welcome": "Xush kelibsiz, {name}",
+    "text": "Guruhlar, oʻquvchilar, ustozlar va jadvallar keyingi versiyada.",
+    "student": "Oʻquvchilar",
+    "groups": "Guruhlar",
+    "schedule": "Jadval"
+  }
 }

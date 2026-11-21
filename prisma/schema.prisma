@@ -15,19 +15,31 @@ datasource db {
 model User {
   id           String   @id @default(cuid())
   role         String   @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  phone        String   @unique // normalized "+998XXXXXXXXX"
   email        String?  @unique
-  phone        String?  @unique
-  passwordHash String?
+  passwordHash String
   fullName     String
-  locale       String   @default("uz")
   avatarUrl    String?
   coverUrl     String?
   bio          String?
+  dateOfBirth  DateTime?
+  gender       String? // MALE | FEMALE
+  region       String   @default("jizzakh")
+  district     String   @default("Baxmal")
+  address      String?
+  guardianPhone String?
+  interests    String   @default("[]") // JSON array (portable)
+  preferredLocale String @default("en")
+  preferredTheme  String @default("light") // light | dark
   qrToken      String   @unique @default(cuid()) // personal QR payload (Step 4)
+  points       Int      @default(0)
+  streakDays   Int      @default(0)
+  onboardingCompletedAt DateTime?
+  lastLoginAt  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  survey         SurveyResponse?
+  onboarding     OnboardingAnswer[]
   enrollments    Enrollment[]
   taughtGroups   Group[]          @relation("GroupTeacher")
   attendance     AttendanceRecord[]
@@ -36,14 +48,15 @@ model User {
   announcements  Announcement[]
 }
 
-model SurveyResponse {
+model OnboardingAnswer {
   id        String   @id @default(cuid())
-  userId    String   @unique
+  userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  level     String?
-  goal      String?
-  answers   String   @default("{}") // JSON string (portable)
-  createdAt DateTime @default(now())
+  questionKey String
+  value     String   // JSON-encoded string | string[]
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, questionKey])
 }
 
 // ---------- Groups & schedule (Step 3) ----------
