@@ -7,6 +7,10 @@ import { ClayIcon } from "@/components/ui/ClayIcon";
 import { AnimatedNumber, Blob, Floaty, Item, ProgressBar, ProgressRing, Stagger, TiltCard } from "@/components/ui/motion";
 import { LEVELS, levelIndex } from "@/lib/onboarding";
 import { loadAnswers } from "@/lib/onboarding-db";
+import { myGroupsView } from "@/lib/queries";
+import { MyGroupCard } from "@/components/schedule/MyGroupCard";
+import { NextLessonCard } from "@/components/schedule/NextLessonCard";
+import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +32,9 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const user = await requireUser(["STUDENT"]);
-  const answers = await loadAnswers(user.id);
+  const [answers, groups] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id)]);
+  const nowIso = new Date().toISOString();
+  const tm = await getTranslations("my");
   const [t, ts, tc, to] = await Promise.all([
     getTranslations("dashboard"), getTranslations("landing.skills"), getTranslations("common"), getTranslations("onboarding.q"),
   ]);
@@ -61,6 +67,21 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
               <Floaty className="hidden sm:block"><Mascot size={190} /></Floaty>
             </div>
           </div>
+        </Item>
+
+        <Item>
+          {groups.length === 0 ? (
+            <div className="card flex flex-wrap items-center gap-4 p-6" data-testid="no-group">
+              <Mascot size={96} mood="happy" />
+              <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">{tm("noGroupTitle")}</h2><p className="mt-1 text-muted">{tm("noGroupText")}</p></div>
+            </div>
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-2">
+              <MyGroupCard group={groups[0]!} />
+              <NextLessonCard nowIso={nowIso} groups={groups.map((g) => ({ id: g.id, name: g.name, room: g.room, status: g.status, startDate: g.startDate, endDate: g.endDate, schedule: g.schedule }))} />
+            </div>
+          )}
+          {groups.length > 0 && <Link href="/schedule" className="mt-2 inline-block font-display text-sm font-semibold text-primary underline-offset-4 hover:underline">{tm("viewSchedule")}</Link>}
         </Item>
 
         <div className="grid gap-5 md:grid-cols-2">

@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { MAX_UPLOAD_BYTES, processImage, sniffImage } from "@/lib/images";
+import { storeUserImage } from "@/lib/image-upload";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { userForAction } from "@/lib/session";
 import { keyFromUrl, storage, urlForKey } from "@/lib/storage";
@@ -17,29 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ kind: s
     return NextResponse.json({ error: "rateLimited" }, { status: 429 });
   }
 
-  const form = await req.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!(file instanceof File)) return NextResponse.json({ error: "noFile" }, { status: 400 });
-  if (file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "tooLarge" }, { status: 413 });
-
-  const buf = Buffer.from(await file.arrayBuffer());
-  if (!sniffImage(buf)) return NextResponse.json({ error: "badType" }, { status: 415 });
-
-  let out: Buffer;
-  try {
-    out = await processImage(buf, kind);
-  } catch {
-    return NextResponse.json({ error: "badType" }, { status: 415 });
-  }
-
-  const { folder, field } = KINDS[kind];
-  const key = `${folder}/${user.id}/${randomUUID()}.webp`;
-  await storage.put(key, out);
-  const old = keyFromUrl(user[field]);
-  const url = urlForKey(key);
-  await db.user.update({ where: { id: user.id }, data: { [field]: url } });
-  if (old) await storage.delete(old); // delete the old file on replace
-  return NextResponse.json({ url });
+  return storeUserImage(req, user.id, kind);
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ kind: string }> }) {

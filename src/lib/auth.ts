@@ -36,7 +36,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: identifier.kind === "email" ? { email: identifier.value } : { phone: identifier.value },
         });
         const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-        if (!user || !ok) return null;
+        // deactivated / archived accounts cannot log in (same generic failure as a wrong password)
+        if (!user || !ok || user.status !== "ACTIVE") return null;
 
         await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
         return {

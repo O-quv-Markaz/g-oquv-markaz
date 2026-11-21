@@ -50,6 +50,13 @@ describe("decideAccess", () => {
   });
 });
 
+describe("set-password page", () => {
+  it("needs a login but is open to every role", () => {
+    expect(decideAccess("/set-password", null)).toEqual({ type: "redirect", to: "/login" });
+    for (const r of ["STUDENT", "TEACHER", "ADMIN"] as const) expect(decideAccess("/set-password", r)).toEqual({ type: "allow" });
+  });
+});
+
 describe("safeCallback", () => {
   it("only allows same-site relative paths", () => {
     expect(safeCallback("/dashboard")).toBe("/dashboard");

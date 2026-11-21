@@ -7,6 +7,9 @@ export const brand = {
   name: "Ziyora",
   tagline: "Learn. Practice. Shine.",
   domain: "ziyora.uz",
+  /** Center timezone: Asia/Tashkent is UTC+5 all year (no DST). All timestamps are stored in UTC. */
+  timezone: "Asia/Tashkent",
+  utcOffsetMinutes: 300,
   contact: {
     phone: "+998 00 000 00 00",
     email: "hello@ziyora.uz",

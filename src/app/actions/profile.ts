@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { normalizeSearch } from "@/lib/search";
 import { userForAction } from "@/lib/session";
 import { changePasswordSchema, fieldErrors, profileSchema } from "@/lib/validation";
 import { headers } from "next/headers";
@@ -26,7 +27,7 @@ export async function updateProfileAction(input: unknown): Promise<ActionResult>
   await db.user.update({
     where: { id: user.id },
     data: {
-      fullName: d.fullName, bio: d.bio, phone: d.phone, email: d.email,
+      fullName: d.fullName, nameSearch: normalizeSearch(d.fullName), bio: d.bio, phone: d.phone, email: d.email,
       dateOfBirth: new Date(d.dateOfBirth), gender: d.gender || null,
       region: d.region, district: d.district, address: d.address, guardianPhone: d.guardianPhone,
       interests: JSON.stringify(d.interests),

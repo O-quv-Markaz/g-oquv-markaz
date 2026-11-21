@@ -23,7 +23,8 @@ export function decideAccess(pathname: string, role: Role | null): AccessDecisio
   if (AUTH_PAGES.some(is)) {
     return role ? { type: "redirect", to: homeForRole(role) } : { type: "allow" };
   }
-  const studentArea = ["/dashboard", "/profile", "/onboarding"].some(is);
+  if (is("/set-password")) return role ? { type: "allow" } : { type: "redirect", to: "/login" };
+  const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule"].some(is);
   const adminArea = is("/admin");
   if (!studentArea && !adminArea) return { type: "allow" };
 

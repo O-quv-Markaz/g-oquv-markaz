@@ -6,7 +6,7 @@ import { REGIONS } from "./regions";
  * Error messages are i18n keys under the "validation" namespace.
  * The client and server share these schemas; the UI translates the key.
  */
-const phone = z
+export const phone = z
   .string({ error: "phoneRequired" })
   .trim()
   .min(1, "phoneRequired")
@@ -16,7 +16,7 @@ const phone = z
     return n ?? z.NEVER;
   });
 
-const optionalPhone = z
+export const optionalPhone = z
   .string()
   .trim()
   .optional()
@@ -27,7 +27,7 @@ const optionalPhone = z
     return n ?? z.NEVER;
   });
 
-const optionalEmail = z
+export const optionalEmail = z
   .string()
   .trim()
   .toLowerCase()
@@ -40,13 +40,13 @@ export const passwordField = z
   .min(8, "passwordShort")
   .max(72, "passwordLong"); // bcrypt limit
 
-const fullName = z
+export const fullName = z
   .string({ error: "nameRequired" })
   .trim()
   .min(2, "nameRequired")
   .max(80, "nameLong");
 
-const dateOfBirth = z
+export const dateOfBirth = z
   .string({ error: "dobRequired" })
   .min(1, "dobRequired")
   .refine((v) => {

@@ -7,6 +7,7 @@ import { homeForRole, type Role } from "@/lib/access";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { normalizeSearch } from "@/lib/search";
 import { fieldErrors, loginSchema, registerSchema } from "@/lib/validation";
 
 export type AuthResult =
@@ -34,12 +35,12 @@ export async function loginAction(input: unknown, locale: string, callbackUrl?: 
 
   const user = await db.user.findFirst({
     where: identifier.kind === "email" ? { email: identifier.value } : { phone: identifier.value },
-    select: { role: true, preferredLocale: true, preferredTheme: true },
+    select: { role: true, preferredLocale: true, preferredTheme: true, mustChangePassword: true },
   });
   const role = (user?.role ?? "STUDENT") as Role;
   const loc = user?.preferredLocale ?? locale;
   const cb = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl.replace(/^\/(en|uz|ru)(?=\/)/, "") : null;
-  const dest = cb && cb !== "/" ? cb : homeForRole(role);
+  const dest = user?.mustChangePassword ? "/set-password" : cb && cb !== "/" ? cb : homeForRole(role);
   return { ok: true, redirectTo: `/${loc}${dest}`, theme: user?.preferredTheme, locale: loc };
 }
 
@@ -62,6 +63,7 @@ export async function registerAction(input: unknown): Promise<AuthResult> {
     data: {
       role: "STUDENT", // registration always creates a student
       fullName: d.fullName,
+      nameSearch: normalizeSearch(d.fullName),
       phone: d.phone,
       email: d.email,
       passwordHash: await bcrypt.hash(d.password, 12),

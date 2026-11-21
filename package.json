@@ -12,7 +12,8 @@
     "db:push": "prisma db push",
     "create-admin": "tsx --env-file=.env scripts/create-admin.ts",
     "test": "vitest run",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed:demo": "tsx --env-file=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.0",
