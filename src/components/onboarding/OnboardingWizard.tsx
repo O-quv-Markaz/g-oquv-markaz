@@ -97,6 +97,7 @@ export function OnboardingWizard({
       return;
     }
     setDone(true);
+    clearTimeout(moodTimer.current);
     setMood("celebrate");
     if (!reduce) {
       confetti({ particleCount: 140, spread: 80, origin: { y: 0.35 }, colors: ["#F04770", "#F78C6A", "#FFD167", "#06D7A0", "#108AB1"] });

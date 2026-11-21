@@ -101,9 +101,9 @@ export function ProfileHeader({
 function DefaultCover() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-primary via-[#1fb5c9] to-mint">
-      <div className="blob absolute -left-10 -top-16 h-64 w-64 bg-sun" />
-      <div className="blob absolute -bottom-20 right-10 h-72 w-72 bg-pink" style={{ animationDelay: "4s" }} />
-      <div className="blob absolute left-1/2 top-4 h-40 w-40 bg-white/60" style={{ animationDelay: "8s" }} />
+      <div className="blob absolute -left-10 -top-16 h-64 w-64 bg-white" />
+      <div className="blob absolute -bottom-24 right-10 h-72 w-72 bg-white" style={{ animationDelay: "4s" }} />
+      <div className="blob absolute left-1/2 top-6 h-32 w-32 bg-white" style={{ animationDelay: "8s" }} />
     </div>
   );
 }

@@ -20,7 +20,7 @@ export function useErrorText() {
 }
 
 export const inputBase =
-  "w-full rounded-2xl bg-surface px-4 py-3.5 text-base shadow-soft outline-none transition-shadow placeholder:text-muted/70 focus:ring-4 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-2xl bg-surface-2 px-4 py-3.5 text-base ring-1 ring-line outline-none transition-shadow placeholder:text-muted/70 focus:ring-4 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Field({
   label, error, hint, optional, children, htmlFor,

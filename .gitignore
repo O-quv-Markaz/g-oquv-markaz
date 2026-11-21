@@ -5,3 +5,4 @@ node_modules
 *.db-journal
 *.tsbuildinfo
 storage
+e2e-shots

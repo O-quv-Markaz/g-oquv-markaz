@@ -50,8 +50,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const isActive = (href?: string) => !!href && (pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1500px] gap-5 p-3 pb-24 sm:p-5 md:pb-5">
-      <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft md:flex">
+    <div className="mx-auto flex min-h-dvh max-w-[1500px] gap-5 p-3 pb-24 sm:p-5 lg:pb-5">
+      <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft lg:flex">
         <Link href={student ? "/dashboard" : "/admin"}><Logo /></Link>
         <nav className="mt-8 flex flex-1 flex-col gap-1.5" aria-label="Main">
           {nav.map(({ key, label, Icon, href }) => {
@@ -60,11 +60,17 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
               <>
                 {active && <motion.span layoutId="pill" className="absolute inset-0 rounded-2xl bg-gradient-to-b from-[#2fb0d6] to-primary shadow-clay" />}
                 <Icon className="relative h-5 w-5 shrink-0" />
-                <span className="relative">{label}</span>
-                {!href && <ComingSoon className="relative ml-auto" />}
+                {href ? (
+                  <span className="relative">{label}</span>
+                ) : (
+                  <span className="relative flex flex-col items-start gap-1 py-0.5 leading-tight">
+                    {label}
+                    <ComingSoon className="!px-2 !py-0 !text-[10px]" />
+                  </span>
+                )}
               </>
             );
-            const cls = cn("relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-3 font-display font-semibold transition-colors", active ? "text-white" : "text-muted");
+            const cls = cn("relative flex items-center gap-3 rounded-2xl px-4 py-3 font-display font-semibold transition-colors", active ? "text-white" : "text-muted");
             return href ? (
               <Link key={key} href={href} aria-current={active ? "page" : undefined} className={cn(cls, !active && "hover:bg-surface-2 hover:text-ink")}>{body}</Link>
             ) : (
@@ -95,7 +101,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
       </div>
 
       {/* mobile tab bar */}
-      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl p-2 shadow-lift glass md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
         {nav.filter((n) => n.href).map(({ key, label, Icon, href }) => (
           <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
             className={cn("flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold", isActive(href) ? "bg-primary text-white shadow-clay" : "text-muted")}>

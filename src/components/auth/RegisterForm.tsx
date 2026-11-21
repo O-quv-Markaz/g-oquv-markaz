@@ -75,7 +75,7 @@ export function RegisterForm() {
           <div className="flex gap-2">
             {(["MALE", "FEMALE"] as const).map((g) => (
               <button key={g} type="button" aria-pressed={v.gender === g} onClick={() => set("gender")(v.gender === g ? "" : g)}
-                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold shadow-soft transition-colors", v.gender === g ? "bg-primary text-white shadow-clay" : "bg-surface")}>
+                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold ring-1 ring-line transition-colors", v.gender === g ? "bg-primary text-white shadow-clay ring-0" : "bg-surface-2")}>
                 {t(g === "MALE" ? "male" : "female")}
               </button>
             ))}

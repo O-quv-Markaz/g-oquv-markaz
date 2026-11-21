@@ -82,7 +82,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           <div className="flex gap-2">
             {(["MALE", "FEMALE"] as const).map((g) => (
               <button key={g} type="button" aria-pressed={v.gender === g} onClick={() => set("gender", v.gender === g ? "" : g)}
-                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold shadow-soft transition-colors", v.gender === g ? "bg-primary text-white shadow-clay" : "bg-surface")}>
+                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold ring-1 ring-line transition-colors", v.gender === g ? "bg-primary text-white shadow-clay ring-0" : "bg-surface-2")}>
                 {ta(g === "MALE" ? "male" : "female")}
               </button>
             ))}
@@ -108,10 +108,10 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
       )}
       <Field label={t("details.bio")} optional error={E("bio")} htmlFor="p-bio">
         <textarea id="p-bio" rows={3} maxLength={300} placeholder={t("details.bioPlaceholder")} value={v.bio} onChange={(e) => set("bio", e.target.value)}
-          className="w-full resize-none rounded-2xl bg-surface px-4 py-3.5 shadow-soft outline-none placeholder:text-muted/70 focus:ring-4 focus:ring-primary/30" />
+          className="w-full resize-none rounded-2xl bg-surface-2 px-4 py-3.5 ring-1 ring-line outline-none placeholder:text-muted/70 focus:ring-4 focus:ring-primary/30" />
       </Field>
       <Field label={t("details.interests")} optional error={E("interests")} htmlFor="p-tag">
-        <div className="flex flex-wrap gap-2 rounded-2xl bg-surface p-2.5 shadow-soft focus-within:ring-4 focus-within:ring-primary/30">
+        <div className="flex flex-wrap gap-2 rounded-2xl bg-surface-2 p-2.5 ring-1 ring-line focus-within:ring-4 focus-within:ring-primary/30">
           {v.interests.map((i) => (
             <span key={i} className="flex items-center gap-1 rounded-full bg-primary/12 py-1 pl-3 pr-1.5 text-sm font-semibold text-primary">
               {i}
@@ -133,7 +133,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
           <div className="flex gap-2">
             {(["light", "dark"] as const).map((m) => (
               <button key={m} type="button" aria-pressed={v.preferredTheme === m} onClick={() => set("preferredTheme", m)}
-                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold shadow-soft transition-colors", v.preferredTheme === m ? "bg-primary text-white shadow-clay" : "bg-surface")}>
+                className={cn("flex-1 rounded-2xl px-3 py-3.5 font-display font-semibold ring-1 ring-line transition-colors", v.preferredTheme === m ? "bg-primary text-white shadow-clay ring-0" : "bg-surface-2")}>
                 {t(`details.${m}`)}
               </button>
             ))}
