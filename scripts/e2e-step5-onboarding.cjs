@@ -1,7 +1,11 @@
 /* Step 5 / A2: onboarding finish screen layout at many widths (registers a throwaway student). */
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const BASE = process.env.BASE || "http://localhost:3000";
-const OUT = process.env.OUT || "/tmp/s5";
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
+fs.mkdirSync(OUT, { recursive: true });
 const PASSWORD = process.env.E2E_PASSWORD || ("Tt" + Math.random().toString(36).slice(2, 8) + "!9xQ");
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };

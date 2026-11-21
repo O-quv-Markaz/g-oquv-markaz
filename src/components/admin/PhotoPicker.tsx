@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/layout/UserAvatar";
-import { ImageCropDialog } from "@/components/profile/ImageCropDialog";
+import { ImageCropDialog } from "@/components/profile/ImageCropDialogLazy";
 import { MAX_UPLOAD_BYTES } from "@/lib/images-shared";
 
 /** Choose + crop a square photo. Holds the cropped blob until the parent uploads it. */

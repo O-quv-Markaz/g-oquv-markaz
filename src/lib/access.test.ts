@@ -37,8 +37,10 @@ describe("decideAccess", () => {
     for (const r of ["ADMIN", "TEACHER"] as const) {
       expect(decideAccess("/admin", r)).toEqual({ type: "allow" });
       expect(decideAccess("/admin/profile", r)).toEqual({ type: "allow" });
-      expect(decideAccess("/dashboard", r)).toEqual({ type: "forbidden" });
+      expect(decideAccess("/dashboard", r)).toEqual({ type: "redirect", to: "/admin" }); // the student home sends staff to theirs
+      expect(decideAccess("/dashboard/", r)).toEqual({ type: "redirect", to: "/admin" });
       expect(decideAccess("/profile", r)).toEqual({ type: "forbidden" });
+      expect(decideAccess("/scan", r)).toEqual({ type: "forbidden" });
     }
   });
   it("does not confuse prefixes (/administrator is public)", () => {

@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { MAX_UPLOAD_BYTES } from "@/lib/images-shared";
-import { ImageCropDialog } from "./ImageCropDialog";
+import { ImageCropDialog } from "./ImageCropDialogLazy";
 
 type Kind = "avatar" | "cover";
 

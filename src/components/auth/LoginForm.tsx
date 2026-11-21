@@ -41,7 +41,7 @@ export function LoginForm({ locale, callbackUrl }: { locale: string; callbackUrl
   }
 
   return (
-    <motion.form onSubmit={submit} noValidate className="space-y-4" animate={errors.form ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.4 }} key={errors.form ?? "ok"}>
+    <motion.form method="post" onSubmit={submit} noValidate className="space-y-4" animate={errors.form ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.4 }} key={errors.form ?? "ok"}>
       <h1 className="text-4xl font-bold">{t("loginTitle")}</h1>
       <p className="text-muted">{t("loginSubtitle")}</p>
       {errors.form && (

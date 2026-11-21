@@ -1,6 +1,5 @@
 "use client";
 
-import confetti from "canvas-confetti";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -100,9 +99,11 @@ export function OnboardingWizard({
     clearTimeout(moodTimer.current);
     setMood("celebrate");
     if (!reduce) {
-      confetti({ particleCount: 140, spread: 80, origin: { y: 0.35 }, colors: ["#F04770", "#F78C6A", "#FFD167", "#06D7A0", "#108AB1"] });
-      setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: 0.6 } }), 250);
-      setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: 0.6 } }), 400);
+      void import("canvas-confetti").then(({ default: confetti }) => { // loaded only when the survey is finished
+        confetti({ particleCount: 140, spread: 80, origin: { y: 0.35 }, colors: ["#F04770", "#F78C6A", "#FFD167", "#06D7A0", "#108AB1"] });
+        setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: 0.6 } }), 250);
+        setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: 0.6 } }), 400);
+      });
     }
     onDone?.(answers);
   }

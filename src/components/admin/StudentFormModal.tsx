@@ -56,7 +56,7 @@ export function StudentFormModal({ open, onClose, student, groups }: { open: boo
   return (
     <>
       <Modal open={open} onClose={onClose} title={t(editing ? "form.editTitle" : "form.createTitle")}>
-        <form onSubmit={(e) => { e.preventDefault(); run(false); }} noValidate className="space-y-4">
+        <form method="post" onSubmit={(e) => { e.preventDefault(); run(false); }} noValidate className="space-y-4">
           <Field label={t("form.fullName")} error={err(errors.fullName)} htmlFor="sf-name"><TextInput id="sf-name" value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} invalid={!!errors.fullName} /></Field>
           <Field label={t("form.phone")} error={err(errors.phone)} htmlFor="sf-phone"><PhoneInput id="sf-phone" value={v.phone} onChange={(x) => setV({ ...v, phone: x })} invalid={!!errors.phone} /></Field>
           <Field label={t("form.email")} optional error={err(errors.email)} htmlFor="sf-email"><TextInput id="sf-email" type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} invalid={!!errors.email} /></Field>

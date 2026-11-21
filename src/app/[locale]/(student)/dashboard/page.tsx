@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Mascot } from "@/components/brand/Mascot";
-import { WeeklyChart } from "@/components/layout/WeeklyChart";
+import { WeeklyChart } from "@/components/layout/WeeklyChartLazy";
 import { Button } from "@/components/ui/Button";
 import { ClayIcon } from "@/components/ui/ClayIcon";
 import { AnimatedNumber, Blob, Floaty, Item, ProgressBar, ProgressRing, Stagger, TiltCard } from "@/components/ui/motion";

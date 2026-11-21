@@ -46,7 +46,7 @@ export function RegisterForm() {
 
   const E = (k: string) => err(errors[k]);
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form method="post" onSubmit={submit} noValidate className="space-y-4">
       <h1 className="text-4xl font-bold">{t("registerTitle")}</h1>
       <p className="text-muted">{t("registerSubtitle")}</p>
       {errors.form && <p role="alert" className="rounded-2xl bg-pink/10 px-4 py-3 font-semibold text-pink">{err(errors.form)}</p>}

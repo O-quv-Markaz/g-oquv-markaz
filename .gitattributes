@@ -1,0 +1,19 @@
+# Consistent line endings on Windows, macOS and Linux: text files are LF in the repository and in the working tree.
+* text=auto eol=lf
+
+# Windows-only shell scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files are never touched
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.db binary

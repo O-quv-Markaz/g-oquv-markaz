@@ -30,7 +30,11 @@ export function decideAccess(pathname: string, role: Role | null): AccessDecisio
   if (!studentArea && !adminArea) return { type: "allow" };
 
   if (!role) return { type: "redirect", to: "/login" };
-  if (studentArea) return role === "STUDENT" ? { type: "allow" } : { type: "forbidden" };
+  if (studentArea) {
+    if (role === "STUDENT") return { type: "allow" };
+    // staff who land on the student home (an old bookmark, a typed URL) are sent to their own home; other student pages stay forbidden
+    return p === "/dashboard" ? { type: "redirect", to: homeForRole(role) } : { type: "forbidden" };
+  }
   return role === "ADMIN" || role === "TEACHER" ? { type: "allow" } : { type: "forbidden" };
 }
 
