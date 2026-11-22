@@ -327,7 +327,9 @@ const has403 = (page) => page.getByText("You can't open this page").waitFor({ ti
   // ================= transfer, remove, duplicate, archive =================
   await go(admin, `/en/admin/groups/${gId}`);
   await admin.locator("[aria-label^='Transfer:']").first().click();
-  await admin.getByTestId("transfer-to").selectOption({ index: 1 });
+  // pick a target group that still has room (repeated runs on one database fill the first groups; full ones are marked with a dot)
+  const openTarget = await admin.getByTestId("transfer-to").evaluate((sel) => [...sel.options].find((o) => o.value && !o.textContent.includes("●"))?.value);
+  await admin.getByTestId("transfer-to").selectOption(openTarget);
   const targetId = await admin.getByTestId("transfer-to").inputValue();
   await admin.fill("#tr-note", "Moves to a faster group");
   await admin.getByTestId("transfer-submit").click();
