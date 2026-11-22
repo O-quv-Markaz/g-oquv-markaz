@@ -25,7 +25,7 @@ export function decideAccess(pathname: string, role: Role | null): AccessDecisio
   }
   // the QR link: needs a login (and comes back here afterwards); staff get a friendly "for students" page from the page itself
   if (is("/set-password") || is("/attend")) return role ? { type: "allow" } : { type: "redirect", to: "/login" };
-  const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications"].some(is);
+  const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges"].some(is);
   const adminArea = is("/admin") || is("/qr-display");
   if (!studentArea && !adminArea) return { type: "allow" };
 

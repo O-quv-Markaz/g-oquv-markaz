@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -56,7 +56,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "progress", label: tn("progress"), Icon: LineChart, href: "/progress" },
         { key: "practice", label: tn("practice"), Icon: Dumbbell, href: "/practice" },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/leaderboard" },
-        { key: "quizzes", label: tn("challenges"), Icon: Swords },
+        { key: "quizzes", label: tn("challenges"), Icon: Swords, href: "/challenges" },
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/profile" },
       ]
     : [
@@ -70,6 +70,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
         { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
         { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
+        { key: "quizzes", label: tn("quizzes"), Icon: ClipboardList, href: "/admin/quizzes" },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/admin/leaderboard" },
         ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },

@@ -1,16 +1,40 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "LEVEL_UP";
-// STEP 7B EXTENSION POINT: "CHALLENGE_INVITE", "CHALLENGE_RESULT" ... add a template per type here.
+export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
-interface Template { title: (p: Payload) => string; body: (p: Payload) => string; href: string }
+interface Template { title: (p: Payload) => string; body: (p: Payload) => string; href: string | ((p: Payload) => string) }
 
 export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Template>> = {
   LEVEL_UP: {
     en: { title: (p) => `Level ${p.level} reached!`, body: () => "Great work. Keep learning to climb the leaderboard.", href: "/leaderboard" },
     uz: { title: (p) => `${p.level}-darajaga chiqdingiz!`, body: () => "Barakalla! Reytingda yuqoriga koʻtarilish uchun oʻrganishda davom eting.", href: "/leaderboard" },
     ru: { title: (p) => `Вы достигли ${p.level} уровня!`, body: () => "Отличная работа. Продолжайте учиться, чтобы подняться в рейтинге.", href: "/leaderboard" },
+  },
+  QUIZ_ASSIGNED: {
+    en: { title: (p) => `New test: ${p.title}`, body: () => "Your teacher assigned a new test. Open Challenges to take it.", href: "/challenges?tab=tests" },
+    uz: { title: (p) => `Yangi test: ${p.title}`, body: () => "Oʻqituvchingiz yangi test berdi. Topshirish uchun Musobaqalar boʻlimini oching.", href: "/challenges?tab=tests" },
+    ru: { title: (p) => `Новый тест: ${p.title}`, body: () => "Учитель назначил новый тест. Откройте «Состязания», чтобы пройти его.", href: "/challenges?tab=tests" },
+  },
+  CHALLENGE_RECEIVED: {
+    en: { title: (p) => `${p.name} challenged you to a duel`, body: () => "10 questions, 15 seconds each. You have 24 hours to accept.", href: (p) => `/challenges/duel/${p.id}` },
+    uz: { title: (p) => `${p.name} sizni bellashuvga chaqirdi`, body: () => "10 ta savol, har biriga 15 soniya. Qabul qilish uchun 24 soatingiz bor.", href: (p) => `/challenges/duel/${p.id}` },
+    ru: { title: (p) => `${p.name} вызывает вас на дуэль`, body: () => "10 вопросов по 15 секунд. На принятие вызова есть 24 часа.", href: (p) => `/challenges/duel/${p.id}` },
+  },
+  CHALLENGE_RESULT: {
+    en: { title: (p) => (p.outcome === "win" ? `You won against ${p.name}!` : p.outcome === "draw" ? `A draw with ${p.name}` : `${p.name} won this duel`), body: (p) => `Score ${p.you} to ${p.them}. +${p.xp} XP.`, href: (p) => `/challenges/duel/${p.id}` },
+    uz: { title: (p) => (p.outcome === "win" ? `${p.name} ustidan gʻalaba qozondingiz!` : p.outcome === "draw" ? `${p.name} bilan durang` : `Bu bellashuvda ${p.name} gʻalaba qozondi`), body: (p) => `Hisob ${p.you} : ${p.them}. +${p.xp} XP.`, href: (p) => `/challenges/duel/${p.id}` },
+    ru: { title: (p) => (p.outcome === "win" ? `Вы победили ${p.name}!` : p.outcome === "draw" ? `Ничья с ${p.name}` : `В этой дуэли победил ${p.name}`), body: (p) => `Счёт ${p.you}:${p.them}. +${p.xp} XP.`, href: (p) => `/challenges/duel/${p.id}` },
+  },
+  CHALLENGE_EXPIRED: {
+    en: { title: (p) => `Duel with ${p.name} expired`, body: () => "Nobody finished in time, so no XP was given. You can challenge again.", href: "/challenges?tab=duels" },
+    uz: { title: (p) => `${p.name} bilan bellashuv muddati tugadi`, body: () => "Hech kim oʻz vaqtida tugatmadi, shuning uchun XP berilmadi. Yana chaqirishingiz mumkin.", href: "/challenges?tab=duels" },
+    ru: { title: (p) => `Дуэль с ${p.name} истекла`, body: () => "Никто не успел вовремя, поэтому XP не начислен. Можно бросить вызов снова.", href: "/challenges?tab=duels" },
+  },
+  CHALLENGE_DECLINED: {
+    en: { title: (p) => `${p.name} declined your duel`, body: () => "Try another classmate.", href: "/challenges?tab=duels" },
+    uz: { title: (p) => `${p.name} bellashuvingizni rad etdi`, body: () => "Boshqa sinfdoshni sinab koʻring.", href: "/challenges?tab=duels" },
+    ru: { title: (p) => `${p.name} отклонил вашу дуэль`, body: () => "Попробуйте другого одноклассника.", href: "/challenges?tab=duels" },
   },
 };
 
@@ -26,5 +50,5 @@ export function renderNotification(type: string, payloadJson: string, lang: stri
   const t = (NOTIFICATION_TEMPLATES as Record<string, Record<Lang, Template> | undefined>)[type]?.[safeLang(lang)];
   if (!t) return { title: type, body: "", href: "/notifications" };
   const p = parsePayload(payloadJson);
-  return { title: t.title(p), body: t.body(p), href: t.href };
+  return { title: t.title(p), body: t.body(p), href: typeof t.href === "function" ? t.href(p) : t.href };
 }

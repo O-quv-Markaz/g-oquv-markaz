@@ -20,6 +20,7 @@ export default async function PracticeHub({ params }: { params: Promise<{ locale
     { key: "methods", href: "/practice/methods", kind: "reading" },
     { key: "shadowing", href: "/library?type=AUDIO", kind: "speaking" },
     { key: "focus", href: "/practice/focus", kind: "gem" },
+    { key: "challenges", href: "/challenges", kind: "trophy" },
   ];
   return (
     <div>
@@ -45,7 +46,6 @@ export default async function PracticeHub({ params }: { params: Promise<{ locale
                 </Link>
               </TiltCard>
             ))}
-            <div className="card flex h-full flex-col gap-3 p-6 opacity-90" data-testid="card-challenges"><ClayIcon kind="trophy" size={64} /><h2 className="text-xl font-semibold">{t("challenges.title")}</h2><p className="flex-1 text-muted">{t("challenges.text")}</p><ComingSoon /></div>
           </div>
         </Item>
         <Item>

@@ -5,10 +5,9 @@
 import { addDays } from "./billing-core";
 import { localDateKey, localWeekday } from "./schedule";
 
-export type XpSource = "LESSON" | "DAILY_GOAL" | "ATTENDANCE" | "FLASHCARD" | "DRILL";
-// STEP 7B EXTENSION POINT: add "QUIZ" and "DUEL" to XpSource, to XP_AMOUNTS / XP_DAILY_CAPS below
-// and to XP_SOURCES. awardXp needs no other change.
-export const XP_SOURCES: readonly XpSource[] = ["LESSON", "DAILY_GOAL", "ATTENDANCE", "FLASHCARD", "DRILL"];
+export type XpSource = "LESSON" | "DAILY_GOAL" | "ATTENDANCE" | "FLASHCARD" | "DRILL" | "QUIZ" | "DUEL";
+// QUIZ and DUEL were added in Step 7B.
+export const XP_SOURCES: readonly XpSource[] = ["LESSON", "DAILY_GOAL", "ATTENDANCE", "FLASHCARD", "DRILL", "QUIZ", "DUEL"];
 
 export const XP_AMOUNTS = {
   /** once per lesson, ever */
@@ -21,14 +20,27 @@ export const XP_AMOUNTS = {
   FLASHCARD_PER_CARD: 1,
   /** completed drill session */
   DRILL_SESSION: 10,
-  // STEP 7B: QUIZ_*, DUEL_WIN, DUEL_PLAY ...
+  /** teacher quiz, first attempt of a quiz only: this plus up to QUIZ_SCALED_MAX scaled by the percent */
+  QUIZ_COMPLETE: 10,
+  QUIZ_SCALED_MAX: 20,
+  /** duels, only for COMPLETED duels */
+  DUEL_WIN: 15,
+  DUEL_DRAW: 8,
+  DUEL_LOSS: 5,
 } as const;
 
 /** Max XP per source per Tashkent day. Sources not listed have no daily cap (they are once-only by dedupeKey). */
 export const XP_DAILY_CAPS: Partial<Record<XpSource, number>> = {
   FLASHCARD: 40,
   DRILL: 30,
+  QUIZ: 60,
+  DUEL: 60,
 };
+/** Anti-farming: only the first N completed duels against the SAME opponent per day give XP. */
+export const DUEL_XP_PER_OPPONENT_PER_DAY = 3;
+/** +10 for completing and up to +20 more, scaled by the percent. */
+export const quizXp = (percent: number) => XP_AMOUNTS.QUIZ_COMPLETE + Math.round((Math.min(100, Math.max(0, percent)) / 100) * XP_AMOUNTS.QUIZ_SCALED_MAX);
+export const duelXp = (outcome: "win" | "draw" | "loss") => (outcome === "win" ? XP_AMOUNTS.DUEL_WIN : outcome === "draw" ? XP_AMOUNTS.DUEL_DRAW : XP_AMOUNTS.DUEL_LOSS);
 
 export const DRILL_RULE = { minQuestions: 10, minAccuracy: 0.7 } as const;
 
@@ -64,7 +76,8 @@ export function clampAward(source: XpSource, amount: number, alreadyToday: numbe
 export function dedupeKeyFor(source: XpSource, userId: string, entityId: string, dayKey: string): string {
   switch (source) {
     case "DAILY_GOAL": return `${source}:${userId}:${dayKey}`;
-    case "LESSON": return `${source}:${userId}:${entityId}`;
+    case "LESSON":
+    case "QUIZ": return `${source}:${userId}:${entityId}`;
     case "ATTENDANCE": return `${source}:${userId}:${entityId}`; // entityId already holds group+schedule+date
     default: return `${source}:${userId}:${entityId}:${dayKey}`;
   }

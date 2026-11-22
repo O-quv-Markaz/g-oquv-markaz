@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { groupPermissionFacts } from "@/lib/queries";
 import { localDateKey, weekdayOfKey } from "@/lib/schedule";
-import { awardAttendance } from "@/lib/xp";
+import { awardAttendance, voidAttendance } from "@/lib/xp";
 
 const refresh = () => { resetFinalizeThrottle(); revalidatePath("/", "layout"); };
 type Result = { ok: true } | { ok: false; errors: Record<string, string> };
@@ -88,6 +88,8 @@ export async function reviewLocationAction(input: unknown): Promise<Result> {
     });
     await audit({ actorId: actor.id, action: d.decision === "CONFIRMED" ? "attendance.location.confirm" : "attendance.location.reject", entityType: "Attendance", entityId: a.id, metadata: { side: d.side, studentId: a.studentId, groupId: a.groupId, lessonDate: a.lessonDate, reason: d.reason ?? null } }, tx);
   });
+  // a rejected scan no longer counts as presence: take back the +5 XP it earned (idempotent)
+  if (d.decision === "REJECTED") await voidAttendance(a.studentId, a.groupId, a.scheduleId, a.lessonDate, getNow());
   refresh();
   return { ok: true };
 }

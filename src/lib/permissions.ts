@@ -17,7 +17,9 @@ export type Action =
   // Step 6: learning area and materials library (payment status never affects any of these)
   | "content:create" | "content:edit" | "content:view" | "content:visibilityAll" | "content:assign" | "learning:progress" | "progress:record" | "settings:learning"
   // Step 7A: XP, leaderboards, notifications, practice. Students only ever touch their OWN xp / cards / notifications / settings.
-  | "xp:readOwn" | "notification:own" | "practice:use" | "leaderboard:group" | "leaderboard:center" | "leaderboard:fullNames" | "leaderboard:privacy";
+  | "xp:readOwn" | "notification:own" | "practice:use" | "leaderboard:group" | "leaderboard:center" | "leaderboard:fullNames" | "leaderboard:privacy"
+  // Step 7B: teacher quizzes and duels
+  | "quiz:create" | "quiz:edit" | "quiz:assign" | "quiz:results" | "quiz:grantAttempt" | "quiz:take" | "attempt:read" | "duel:play" | "duel:read" | "settings:duels";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -108,6 +110,17 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return true;
       case "notification:own":
         return res.id === actor.id;
+      // Quizzes: create, edit only OWN, assign only to OWN groups, see results / grant attempts only for students of OWN groups
+      case "quiz:create":
+        return true;
+      case "quiz:edit":
+        return !!res.createdById && res.createdById === actor.id;
+      case "quiz:assign":
+        return (res.targetTeacherIds ?? []).every((t) => t === actor.id);
+      case "quiz:results":
+        return owns || !!res.groupTeacherIds?.includes(actor.id);
+      case "quiz:grantAttempt":
+        return !!res.groupTeacherIds?.includes(actor.id);
       default:
         return false; // teacher:* management, student writes, override conflicts, all money actions
     }
@@ -137,6 +150,14 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return !!res.memberIds?.includes(actor.id); // only their own ACTIVE group
       case "leaderboard:center":
         return true; // students see the whole-center board (privacy-limited fields only)
+      // Quizzes: only PUBLISHED quizzes of their ACTIVE groups (the caller also checks the open / close window); own attempts only
+      case "quiz:take":
+        return res.entitled === true && res.published === true;
+      case "attempt:read":
+      case "duel:play":
+        return res.id === actor.id;
+      case "duel:read":
+        return !!res.memberIds?.includes(actor.id); // the two players of that duel
       default:
         return false;
     }

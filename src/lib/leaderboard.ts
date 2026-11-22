@@ -49,7 +49,7 @@ async function candidates(period: LeaderboardPeriod, scope: BoardScope, groupId:
   });
   const ids = users.map((u) => u.id);
   const sums = ids.length
-    ? await db.xpEvent.groupBy({ by: ["userId"], where: { userId: { in: ids }, ...(start ? { createdAt: { gte: start } } : {}) }, _sum: { points: true }, _max: { createdAt: true } })
+    ? await db.xpEvent.groupBy({ by: ["userId"], where: { userId: { in: ids }, voidedAt: null, ...(start ? { createdAt: { gte: start } } : {}) }, _sum: { points: true }, _max: { createdAt: true } })
     : [];
   const byUser = new Map(sums.map((s) => [s.userId, s]));
   const list: Candidate[] = users.map((u) => {
@@ -96,7 +96,7 @@ export async function weeklyXp(userId: string, now: Date): Promise<{ dayKey: str
   const { addDays } = await import("./billing-core");
   const start = weekStart(now);
   const first = dayKeyOf(new Date(start.getTime() + 3600_000));
-  const rows = await db.xpEvent.groupBy({ by: ["dayKey"], where: { userId, dayKey: { gte: first } }, _sum: { points: true } });
+  const rows = await db.xpEvent.groupBy({ by: ["dayKey"], where: { userId, voidedAt: null, dayKey: { gte: first } }, _sum: { points: true } });
   const by = new Map(rows.map((r) => [r.dayKey, r._sum.points ?? 0]));
   return Array.from({ length: 7 }, (_, i) => { const k = addDays(first, i); return { dayKey: k, xp: by.get(k) ?? 0 }; });
 }

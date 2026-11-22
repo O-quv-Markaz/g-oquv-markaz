@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { finalizeRecent } from "@/lib/attendance-db";
 import { db } from "@/lib/db";
+import { expireChallenges } from "@/lib/duel-db";
 import { getNow } from "@/lib/now";
 
 function authorized(req: Request): boolean {
@@ -22,7 +23,8 @@ async function run(req: Request) {
   const days = Math.min(31, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 3));
   const groups = await db.group.findMany({ where: { status: "ACTIVE" }, select: { id: true } });
   const r = await finalizeRecent(groups.map((g) => g.id), getNow(), days, false);
-  return NextResponse.json({ ok: true, groups: groups.length, ...r });
+  const expiredDuels = await expireChallenges(getNow()); // unplayed duels older than 24 h
+  return NextResponse.json({ ok: true, groups: groups.length, ...r, expiredDuels });
 }
 export const GET = run;
 export const POST = run;

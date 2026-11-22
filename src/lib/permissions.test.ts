@@ -213,6 +213,37 @@ describe("XP, leaderboards, notifications, practice (Step 7A)", () => {
   });
 });
 
+describe("quizzes and duels (Step 7B)", () => {
+  it("teacher: creates, edits only own, assigns only to own groups, results only for own groups' students", () => {
+    expect(can(teacher, "quiz:create")).toBe(true);
+    expect(can(teacher, "quiz:edit", { createdById: "t1" })).toBe(true);
+    expect(can(teacher, "quiz:edit", { createdById: "t2" })).toBe(false);
+    expect(can(teacher, "quiz:assign", { targetTeacherIds: ["t1", "t1"] })).toBe(true);
+    expect(can(teacher, "quiz:assign", { targetTeacherIds: ["t1", "t2"] })).toBe(false);
+    expect(can(teacher, "quiz:results", { teacherId: "t1" })).toBe(true);
+    expect(can(teacher, "quiz:results", { teacherId: "t2" })).toBe(false);
+    expect(can(teacher, "quiz:grantAttempt", { groupTeacherIds: ["t1"] })).toBe(true);
+    expect(can(teacher, "quiz:grantAttempt", { groupTeacherIds: ["t2"] })).toBe(false);
+    expect(can(teacher, "settings:duels")).toBe(false);
+  });
+  it("admin does everything", () => {
+    for (const a of ["quiz:edit", "quiz:assign", "quiz:results", "quiz:grantAttempt", "settings:duels"] as Action[]) expect(can(admin, a, {}), a).toBe(true);
+  });
+  it("student: only entitled PUBLISHED quizzes, only own attempts, only duels they play in; never staff actions", () => {
+    expect(can(student, "quiz:take", { entitled: true, published: true })).toBe(true);
+    expect(can(student, "quiz:take", { entitled: false, published: true })).toBe(false);
+    expect(can(student, "quiz:take", { entitled: true, published: false })).toBe(false);
+    expect(can(student, "attempt:read", { id: "s1" })).toBe(true);
+    expect(can(student, "attempt:read", { id: "s2" })).toBe(false);
+    expect(can(student, "duel:play", { id: "s1" })).toBe(true);
+    expect(can(student, "duel:play", { id: "s2" })).toBe(false);
+    expect(can(student, "duel:read", { memberIds: ["s1", "s2"] })).toBe(true);
+    expect(can(student, "duel:read", { memberIds: ["s2", "s3"] })).toBe(false);
+    for (const a of ["quiz:create", "quiz:edit", "quiz:assign", "quiz:results", "quiz:grantAttempt", "settings:duels"] as Action[]) expect(can(student, a, { createdById: "s1", groupTeacherIds: ["s1"], teacherId: "s1", targetTeacherIds: [] }), a).toBe(false);
+  });
+  it("teachers do not duel", () => { expect(can(teacher, "duel:play", { id: "t1" })).toBe(false); expect(can(teacher, "duel:read", { memberIds: ["t1"] })).toBe(false); });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);

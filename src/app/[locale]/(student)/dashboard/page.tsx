@@ -20,6 +20,7 @@ import { goalProgress } from "@/lib/learn-core";
 import { continueLearning, secondsToday } from "@/lib/learn-views";
 import { dashboardBoard, weeklyXp } from "@/lib/leaderboard";
 import { dueCount } from "@/lib/practice";
+import { studentQuizzes } from "@/lib/quiz-db";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   const user = await requireUser(["STUDENT"]);
   const now = getNow();
   const [answers, groups, card, billing, cont, studiedToday, board, week, due] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now), getStudentBilling(user.id, now), continueLearning(user), secondsToday(user.id, now), dashboardBoard(user, now), weeklyXp(user.id, now), dueCount(user.id, now)]);
+  const testsDue = ((await studentQuizzes(user, now)) ?? []).filter((q) => q.bucket === "available");
   const weekdayFmt = new Intl.DateTimeFormat(locale === "uz" ? "uz-Latn-UZ" : locale === "ru" ? "ru-RU" : "en-GB", { weekday: "short", timeZone: "Asia/Tashkent" });
   const weekData = week.map((w) => ({ d: weekdayFmt.format(new Date(`${w.dayKey}T12:00:00+05:00`)), v: w.xp }));
   const tlb = await getTranslations("lb");
@@ -130,6 +132,16 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
             <Link href={due > 0 ? "/practice/flashcards?deck=due" : "/practice"} data-testid="due-card-start"><Button variant="ghost" type="button">{due > 0 ? t("startReview") : t("openPractice")} <ArrowRight className="h-4 w-4" /></Button></Link>
           </TiltCard>
         </Item>
+
+        {testsDue.length > 0 && (
+          <Item>
+            <TiltCard className="card flex flex-wrap items-center gap-4 p-6">
+              <ClayIcon kind="grammar" size={56} />
+              <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold" data-testid="tests-due">{t("testsDue", { n: testsDue.length })}</h2><p className="truncate text-muted">{testsDue[0]!.title}{testsDue[0]!.closesAt ? ` · ${t("testsCloses")}` : ""}</p></div>
+              <Link href="/challenges?tab=tests" data-testid="tests-due-start"><Button variant="ghost" type="button">{t("openTests")} <ArrowRight className="h-4 w-4" /></Button></Link>
+            </TiltCard>
+          </Item>
+        )}
 
         <Item>
           <TiltCard className="card p-6">

@@ -55,3 +55,17 @@ describe("awardXp", () => {
     expect(await db.notification.count({ where: { userId: u2, type: "LEVEL_UP" } })).toBe(1);
   });
 });
+
+describe("voidXp (rejected scan)", () => {
+  it("revokes once, recomputes stats, ignores voided events in daily caps, never re-awards", async () => {
+    const u = (await db.user.create({ data: { role: "STUDENT", fullName: "Void Student", phone: "+998900003333", passwordHash: "x" } })).id;
+    await X.awardLesson(u, "vl", at("2026-11-18T10:00:00"));
+    await X.awardAttendance(u, "g", "s", "2026-11-18", at("2026-11-18T11:00:00"));
+    expect((await db.userStats.findUnique({ where: { userId: u } }))!.totalXp).toBe(25);
+    const r = await X.voidAttendance(u, "g", "s", "2026-11-18", at("2026-11-18T12:00:00"));
+    expect(r).toMatchObject({ voided: true, totalXp: 20 });
+    expect(await X.voidAttendance(u, "g", "s", "2026-11-18", at("2026-11-18T12:05:00"))).toMatchObject({ voided: false, totalXp: 20 });
+    expect((await X.awardAttendance(u, "g", "s", "2026-11-18", at("2026-11-18T13:00:00"))).awarded).toBe(0);
+    expect((await db.user.findUnique({ where: { id: u } }))!.points).toBe(20);
+  });
+});

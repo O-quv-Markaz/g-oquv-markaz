@@ -52,6 +52,12 @@ model User {
   cardStates       CardState[]
   reviewLogs       ReviewLog[]
   drillSessions    DrillSession[]
+  quizzesCreated   Quiz[]             @relation("QuizCreator")
+  quizAttempts     QuizAttempt[]      @relation("QuizAttemptStudent")
+  quizGrants       QuizGrant[]        @relation("QuizGrantStudent")
+  challengesSent   Challenge[]        @relation("ChallengeChallenger")
+  challengesGot    Challenge[]        @relation("ChallengeOpponent")
+  challengeRuns    ChallengeRun[]     @relation("ChallengeRunPlayer")
   leaderboardVisible Boolean         @default(true)
   announcements    Announcement[]
   auditLogs        AuditLog[]
@@ -108,6 +114,7 @@ model Group {
   exceptions     LessonException[]
   schedule       GroupSchedule[]
   courseGroups   CourseGroup[]
+  quizAssignments QuizAssignment[]
   materialGroups MaterialGroup[]
 
   @@index([teacherId, status])
@@ -159,11 +166,14 @@ model XpEvent {
   dedupeKey  String?  @unique
   /// Asia/Tashkent calendar day (YYYY-MM-DD), used for daily caps
   dayKey     String   @default("")
+  /// set when the award is revoked (e.g. a rejected location scan); voided events never count anywhere
+  voidedAt   DateTime?
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([createdAt, userId, points])
   @@index([userId, source, dayKey])
+  @@index([userId, voidedAt])
 }
 
 model UserStats {
@@ -245,11 +255,152 @@ model ReviewLog {
 }
 
 model Quiz {
-  id        String   @id @default(cuid())
-  title     String
-  authorId  String
-  questions String   @default("[]") // JSON string
-  createdAt DateTime @default(now())
+  id               String    @id @default(cuid())
+  title            String
+  description      String    @default("")
+  level            String?
+  skill            String    @default("GENERAL")
+  language         String    @default("EN")
+  status           String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  timeLimitMinutes Int?
+  passMarkPercent  Int       @default(60)
+  /// 1-10, null = unlimited
+  attemptsAllowed  Int?      @default(1)
+  shuffleQuestions Boolean   @default(false)
+  shuffleOptions   Boolean   @default(false)
+  showAnswers      String    @default("AFTER_SUBMIT") // NEVER | AFTER_SUBMIT | AFTER_CLOSE
+  opensAt          DateTime?
+  closesAt         DateTime?
+  lessonId         String?
+  lesson           Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  createdById      String
+  createdBy        User      @relation("QuizCreator", fields: [createdById], references: [id])
+  searchText       String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  questions   QuizQuestion[]
+  assignments QuizAssignment[]
+  attempts    QuizAttempt[]
+  grants      QuizGrant[]
+
+  @@index([createdById, status])
+  @@index([lessonId])
+}
+
+model QuizQuestion {
+  id                String  @id @default(cuid())
+  quizId            String
+  quiz              Quiz    @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  order             Int     @default(0)
+  /// SINGLE | MULTIPLE | TRUE_FALSE | FILL_BLANK | AUDIO_SINGLE
+  type              String  @default("SINGLE")
+  prompt            String  @default("")
+  /// JSON array of option strings
+  options           String  @default("[]")
+  /// JSON: SINGLE/TRUE_FALSE -> number (option index; TRUE_FALSE 0 = true, 1 = false), MULTIPLE -> number[]
+  correct           String  @default("null")
+  /// JSON array of strings (FILL_BLANK)
+  acceptedAnswers   String  @default("[]")
+  explanation       String  @default("")
+  points            Int     @default(1)
+  audioMaterialId   String?
+  shareInChallenges Boolean @default(false)
+
+  @@index([quizId, order])
+  @@index([shareInChallenges])
+}
+
+model QuizAssignment {
+  id      String @id @default(cuid())
+  quizId  String
+  groupId String
+  quiz    Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, groupId])
+  @@index([groupId])
+}
+
+/// "Allow one more attempt": extra attempts granted by staff to one student.
+model QuizGrant {
+  id        String @id @default(cuid())
+  quizId    String
+  studentId String
+  extra     Int    @default(0)
+  quiz      Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student   User   @relation("QuizGrantStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, studentId])
+}
+
+model QuizAttempt {
+  id            String    @id @default(cuid())
+  quizId        String
+  quiz          Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User      @relation("QuizAttemptStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  attemptNo     Int       @default(1)
+  status        String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EXPIRED
+  startedAt     DateTime  @default(now())
+  deadlineAt    DateTime?
+  submittedAt   DateTime?
+  questionOrder String    @default("[]")
+  optionOrders  String    @default("{}")
+  answers       String    @default("{}")
+  score         Int       @default(0)
+  maxScore      Int       @default(0)
+  percent       Int       @default(0)
+  passed        Boolean   @default(false)
+  xpAwarded     Int       @default(0)
+
+  @@unique([quizId, studentId, attemptNo])
+  @@index([quizId, studentId])
+  @@index([studentId, status])
+}
+
+model Challenge {
+  id           String    @id @default(cuid())
+  challengerId String
+  challenger   User      @relation("ChallengeChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponentId   String
+  opponent     User      @relation("ChallengeOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  /// PENDING | COMPLETED | DECLINED | EXPIRED | CANCELLED
+  status       String    @default("PENDING")
+  level        String?
+  skill        String?
+  /// JSON with the questions AND correct answers. Never sent to clients.
+  questionSet  String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  winnerId     String?
+  /// true when both finished and scores were equal in score and time
+  draw         Boolean   @default(false)
+  completedAt  DateTime?
+  runs         ChallengeRun[]
+
+  @@index([challengerId, status])
+  @@index([opponentId, status])
+  @@index([status, expiresAt])
+}
+
+model ChallengeRun {
+  id          String    @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  playerId    String
+  player      User      @relation("ChallengeRunPlayer", fields: [playerId], references: [id], onDelete: Cascade)
+  status      String    @default("IN_PROGRESS") // IN_PROGRESS | FINISHED
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  score       Int       @default(0)
+  totalMs     Int       @default(0)
+  /// JSON: question index -> { shownAt, answeredAt, key | null, ok, ms }
+  answers     String    @default("{}")
+  xpAwarded   Int       @default(0)
+
+  @@unique([challengeId, playerId])
+  @@index([playerId, status])
 }
 
 // ---------- Admin extras (Step 8) ----------
@@ -453,6 +604,7 @@ model Lesson {
   updatedAt        DateTime   @updatedAt
 
   vocabulary VocabularyItem[]
+  quizzes    Quiz[]
   progress   LessonProgress[]
   materials  LessonMaterial[]
 

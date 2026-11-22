@@ -317,3 +317,26 @@ Learning methods, Shadowing tools in the audio player (A-B loop, "Record yoursel
 The microphone needs HTTPS or localhost: use `pnpm dev:https` to test it from a phone on the same network.
 
 Test: `pnpm build && pnpm start`, then `node scripts/e2e-step7a-practice.cjs` (creates and removes its own users, no environment variables needed).
+
+## Teacher quizzes and duels (Step 7B)
+
+**Quizzes** (staff sidebar "Quizzes", `/admin/quizzes`). Builder with five question types (single choice, multiple choice, true/false, fill in the blank with several accepted
+answers, audio question from the Materials library), points, explanations, "Use in duels" (single choice and true/false only), drag and drop or up/down reordering,
+duplicate quiz / question, preview as student, autosaved drafts, unsaved-changes warning, and a publish check that every question has a correct answer.
+Assign to groups (teachers: own groups only) with optional open / close times in Asia/Tashkent time; assigning notifies the students. Results per quiz: attempts, average,
+pass rate, per-question accuracy (hardest first), per-student answers and "allow one more attempt" (audited). A quiz can be linked to a lesson ("Take the quiz" card).
+Question bank, Excel / Word import, AI generation, live rooms, tab-switch detection and results export are marked "Coming soon".
+
+**Taking a quiz** (`/challenges`, tab Tests). The server creates the attempt (random question / option order stored per attempt, deadline stored), the client never receives correct
+answers or explanations, answers are autosaved, the deadline and the attempt limit are enforced on the server (a late submit is scored with what was saved, abandoned attempts
+expire lazily), and scoring is server-only. XP: +10 and up to +20 more by percent, first attempt of a quiz only (numbers in `src/lib/xp-core.ts`).
+
+**Duels** (`/challenges`, tab Duels). 10 questions, 15 s each, asynchronous, 24 h to accept. One question set is built on the server (vocabulary questions plus quiz questions marked
+"Use in duels") and stored with its answers; both players get the same questions in the same option order. Questions are served one at a time, the server times every question
+(late = wrong) and only reveals the correct options after BOTH players finished. Winner: higher score, then lower total time, else a draw. XP: win +15, draw +8, loss +5, only for completed duels,
+daily cap, and only the first 3 duels per opponent per day count. Limits: 5 open outgoing challenges, one open duel per pair, ACTIVE students only. Admin: Settings -> Learning can switch
+duels off or limit them to the same group. Unplayed duels expire after 24 h (lazily, and from `/api/cron/finalize`, which now also reports `expiredDuels`).
+
+Rejecting a location-flagged attendance scan now revokes the +5 XP it earned (the XP event is voided, `UserStats` recomputed; voided events never count).
+
+Test: `pnpm build && pnpm start`, then `node scripts/e2e-step7b-quizzes-duels.cjs` (creates and removes its own users; the server's `.env` needs `CRON_SECRET` for the expiry check).

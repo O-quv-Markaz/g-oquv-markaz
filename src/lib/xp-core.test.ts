@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderNotification } from "./notifications-core";
-import { XP_AMOUNTS, XP_DAILY_CAPS, clampAward, dedupeKeyFor, levelForXp, levelProgress, monthStart, publicName, rankBoard, weekStart, xpForLevel } from "./xp-core";
+import { duelXp, quizXp, XP_AMOUNTS, XP_DAILY_CAPS, clampAward, dedupeKeyFor, levelForXp, levelProgress, monthStart, publicName, rankBoard, weekStart, xpForLevel } from "./xp-core";
 
 describe("levels", () => {
   it("formula floor(sqrt(xp/50))+1", () => {
@@ -68,4 +68,13 @@ describe("notification templates", () => {
     expect(renderNotification("LEVEL_UP", "not json", "xx").title).toContain("Level");
     expect(renderNotification("NOPE", "{}", "en").title).toBe("NOPE");
   });
+});
+
+describe("quiz and duel XP (Step 7B)", () => {
+  it("quiz: +10 for completing, up to +20 more by percent, once per quiz ever", () => {
+    expect(quizXp(0)).toBe(10); expect(quizXp(50)).toBe(20); expect(quizXp(100)).toBe(30); expect(quizXp(250)).toBe(30);
+    expect(dedupeKeyFor("QUIZ", "u", "q1", "2026-01-01")).toBe(dedupeKeyFor("QUIZ", "u", "q1", "2026-02-02"));
+  });
+  it("quiz and duel daily caps exist", () => { expect(XP_DAILY_CAPS.QUIZ).toBeGreaterThan(0); expect(XP_DAILY_CAPS.DUEL).toBe(60); expect(clampAward("DUEL", 15, 55)).toBe(5); });
+  it("duel: win 15, draw 8, loss 5", () => { expect([duelXp("win"), duelXp("draw"), duelXp("loss")]).toEqual([15, 8, 5]); });
 });

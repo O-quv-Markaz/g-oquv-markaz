@@ -62,3 +62,25 @@ export async function userXp(userId: string) {
   const s = await db.userStats.findUnique({ where: { userId } });
   return levelProgress(s?.totalXp ?? 0);
 }
+
+/**
+ * Revokes one award (e.g. the +5 for a scan staff later rejected): marks the XPEvent voided and recomputes the cached UserStats.
+ * Idempotent. The dedupeKey stays used, so the same event can never be awarded again. Voided events are ignored by levels and leaderboards.
+ */
+export async function voidXp(userId: string, dedupeKey: string, now: Date): Promise<{ voided: boolean; totalXp: number; level: number }> {
+  const r = await db.$transaction(async (tx) => {
+    const ev = await tx.xpEvent.findUnique({ where: { dedupeKey } });
+    if (!ev || ev.userId !== userId || ev.voidedAt) { const s = await tx.userStats.findUnique({ where: { userId } }); return { voided: false, totalXp: s?.totalXp ?? 0, level: levelForXp(s?.totalXp ?? 0) }; }
+    await tx.xpEvent.update({ where: { id: ev.id }, data: { voidedAt: now } });
+    const sum = await tx.xpEvent.aggregate({ where: { userId, voidedAt: null }, _sum: { points: true } });
+    const totalXp = Math.max(0, sum._sum.points ?? 0);
+    const level = levelForXp(totalXp);
+    await tx.userStats.upsert({ where: { userId }, create: { userId, totalXp, level }, update: { totalXp, level } });
+    await tx.user.update({ where: { id: userId }, data: { points: totalXp } });
+    return { voided: true, totalXp, level };
+  });
+  if (r.voided) clearLeaderboardCache();
+  return r;
+}
+export const voidAttendance = (studentId: string, groupId: string, scheduleId: string, dateKey: string, now: Date) =>
+  voidXp(studentId, dedupeKeyFor("ATTENDANCE", studentId, attendanceEntity(groupId, scheduleId, dateKey), dayKeyOf(now)), now);
