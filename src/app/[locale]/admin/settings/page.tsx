@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/admin/common";
 import { SectionTabs } from "@/components/attendance/SectionTabs";
 import { BillingSettingsForm } from "@/components/admin/BillingSettingsForm";
 import { SettingsForm, SoonLists } from "@/components/attendance/SettingsForm";
-import { getBillingSettings } from "@/lib/billing-db";
+import { getBillingSettings, getTeachersCanRecord } from "@/lib/billing-db";
 import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
 
@@ -16,7 +16,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   requireCan(user, "settings:billing", locale);
   const t = await getTranslations("att");
   const s = await getSettings();
-  const billing = await getBillingSettings();
+  const billing = { ...(await getBillingSettings()), teachersCanRecordPayments: await getTeachersCanRecord() };
   const tabs = [{ key: "today", label: t("tabs.today"), href: "/admin/attendance" }, { key: "qr", label: t("tabs.qr"), href: "/admin/attendance/qr" }, { key: "settings", label: t("tabs.settings"), href: "/admin/settings" }];
   return (
     <>

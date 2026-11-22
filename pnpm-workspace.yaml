@@ -1,6 +1,21 @@
+# Dependency build scripts that are allowed to run during `pnpm install` (so a fresh clone installs with no manual
+# `pnpm approve-builds`). Two spellings for two pnpm generations; keep both in sync:
+#   allowBuilds            pnpm 11 and 12 (verified with pnpm 12.21)
+#   onlyBuiltDependencies  pnpm 10 (ignored by 11+)
+allowBuilds:
+  "@parcel/watcher": true
+  "@prisma/client": true
+  "@prisma/engines": true
+  "@swc/core": true
+  esbuild: true
+  prisma: true
+  sharp: true
+
 onlyBuiltDependencies:
+  - "@parcel/watcher"
   - "@prisma/client"
   - "@prisma/engines"
-  - prisma
+  - "@swc/core"
   - esbuild
+  - prisma
   - sharp

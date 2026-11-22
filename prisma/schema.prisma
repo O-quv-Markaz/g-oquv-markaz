@@ -255,6 +255,8 @@ model Invoice {
   dueDate        String // = periodStart (payment in advance)
   amount         Int // effective amount (after an admin adjustment)
   originalAmount Int // snapshot of the fee when the invoice was generated
+  paidAmount     Int       @default(0) // sum of the allocations, kept in sync by reallocate()
+  status         String    @default("UNPAID") // PAID | PARTIAL | UNPAID (time-independent; DUE_SOON / OVERDUE are derived from dates)
   adjustReason   String?
   adjustedById   String?
   adjustedAt     DateTime?
@@ -267,6 +269,8 @@ model Invoice {
   @@unique([enrollmentId, periodStart])
   @@index([studentId, dueDate])
   @@index([groupId, dueDate])
+  @@index([status, dueDate])
+  @@index([dueDate])
 }
 
 model Payment {
@@ -279,7 +283,7 @@ model Payment {
   receivedById   String
   receiptNo      Int       @unique
   idempotencyKey String?   @unique
-  status         String    @default("ACTIVE") // ACTIVE | VOID
+  status         String    @default("ACTIVE") // ACTIVE | VOIDED
   voidedAt       DateTime?
   voidedById     String?
   voidReason     String?
@@ -290,6 +294,8 @@ model Payment {
   allocations PaymentAllocation[]
 
   @@index([studentId, paidAt])
+  @@index([status, paidAt])
+  @@index([receivedById, paidAt])
 }
 
 /// Derived data: rebuilt from the active payments and the invoices of a student whenever either changes.

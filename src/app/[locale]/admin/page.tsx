@@ -8,6 +8,8 @@ import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber, Floaty, Item, Stagger, TiltCard } from "@/components/ui/motion";
 import { Link } from "@/i18n/navigation";
 import { getSummary } from "@/lib/attendance-views";
+import { BillingCards } from "@/components/billing/BillingCards";
+import { getBillingSummary, scopeOf } from "@/lib/billing-views";
 import { getNow } from "@/lib/now";
 import { adminCounts, scheduleGroups, teacherCounts } from "@/lib/queries";
 import { getLessonsForDate, type GroupLike } from "@/lib/schedule";
@@ -25,7 +27,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
 
   const now = getNow();
   const ta = await getTranslations("att.dash");
-  const [groups, counts, summary] = await Promise.all([scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now)]);
+  const [groups, counts, summary, billing] = await Promise.all([scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now), getBillingSummary(scopeOf(user), now)]);
   const active = groups.filter((g) => g.status === "ACTIVE");
   const likes: GroupLike[] = active.map((g) => ({ id: g.id, status: g.status, startDate: new Date(g.startDate), endDate: g.endDate ? new Date(g.endDate) : null, schedule: g.schedule }));
   const lessons = getLessonsForDate(likes, now);
@@ -121,17 +123,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
         </TiltCard>
       </div>
 
-      {isAdmin && (
-        <div className="grid gap-4 md:grid-cols-2" data-testid="demo-cards">
-          {[{ Icon: Wallet, label: td("income"), v: "48 600 000" }, { Icon: AlertCircle, label: td("debtors"), v: "7" }].map(({ Icon, label, v }) => (
-            <div key={label} aria-disabled className="card relative overflow-hidden border-2 border-dashed border-sun/60 p-5">
-              <div className="flex items-start justify-between gap-2"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-sun/25 text-[#8a6100] dark:text-sun"><Icon className="h-5 w-5" /></span><ComingSoon /></div>
-              <p className="mt-3 font-display text-3xl font-bold opacity-40">{v}</p>
-              <p className="flex items-center gap-2 text-sm font-semibold text-muted">{label}<span className="rounded-full bg-sun/30 px-2 py-0.5 text-[10px] font-bold">{tc("demo")}</span></p>
-            </div>
-          ))}
-        </div>
-      )}
+      <BillingCards summary={billing} locale={locale} />
     </div>
   );
 }

@@ -42,3 +42,8 @@ export function timeOfDay(iso: string | Date): string {
   const d = new Date((typeof iso === "string" ? new Date(iso) : iso).getTime() + 5 * 3600_000);
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
+
+/** "2026-03" -> "Mar" (locale tables, identical on server and client). */
+export function monthShort(locale: string, ym: string): string {
+  return (MONTHS[locale] ?? MONTHS.en!)[Number(ym.slice(5, 7)) - 1] ?? ym;
+}

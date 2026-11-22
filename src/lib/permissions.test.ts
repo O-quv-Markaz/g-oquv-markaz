@@ -108,19 +108,40 @@ describe("QR attendance permissions (Step 4)", () => {
 });
 
 describe("money (Step 5)", () => {
-  const money: Action[] = ["payment:record", "payment:void", "invoice:adjust", "billing:manage", "settings:billing"];
-  it("only admins record, void and adjust; teachers and students never", () => {
-    for (const a of money) {
+  const adminOnly: Action[] = ["payment:void", "invoice:adjust", "billing:manage", "settings:billing", "billing:readCenter"];
+  it("only admins void, adjust, change settings and see center-wide totals", () => {
+    for (const a of adminOnly) {
       expect(can(admin, a), `${a} admin`).toBe(true);
-      expect(can(teacher, a, { teacherId: "t1" }), `${a} teacher`).toBe(false);
+      expect(can(teacher, a, { teacherId: "t1", groupTeacherIds: ["t1"] }), `${a} teacher`).toBe(false);
       expect(can(student, a, { id: "s1" }), `${a} student`).toBe(false);
     }
   });
-  it("a student reads only their own payments; teachers none", () => {
+  it("a student reads only their own payments and never records", () => {
     expect(can(admin, "payment:read", { id: "s9" })).toBe(true);
     expect(can(student, "payment:read", { id: "s1" })).toBe(true);
     expect(can(student, "payment:read", { id: "s2" })).toBe(false);
-    expect(can(teacher, "payment:read", { id: "s9", groupTeacherIds: ["t1"] })).toBe(false);
+    expect(can(student, "payment:record", { groupTeacherIds: ["t1"], teachersCanRecord: true })).toBe(false);
+    expect(can(student, "billing:list")).toBe(false);
+  });
+  it("a teacher sees and records payments only for students of their OWN groups", () => {
+    expect(can(teacher, "payment:read", { id: "s9", groupTeacherIds: ["t1"] })).toBe(true);
+    expect(can(teacher, "payment:read", { id: "s9", groupTeacherIds: ["t2"] })).toBe(false);
+    expect(can(teacher, "payment:read", { id: "s9" })).toBe(false);
+    expect(can(teacher, "payment:record", { groupTeacherIds: ["t1"], teachersCanRecord: true })).toBe(true);
+    expect(can(teacher, "payment:record", { groupTeacherIds: ["t1", "t2"] })).toBe(true); // setting defaults to on
+    expect(can(teacher, "payment:record", { groupTeacherIds: ["t2"], teachersCanRecord: true })).toBe(false);
+  });
+  it("the admin switch teachersCanRecordPayments turns recording off for teachers only", () => {
+    expect(can(teacher, "payment:record", { groupTeacherIds: ["t1"], teachersCanRecord: false })).toBe(false);
+    expect(can(teacher, "payment:read", { id: "s9", groupTeacherIds: ["t1"] })).toBe(true); // still sees the status
+    expect(can(admin, "payment:record", { groupTeacherIds: ["t1"], teachersCanRecord: false })).toBe(true);
+  });
+  it("group totals: own groups only for teachers", () => {
+    expect(can(teacher, "billing:readGroup", { teacherId: "t1" })).toBe(true);
+    expect(can(teacher, "billing:readGroup", { teacherId: "t2" })).toBe(false);
+    expect(can(admin, "billing:readGroup", { teacherId: "t2" })).toBe(true);
+    expect(can(teacher, "billing:list")).toBe(true);
+    expect(can(admin, "billing:list")).toBe(true);
   });
   it("deactivated admins cannot touch money", () => { expect(can({ ...admin, status: "INACTIVE" }, "payment:record")).toBe(false); });
 });

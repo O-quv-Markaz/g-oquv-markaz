@@ -134,7 +134,7 @@ describe("payments", () => {
     expect(after.invoices[0]!.paid).toBe(0);
     expect(after.credit).toBe(0);
     const kept = await db.payment.findUnique({ where: { id: r.payment.id } });
-    expect(kept).toMatchObject({ status: "VOID", voidReason: "entered twice", voidedById: adminId });
+    expect(kept).toMatchObject({ status: "VOIDED", voidReason: "entered twice", voidedById: adminId });
     const inv = after.invoices[0]!;
     expect(await B.adjustInvoice(adminId, now, inv.id, 400_000, "discount for siblings")).toEqual({ ok: true });
     const adj = await db.invoice.findUnique({ where: { id: inv.id } });
@@ -158,13 +158,85 @@ describe("debtors and settings", () => {
   it("lists only students with an OVERDUE invoice; grace and due-soon settings apply; overdue never blocks anything", async () => {
     const { student } = await setup({ joined: "2026-02-01" });
     const base = at("2026-02-03");
-    expect((await V.getDebtors(base)).some((d) => d.studentId === student.id)).toBe(false); // due Feb 1 + 3 grace = Feb 4
-    expect((await V.getDebtors(at("2026-02-05"))).some((d) => d.studentId === student.id)).toBe(true);
+    expect((await V.getDebtors({}, base)).rows.some((d) => d.studentId === student.id)).toBe(false); // due Feb 1 + 3 grace = Feb 4
+    expect((await V.getDebtors({}, at("2026-02-05"))).rows.some((d) => d.studentId === student.id)).toBe(true);
     await db.setting.upsert({ where: { key: "graceDays" }, create: { key: "graceDays", value: "10" }, update: { value: "10" } });
-    expect((await V.getDebtors(at("2026-02-05"))).some((d) => d.studentId === student.id)).toBe(false);
+    expect((await V.getDebtors({}, at("2026-02-05"))).rows.some((d) => d.studentId === student.id)).toBe(false);
     await db.setting.delete({ where: { key: "graceDays" } });
-    const row = (await V.getDebtors(at("2026-02-20"))).find((d) => d.studentId === student.id)!;
-    expect(row.overdueAmount).toBe(450_000);
-    expect(row.maxDaysOverdue).toBeGreaterThan(10);
+    const row = (await V.getDebtors({}, at("2026-02-20"))).rows.find((d) => d.studentId === student.id)!;
+    expect(row.amount).toBe(450_000);
+    expect(row.daysLate).toBeGreaterThan(10);
+  });
+});
+
+describe("stored invoice columns, group end, date-only payments, settings", () => {
+  it("paidAmount and base status on the invoice follow payments, void and adjustments", async () => {
+    const { student } = await setup({ joined: "2026-01-10" });
+    const now = at("2026-02-12");
+    const r = await pay(student.id, 600_000, now);
+    if (!r.ok) throw new Error("setup");
+    const read = async () => (await db.invoice.findMany({ where: { studentId: student.id }, orderBy: { periodStart: "asc" } })).map((i) => [i.paidAmount, i.status]);
+    expect(await read()).toEqual([[450_000, "PAID"], [150_000, "PARTIAL"]]);
+    await B.voidPayment(adminId, now, r.payment.id, "mistake");
+    expect(await read()).toEqual([[0, "UNPAID"], [0, "UNPAID"]]);
+    await pay(student.id, 450_000, now);
+    const inv = await db.invoice.findFirst({ where: { studentId: student.id }, orderBy: { periodStart: "asc" } });
+    await B.adjustInvoice(adminId, now, inv!.id, 300_000, "discount");
+    expect(await read()).toEqual([[300_000, "PAID"], [150_000, "PARTIAL"]]);
+  });
+  it("a group that ended or was archived stops generating invoices", async () => {
+    const e = await setup({ joined: "2026-01-10" });
+    await db.group.update({ where: { id: e.group.id }, data: { endDate: at("2026-02-20") } });
+    await B.ensureInvoices(at("2026-06-01"), { studentId: e.student.id });
+    expect((await db.invoice.findMany({ where: { studentId: e.student.id } })).map((i) => i.periodStart).sort()).toEqual(["2026-01-10", "2026-02-10"]);
+    const a = await setup({ joined: "2026-01-10" });
+    await db.group.update({ where: { id: a.group.id }, data: { status: "ARCHIVED", updatedAt: at("2026-03-15") } });
+    await B.ensureInvoices(at("2026-09-01"), { studentId: a.student.id });
+    expect((await db.invoice.findMany({ where: { studentId: a.student.id } })).map((i) => i.periodStart).sort()).toEqual(["2026-01-10", "2026-02-10", "2026-03-10"]);
+  });
+  it("a plain date is resolved on the server clock: today = now, earlier = noon that day, tomorrow is refused", async () => {
+    const { student } = await setup({ joined: "2026-01-10" });
+    const now = at("2026-01-12");
+    const today = await B.recordPayment(adminId, now, { studentId: student.id, amount: 1000, method: "CASH", paidAt: "2026-01-12", idempotencyKey: key() });
+    expect(today.ok && today.payment.paidAt.getTime()).toBe(now.getTime());
+    const earlier = await B.recordPayment(adminId, now, { studentId: student.id, amount: 1000, method: "CASH", paidAt: "2026-01-10", idempotencyKey: key() });
+    expect(earlier.ok && earlier.payment.paidAt.toISOString()).toBe("2026-01-10T07:00:00.000Z");
+    expect(await B.recordPayment(adminId, now, { studentId: student.id, amount: 1000, method: "CASH", paidAt: "2026-01-13", idempotencyKey: key() })).toEqual({ ok: false, error: "futureDate" });
+  });
+  it("the same idempotency key from two separate requests returns the first receipt; another student cannot reuse it", async () => {
+    const a = await setup({ joined: "2026-01-10" }), b = await setup({ joined: "2026-01-10" });
+    const now = at("2026-01-12"), k = key();
+    const first = await pay(a.student.id, 5000, now, k);
+    const second = await pay(a.student.id, 9999, now, k);
+    expect(first.ok && second.ok && first.payment.id === second.payment.id && second.payment.amount === 5000 && !!second.payment.duplicate).toBe(true);
+    expect(await pay(b.student.id, 5000, now, k)).toEqual({ ok: false, error: "forbidden" });
+  });
+  it("teachersCanRecordPayments defaults to on and follows the setting; money facts list only CURRENT teachers", async () => {
+    const { student, group } = await setup({ joined: "2026-01-10" });
+    expect(await B.getTeachersCanRecord()).toBe(true);
+    await db.setting.upsert({ where: { key: "teachersCanRecordPayments" }, create: { key: "teachersCanRecordPayments", value: "false" }, update: { value: "false" } });
+    expect(await B.getTeachersCanRecord()).toBe(false);
+    await db.setting.delete({ where: { key: "teachersCanRecordPayments" } });
+    const t = await db.user.create({ data: { role: "TEACHER", fullName: "T", phone: `+99890200${String(++n).padStart(4, "0")}`, passwordHash: "x" } });
+    await db.group.update({ where: { id: group.id }, data: { teacherId: t.id } });
+    expect((await B.moneyFacts(student.id)).groupTeacherIds).toEqual([t.id]);
+    await db.enrollment.updateMany({ where: { studentId: student.id }, data: { status: "LEFT", leftAt: new Date() } });
+    expect((await B.moneyFacts(student.id)).groupTeacherIds).toEqual([]);
+  });
+  it("scoped views: a teacher sees only own groups' students, payments and totals", async () => {
+    const t1 = await db.user.create({ data: { role: "TEACHER", fullName: "Scope T1", phone: `+99890300${String(++n).padStart(4, "0")}`, passwordHash: "x" } });
+    const a = await setup({ joined: "2026-01-10" }), b = await setup({ joined: "2026-01-10" });
+    await db.group.update({ where: { id: a.group.id }, data: { teacherId: t1.id } });
+    const now = at("2026-02-12");
+    await pay(a.student.id, 450_000, now); await pay(b.student.id, 450_000, now);
+    const mine = await V.getDebtors({ teacherId: t1.id }, now, { bucket: "all" });
+    expect(mine.rows.map((r) => r.studentId)).toEqual([a.student.id]);
+    const list = await V.getPaymentsList({ teacherId: t1.id }, {});
+    expect(list.rows.every((r) => r.studentId === a.student.id)).toBe(true);
+    const sum = await V.getBillingSummary({ teacherId: t1.id }, now);
+    expect(sum.collected).toBe(450_000);
+    expect(sum.series).toHaveLength(6);
+    const hits = await V.searchPayStudents({ teacherId: t1.id }, "Student");
+    expect(hits.every((h) => h.id === a.student.id)).toBe(true);
   });
 });

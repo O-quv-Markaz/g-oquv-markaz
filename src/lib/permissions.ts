@@ -12,7 +12,8 @@ export type Action =
   | "attendance:scan" | "attendance:read" | "attendance:readStudent" | "attendance:override"
   | "lesson:cancel" | "lesson:uncancel" | "qr:view" | "qr:manage" | "settings:attendance"
   // Step 5: payments and debtors. Money is the admin's; a student may read only their own.
-  | "payment:read" | "payment:record" | "payment:void" | "invoice:adjust" | "billing:manage" | "settings:billing";
+  | "payment:read" | "payment:record" | "payment:void" | "invoice:adjust" | "billing:manage" | "settings:billing"
+  | "billing:list" | "billing:readGroup" | "billing:readCenter";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -25,6 +26,8 @@ export interface Resource {
   /** teacher: id of the teacher record; studentIds = students currently in that teacher's groups */
   id?: string;
   studentIds?: string[];
+  /** payments: the Setting "teachersCanRecordPayments" (default true) */
+  teachersCanRecord?: boolean;
 }
 
 /**
@@ -66,6 +69,16 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return !!res.groupTeacherIds?.includes(actor.id);
       case "teacher:read":
         return res.id === actor.id; // only their own record
+      // Money: a teacher sees payment status of students of their own groups, records payments for them only while the
+      // admin allows it, and never voids or adjusts. Group totals only for their own groups; never center-wide totals.
+      case "billing:list":
+        return true; // the lists themselves are scoped to the teacher's groups by the loaders
+      case "payment:read":
+        return !!res.groupTeacherIds?.includes(actor.id);
+      case "payment:record":
+        return res.teachersCanRecord !== false && !!res.groupTeacherIds?.includes(actor.id);
+      case "billing:readGroup":
+        return owns;
       default:
         return false; // teacher:* management, student writes, override conflicts, all money actions
     }

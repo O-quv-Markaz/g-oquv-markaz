@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { adminActor, fail } from "@/lib/action-utils";
+import { adminActor, fail, staffActor } from "@/lib/action-utils";
 import { audit } from "@/lib/audit";
-import { adjustInvoice, recordPayment, resetEnsureThrottle, updateEnrollmentBilling, voidPayment } from "@/lib/billing-db";
+import { adjustInvoice, moneyFacts, recordPayment, resetEnsureThrottle, updateEnrollmentBilling, voidPayment } from "@/lib/billing-db";
+import { getPayContext, scopeOf, searchPayStudents, type PayContext, type PayStudentHit } from "@/lib/billing-views";
+import { z } from "zod";
 import { adjustInput, billingSettingsInput, enrollmentBillingInput, paymentInput, voidInput } from "@/lib/billing-validation";
 import { can } from "@/lib/permissions";
 import { getNow } from "@/lib/now";
@@ -14,16 +16,37 @@ type Fail = { ok: false; errors: Errors };
 const refresh = () => { resetEnsureThrottle(); revalidatePath("/", "layout"); };
 const zodErrors = (e: { issues: { path: PropertyKey[]; message: string }[] }): Fail => ({ ok: false, errors: Object.fromEntries(e.issues.map((i) => [i.path.join(".") || "form", i.message])) });
 
-/** Admin records a payment. The idempotency key makes a double click / retry return the same receipt. */
+/**
+ * Admin, or a teacher for students of their OWN groups while the admin allows it. The idempotency key makes a double
+ * click / retry return the same receipt.
+ */
 export async function recordPaymentAction(input: unknown): Promise<{ ok: true; receiptNo: number; paymentId: string; credit: number; duplicate: boolean } | Fail> {
-  const actor = await adminActor();
-  if (!actor || !can(actor, "payment:record")) return fail("forbidden");
+  const actor = await staffActor();
+  if (!actor) return fail("forbidden");
   const parsed = paymentInput.safeParse(input);
   if (!parsed.success) return zodErrors(parsed.error);
+  if (!can(actor, "payment:record", await moneyFacts(parsed.data.studentId))) return fail("forbidden");
   const r = await recordPayment(actor.id, getNow(), parsed.data);
   if (!r.ok) return fail(r.error, r.error === "futureDate" ? "paidAt" : "form");
   refresh();
   return { ok: true, receiptNo: r.payment.receiptNo, paymentId: r.payment.id, credit: r.credit, duplicate: !!r.payment.duplicate };
+}
+
+/** Student search for the "record payment" flow: admins search everyone, teachers only their own groups' students. */
+export async function searchPayStudentsAction(q: unknown): Promise<PayStudentHit[]> {
+  const actor = await staffActor();
+  if (!actor || !can(actor, "billing:list")) return [];
+  const parsed = z.string().max(80).safeParse(q);
+  return parsed.success ? searchPayStudents(scopeOf(actor), parsed.data) : [];
+}
+
+/** Balance, credit and unpaid invoices of one student, for the preview inside the record flow. */
+export async function payContextAction(studentId: unknown): Promise<PayContext | null> {
+  const actor = await staffActor();
+  const parsed = z.string().min(1).safeParse(studentId);
+  if (!actor || !parsed.success) return null;
+  if (!can(actor, "payment:read", await moneyFacts(parsed.data))) return null;
+  return getPayContext(parsed.data, getNow());
 }
 
 /** Admin only, mandatory reason. The payment is kept (status VOID) and the allocations are rebuilt without it. */
@@ -67,7 +90,7 @@ export async function saveBillingSettingsAction(input: unknown): Promise<{ ok: t
   if (!actor || !can(actor, "settings:billing")) return fail("forbidden");
   const parsed = billingSettingsInput.safeParse(input);
   if (!parsed.success) return zodErrors(parsed.error);
-  await putSettings({ graceDays: parsed.data.graceDays, dueSoonDays: parsed.data.dueSoonDays });
+  await putSettings({ graceDays: parsed.data.graceDays, dueSoonDays: parsed.data.dueSoonDays, teachersCanRecordPayments: String(parsed.data.teachersCanRecordPayments) });
   await audit({ actorId: actor.id, action: "settings.billing", entityType: "Setting", entityId: "billing", metadata: parsed.data });
   refresh();
   return { ok: true };

@@ -14,6 +14,8 @@ import { Link } from "@/i18n/navigation";
 import { AttendanceCard } from "@/components/attendance/AttendanceCard";
 import { getStudentCard } from "@/lib/attendance-views";
 import { getNow } from "@/lib/now";
+import { PaymentBanner, PaymentCard } from "@/components/billing/MyPaymentBits";
+import { getStudentBilling } from "@/lib/billing-views";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +38,7 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   setRequestLocale(locale);
   const user = await requireUser(["STUDENT"]);
   const now = getNow();
-  const [answers, groups, card] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now)]);
+  const [answers, groups, card, billing] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now), getStudentBilling(user.id, now)]);
   const nowIso = now.toISOString();
   const tm = await getTranslations("my");
   const [t, ts, tc, to] = await Promise.all([
@@ -73,6 +75,8 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
           </div>
         </Item>
 
+        {billing.next && (billing.next.status === "DUE_SOON" || billing.next.status === "OVERDUE") && <Item><PaymentBanner next={billing.next} locale={locale} /></Item>}
+
         <Item>
           {groups.length === 0 ? (
             <div className="card flex flex-wrap items-center gap-4 p-6" data-testid="no-group">
@@ -88,6 +92,8 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
           {groups.length > 0 && <div className="mt-5"><AttendanceCard data={card} /></div>}
           {groups.length > 0 && <Link href="/schedule" className="mt-2 inline-block font-display text-sm font-semibold text-primary underline-offset-4 hover:underline">{tm("viewSchedule")}</Link>}
         </Item>
+
+        {billing.invoices.length > 0 && <Item><PaymentCard billing={billing} locale={locale} /></Item>}
 
         <div className="grid gap-5 md:grid-cols-2">
           <Item>

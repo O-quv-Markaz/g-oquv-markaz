@@ -104,7 +104,24 @@ export function allocatePayments(payments: AllocPayment[], invoices: AllocInvoic
   return { allocations, paid, credit };
 }
 
+/** Where an amount would go: oldest outstanding invoice first, the rest is credit for invoices not generated yet. */
+export function previewAllocation(invoices: { id: string; dueDate: Ymd; outstanding: number }[], amount: number) {
+  let left = Math.max(0, amount);
+  const parts: { invoiceId: string; amount: number; fully: boolean }[] = [];
+  for (const i of [...invoices].filter((x) => x.outstanding > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))) {
+    if (left <= 0) break;
+    const take = Math.min(i.outstanding, left);
+    parts.push({ invoiceId: i.id, amount: take, fully: take === i.outstanding });
+    left -= take;
+  }
+  return { parts, credit: left };
+}
+
 // ---------- statuses ----------
+export type BaseStatus = "PAID" | "PARTIAL" | "UNPAID";
+/** The time-independent status that is stored on the invoice. */
+export const baseStatus = (amount: number, paid: number): BaseStatus => (amount - paid <= 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID");
+
 export interface InvoiceFacts { amount: number; paid: number; dueDate: Ymd }
 
 /** PAID > OVERDUE > PARTIAL > DUE_SOON > UNPAID. Overdue = money still owed and today is past dueDate + graceDays. */
@@ -124,14 +141,14 @@ const NBSP = " ";
 export const CURRENCY: Record<string, string> = { en: "UZS", uz: "soʻm", ru: "сум" };
 
 /** 450000 → "450 000 soʻm" (uz), "450 000 UZS" (en), "450 000 сум" (ru). Whole numbers only. */
-export function formatUzs(n: number, locale: string = "en", withCurrency = true): string {
+export function formatMoney(n: number, locale: string = "en", withCurrency = true): string {
   const v = Math.round(n);
   const digits = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
   return `${v < 0 ? "−" : ""}${digits}${withCurrency ? NBSP + (CURRENCY[locale] ?? CURRENCY.en) : ""}`;
 }
 
 /** "450 000", "450,000", "450000 so'm" → 450000; anything else → null. */
-export function parseUzs(input: string): number | null {
+export function parseMoney(input: string): number | null {
   if (/[.,]\d{1,2}(\D*)$/.test(input.trim())) return null; // "12.5" is a decimal, not a thousands group
   const cleaned = input.replace(/[\s  ,._']/g, "").replace(/(so.?m|uzs|сум)$/i, "");
   return /^\d{1,12}$/.test(cleaned) ? Number(cleaned) : null;

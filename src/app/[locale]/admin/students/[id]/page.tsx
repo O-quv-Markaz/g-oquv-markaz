@@ -18,6 +18,10 @@ import { getStudentAttendance, isMonth } from "@/lib/attendance-views";
 import { getNow } from "@/lib/now";
 import { localDateKey } from "@/lib/schedule";
 import { formatDay } from "@/lib/weekday";
+import { StudentPaymentsTab } from "@/components/billing/StudentPaymentsTab";
+import { getStudentBilling } from "@/lib/billing-views";
+import { moneyFacts } from "@/lib/billing-db";
+import { can } from "@/lib/permissions";
 
 export default async function StudentDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string; month?: string }> }) {
   const { locale, id } = await params;
@@ -35,6 +39,9 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   const isAdmin = user.role === "ADMIN";
   const nowD = getNow();
   const attendance = tab === "attendance" ? await getStudentAttendance(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
+  const money = await moneyFacts(id);
+  const canSeeMoney = can(user, "payment:read", money);
+  const billing = tab === "payments" && canSeeMoney ? await getStudentBilling(id, nowD) : null;
   const regionLabel = (await getTranslations("regions"))(s.region as never);
   const current = s.enrollments.filter((e) => e.status === "ACTIVE");
   const past = s.enrollments.filter((e) => e.status !== "ACTIVE");
@@ -65,7 +72,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
 
       <Tabs base={base} current={tab} items={[
         { key: "overview", label: t("tabs.overview") }, { key: "groups", label: t("tabs.groups") },
-        { key: "attendance", label: t("tabs.attendance") }, { key: "payments", label: t("tabs.payments"), soon: <ComingSoon /> },
+        { key: "attendance", label: t("tabs.attendance") }, ...(canSeeMoney ? [{ key: "payments", label: t("tabs.payments") }] : []),
       ]} />
 
       {tab === "overview" && (
@@ -115,7 +122,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
       )}
 
       {tab === "attendance" && attendance && <StudentAttendanceView data={attendance} baseHref={`${base}?tab=attendance`} />}
-      {tab === "payments" && <EmptyState title={t("tabs.payments")} text={t("soonPayments")} action={<ComingSoon />} mood="happy" />}
+      {tab === "payments" && billing && <StudentPaymentsTab studentId={id} billing={billing} isAdmin={isAdmin} canRecord={can(user, "payment:record", money)} today={localDateKey(nowD)} />}
     </div>
   );
 }

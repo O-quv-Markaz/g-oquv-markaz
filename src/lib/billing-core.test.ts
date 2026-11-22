@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { localDateKey } from "./schedule";
 import {
-  addDays, allocatePayments, diffDays, effectiveBillingDay, formatUzs, invoiceStatus, isYmd, parseUzs, periodEndFor, planPeriods,
+  baseStatus, previewAllocation,
+  addDays, allocatePayments, diffDays, effectiveBillingDay, formatMoney, invoiceStatus, isYmd, parseMoney, periodEndFor, planPeriods,
 } from "./billing-core";
 
 describe("dates", () => {
@@ -118,15 +120,86 @@ describe("invoice status", () => {
 
 describe("money", () => {
   it("formats with narrow spaces and the currency per language", () => {
-    expect(formatUzs(450000, "uz")).toBe("450 000 soʻm");
-    expect(formatUzs(450000, "en")).toBe("450 000 UZS");
-    expect(formatUzs(1234567, "ru")).toBe("1 234 567 сум");
-    expect(formatUzs(0, "en", false)).toBe("0");
-    expect(formatUzs(-25000, "en")).toBe("−25 000 UZS");
+    expect(formatMoney(450000, "uz")).toBe("450 000 soʻm");
+    expect(formatMoney(450000, "en")).toBe("450 000 UZS");
+    expect(formatMoney(1234567, "ru")).toBe("1 234 567 сум");
+    expect(formatMoney(0, "en", false)).toBe("0");
+    expect(formatMoney(-25000, "en")).toBe("−25 000 UZS");
   });
   it("parses what people type", () => {
-    expect(parseUzs("450 000")).toBe(450000); expect(parseUzs("450,000")).toBe(450000); expect(parseUzs("450000 so'm")).toBe(450000);
-    expect(parseUzs("12.5")).toBeNull(); expect(parseUzs("450.000")).toBe(450000); // decimals are rejected: money is whole numbers
-    expect(parseUzs("abc")).toBeNull(); expect(parseUzs("")).toBeNull();
+    expect(parseMoney("450 000")).toBe(450000); expect(parseMoney("450,000")).toBe(450000); expect(parseMoney("450000 so'm")).toBe(450000);
+    expect(parseMoney("12.5")).toBeNull(); expect(parseMoney("450.000")).toBe(450000); // decimals are rejected: money is whole numbers
+    expect(parseMoney("abc")).toBeNull(); expect(parseMoney("")).toBeNull();
+  });
+});
+
+describe("billing day edge cases (29, 30, 31, month ends, leap years)", () => {
+  it("joining on the 29th, 30th or 31st bills on the 28th", () => {
+    for (const d of ["2026-01-29", "2026-01-30", "2026-01-31", "2026-03-31", "2026-08-30"]) expect(effectiveBillingDay(null, d), d).toBe(28);
+    expect(periodEndFor("2026-01-29", 28)).toBe("2026-02-27");
+    expect(periodEndFor("2026-01-31", 28)).toBe("2026-02-27");
+    expect(periodEndFor("2026-03-31", 28)).toBe("2026-04-27");
+  });
+  it("a student who joined on the 31st gets contiguous periods starting on the 28th afterwards", () => {
+    const p = planPeriods({ joined: "2026-01-31", billingDay: null, horizon: "2026-04-30" });
+    expect(p.map((x) => x.periodStart)).toEqual(["2026-01-31", "2026-02-28", "2026-03-28", "2026-04-28"]);
+    for (let i = 1; i < p.length; i++) expect(addDays(p[i - 1]!.periodEnd, 1)).toBe(p[i]!.periodStart);
+  });
+  it("February, leap years and the year change", () => {
+    expect(periodEndFor("2027-02-01", 1)).toBe("2027-02-28"); // 28-day month: next period starts Mar 1
+    expect(periodEndFor("2028-02-01", 1)).toBe("2028-02-29");
+    expect(periodEndFor("2026-12-28", 28)).toBe("2027-01-27");
+    const p = planPeriods({ joined: "2026-11-15", billingDay: null, horizon: "2027-02-20" });
+    expect(p.map((x) => x.periodStart)).toEqual(["2026-11-15", "2026-12-15", "2027-01-15", "2027-02-15"]);
+  });
+  it("billing day 1..28 always yields a valid next period; 29+ from an admin is ignored", () => {
+    for (let bd = 1; bd <= 28; bd++) for (const start of ["2026-01-01", "2026-02-14", "2026-12-31", "2028-02-29"]) {
+      const end = periodEndFor(start, bd);
+      expect(diffDays(start, end) + 1).toBeGreaterThanOrEqual(20);
+      expect(diffDays(start, end) + 1).toBeLessThanOrEqual(51);
+      expect(dayOfMonthOf(addDays(end, 1))).toBe(bd);
+    }
+    expect(effectiveBillingDay(31, "2026-05-10")).toBe(10);
+  });
+  it("joinedAt on the same day as leftAt still gets one invoice; leaving the day before gets none", () => {
+    expect(planPeriods({ joined: "2026-05-10", billingDay: null, horizon: "2026-09-01", until: "2026-05-10" })).toHaveLength(1);
+    expect(planPeriods({ joined: "2026-05-10", billingDay: null, horizon: "2026-09-01", until: "2026-05-09" })).toHaveLength(0);
+  });
+});
+const dayOfMonthOf = (s: string) => Number(s.slice(8, 10));
+
+describe("statuses around midnight in Tashkent (UTC+5)", () => {
+  const st = (iso: string, due = "2026-03-10", paid = 0) => invoiceStatus({ amount: 450_000, paid, dueDate: due }, localDateKey(new Date(iso)), { graceDays: 3, dueSoonDays: 5 });
+  it("the local day changes at 19:00 UTC", () => {
+    expect(localDateKey(new Date("2026-03-13T18:59:59Z"))).toBe("2026-03-13");
+    expect(localDateKey(new Date("2026-03-13T19:00:00Z"))).toBe("2026-03-14");
+  });
+  it("overdue starts on the first local midnight after due + grace", () => {
+    expect(st("2026-03-13T18:59:59Z")).toBe("UNPAID"); // 13 Mar 23:59 local: still inside the grace
+    expect(st("2026-03-13T19:00:00Z")).toBe("OVERDUE"); // 14 Mar 00:00 local
+  });
+  it("due soon starts dueSoonDays before the due date, by the local day", () => {
+    expect(st("2026-03-04T18:59:59Z")).toBe("UNPAID"); // 4 Mar local
+    expect(st("2026-03-04T19:00:00Z")).toBe("DUE_SOON"); // 5 Mar local = 5 days before
+  });
+  it("partial and fully paid never become overdue-free by time alone, paid always wins", () => {
+    expect(st("2026-06-01T00:00:00Z", "2026-03-10", 100_000)).toBe("OVERDUE");
+    expect(st("2026-06-01T00:00:00Z", "2026-03-10", 450_000)).toBe("PAID");
+  });
+});
+
+describe("base status and allocation preview", () => {
+  it("baseStatus is independent of dates", () => {
+    expect(baseStatus(450, 0)).toBe("UNPAID"); expect(baseStatus(450, 1)).toBe("PARTIAL"); expect(baseStatus(450, 450)).toBe("PAID");
+    expect(baseStatus(450, 600)).toBe("PAID"); expect(baseStatus(0, 0)).toBe("PAID");
+  });
+  it("previewAllocation: oldest first, partial, then credit", () => {
+    const inv = [{ id: "b", dueDate: "2026-02-10", outstanding: 450 }, { id: "a", dueDate: "2026-01-10", outstanding: 200 }, { id: "c", dueDate: "2026-03-10", outstanding: 0 }];
+    const r = previewAllocation(inv, 500);
+    expect(r.parts).toEqual([{ invoiceId: "a", amount: 200, fully: true }, { invoiceId: "b", amount: 300, fully: false }]);
+    expect(r.credit).toBe(0);
+    expect(previewAllocation(inv, 1000).credit).toBe(350);
+    expect(previewAllocation([], 100)).toEqual({ parts: [], credit: 100 });
+    expect(previewAllocation(inv, 0).parts).toEqual([]);
   });
 });
