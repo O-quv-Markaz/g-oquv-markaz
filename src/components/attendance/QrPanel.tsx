@@ -83,7 +83,7 @@ export function QrPanel({ isAdmin, poster }: { isAdmin: boolean; poster: React.R
         {isAdmin && info && (
           <div className="card space-y-4 p-5">
             <h2 className="text-xl font-semibold">{t("mode")}</h2>
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("mode")}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3" role="radiogroup" aria-label={t("mode")}>
               {(["STATIC", "ROTATING"] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={info.mode === m} onClick={() => info.mode !== m && void setMode(m)} data-testid={`mode-${m}`}
                   className={cn("rounded-2xl p-4 text-left ring-1 transition-colors", info.mode === m ? "bg-primary/10 ring-2 ring-primary" : "bg-surface-2 ring-line hover:bg-surface")}>
