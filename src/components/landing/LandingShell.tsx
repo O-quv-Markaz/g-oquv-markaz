@@ -10,7 +10,8 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Burger } from "@/components/ui/Burger";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { useScrollRootProvider } from "@/components/ui/scroll-root";
-import { brand } from "@/config/brand";
+import { useBrand } from "@/components/brand/BrandProvider";
+import { mapUrl } from "@/lib/center-core";
 import { Link, usePathname } from "@/i18n/navigation";
 import { SCROLL_ROOT_ATTR } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -148,7 +149,8 @@ export function LandingShell({ children }: { children: ReactNode }) {
 
 function Sidebar({ active, onGo, onClose, reduce }: { active: SectionId; onGo: (id: SectionId) => void; onClose: () => void; reduce: boolean }) {
   const t = useTranslations();
-  const lang = useLocale() as keyof typeof brand.contact.address;
+  const lang = useLocale() as "en" | "uz" | "ru";
+  const center = useBrand();
   const panel = useRef<HTMLElement>(null);
 
   // Focus moves into the sidebar and is trapped there.
@@ -243,10 +245,10 @@ function Sidebar({ active, onGo, onClose, reduce }: { active: SectionId; onGo: (
           <motion.div variants={item} className="px-3.5 pb-2">
           <div className="space-y-1.5 text-sm text-muted">
             <p className="font-display font-semibold text-ink">{t("nav.contactTitle")}</p>
-            <a href={`tel:${brand.contact.phone.replace(/\s/g, "")}`} className="flex items-center gap-2 hover:text-ink"><Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden />{brand.contact.phone}</a>
-            <a href={`mailto:${brand.contact.email}`} className="flex items-center gap-2 break-all hover:text-ink"><Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden />{brand.contact.email}</a>
-            <a href={brand.contact.telegram} className="flex items-center gap-2 hover:text-ink"><Send className="h-4 w-4 shrink-0 text-primary" aria-hidden />{brand.contact.telegram.replace("https://", "")}</a>
-            <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{brand.contact.address[lang]}</p>
+            {center.phones.map((ph) => <a key={ph} href={`tel:${ph.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 hover:text-ink"><Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden />{ph}</a>)}
+            <a href={`mailto:${center.email}`} className="flex items-center gap-2 break-all hover:text-ink"><Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden />{center.email}</a>
+            {center.telegram && <a href={center.telegram} className="flex items-center gap-2 hover:text-ink"><Send className="h-4 w-4 shrink-0 text-primary" aria-hidden />{center.telegram.replace(/^https?:\/\//, "")}</a>}
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{mapUrl(center) ? <a href={mapUrl(center)} className="hover:text-ink">{center.address[lang]}</a> : center.address[lang]}</p>
           </div>
           </motion.div>
         </motion.div>

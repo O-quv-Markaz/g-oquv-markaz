@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -51,6 +51,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "scan", label: tat("scan.button"), Icon: QrCode, href: "/scan" },
         { key: "attendance", label: tat("my.nav"), Icon: CalendarCheck, href: "/attendance" },
         { key: "payments", label: tpay("mine"), Icon: CreditCard, href: "/payments" },
+        { key: "announcements", label: tn("announcements"), Icon: Megaphone, href: "/announcements" },
         { key: "learn", label: tn("learn"), Icon: GraduationCap, href: "/learn" },
         { key: "library", label: tn("library"), Icon: BookOpen, href: "/library" },
         { key: "progress", label: tn("progress"), Icon: LineChart, href: "/progress" },
@@ -65,13 +66,16 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "students", label: ta("student"), Icon: Users, href: "/admin/students" },
         { key: "groups", label: ta("groups"), Icon: UsersRound, href: "/admin/groups" },
         { key: "schedule", label: ta("schedule"), Icon: CalendarDays, href: "/admin/schedule" },
+        { key: "announcements", label: tn("announcements"), Icon: Megaphone, href: "/admin/announcements" },
         { key: "courses", label: tn("courses"), Icon: GraduationCap, href: "/admin/courses" },
         { key: "materials", label: tn("materials"), Icon: BookOpen, href: "/admin/materials" },
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
         { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
         { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
         { key: "quizzes", label: tn("quizzes"), Icon: ClipboardList, href: "/admin/quizzes" },
+        { key: "reports", label: tn("reports"), Icon: BarChart3, href: "/admin/reports" },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/admin/leaderboard" },
+        ...(user.role === "ADMIN" ? [{ key: "audit", label: tn("audit"), Icon: ScrollText, href: "/admin/audit" }] : []),
         ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];

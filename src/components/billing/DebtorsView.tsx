@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, FilterSelect, PageHeader, useUrlFilters } from "@/components/admin/common";
 import { Button } from "@/components/ui/Button";
+import { ExportMenu } from "@/components/reports/ExportMenu";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber } from "@/components/ui/motion";
 import { ScrollFade } from "@/components/ui/ScrollFade";
@@ -56,6 +57,7 @@ export function DebtorsView({ data, groups, canRecord, today }: { data: DebtorsD
       <PageHeader title={tp("debtorsTitle")} subtitle={tp("debtorsSubtitle")}
         actions={<div className="flex flex-wrap gap-2" data-testid="remind-soon">{(["remindSms", "remindTg"] as const).map((k) => <span key={k} aria-disabled className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 font-display font-semibold opacity-80 shadow-soft">{t(k)}<ComingSoon /></span>)}</div>} />
 
+      <ExportMenu kind="debtors" extra={{ bucket }} className="mb-4" />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="debtor-totals">
         {tiles.map(({ k, Icon, tone, v, money: isMoney, target }) => (
           <button key={k} type="button" onClick={() => set({ bucket: target })} className="card p-4 text-left transition-shadow hover:shadow-lift" data-testid={`tile-${k}`}>

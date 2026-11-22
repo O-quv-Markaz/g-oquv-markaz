@@ -97,9 +97,10 @@ export function getLessonsForDate(groups: GroupLike[], date: Date | string): Les
 }
 
 /** First lesson of a group that starts strictly after `now` (looks `horizonDays` ahead). */
-export function getNextLesson(group: GroupLike, now: Date, horizonDays = 21): Lesson | null {
+export function getNextLesson(group: GroupLike, now: Date, horizonDays = 21, skipDate?: (dateKey: string) => boolean): Lesson | null {
   const today = localDateKey(now);
   for (let i = 0; i <= horizonDays; i++) {
+    if (skipDate?.(addDaysToKey(today, i))) continue;
     const next = getLessonsForDate([group], addDaysToKey(today, i)).find((l) => l.startsAt.getTime() > now.getTime());
     if (next) return next;
   }
@@ -107,7 +108,8 @@ export function getNextLesson(group: GroupLike, now: Date, horizonDays = 21): Le
 }
 
 /** Lesson of the group that is running at `now`, if any. */
-export function getCurrentLesson(group: GroupLike, now: Date): Lesson | null {
+export function getCurrentLesson(group: GroupLike, now: Date, skipDate?: (dateKey: string) => boolean): Lesson | null {
+  if (skipDate?.(localDateKey(now))) return null;
   return getLessonsForDate([group], now).find((l) => l.startsAt <= now && now < l.endsAt) ?? null;
 }
 

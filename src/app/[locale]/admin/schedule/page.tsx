@@ -1,4 +1,6 @@
 import { getNow } from "@/lib/now";
+import { loadHolidays } from "@/lib/holiday-db";
+import { addDaysToKey, localDateKey as _ldk } from "@/lib/schedule";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireCan } from "@/components/admin/guard";
 import { ClearFilters, EmptyState, FilterSelect, PageHeader } from "@/components/admin/common";
@@ -26,6 +28,7 @@ export default async function SchedulePage({ params, searchParams }: { params: P
   const rooms = roomRows.map((r) => r.room!).filter(Boolean);
   const total = await db.group.count({ where: { status: { not: "ARCHIVED" }, ...(isAdmin ? {} : { teacherId: user.id }) } });
 
+  const holidays = await loadHolidays(addDaysToKey(_ldk(getNow()), -7), addDaysToKey(_ldk(getNow()), 60));
   return (
     <>
       <PageHeader title={t("title")} subtitle={isAdmin ? t("subtitleAdmin") : t("subtitleTeacher")} />
@@ -38,7 +41,7 @@ export default async function SchedulePage({ params, searchParams }: { params: P
         <EmptyState title={t("emptyTitle")} text={isAdmin ? t("emptyText") : t("emptyTeacher")} action={<Link href="/admin/groups/new"><Button type="button">{tg("add")}</Button></Link>} />
       ) : (
         <WeeklyTimetable
-          showTeacher={isAdmin} nowIso={getNow().toISOString()}
+          holidays={holidays} showTeacher={isAdmin} nowIso={getNow().toISOString()}
           groups={groups.map((g) => ({ id: g.id, name: g.name, level: g.level, room: g.room, status: g.status, teacherName: g.teacher?.fullName, schedule: g.schedule }))}
         />
       )}

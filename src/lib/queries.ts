@@ -52,7 +52,8 @@ export interface StudentListParams {
   q?: string; status?: string; group?: string; level?: string; nogroup?: string; sort?: string; page?: number;
 }
 
-export async function listStudents(actor: CurrentUser, p: StudentListParams) {
+/** The WHERE of the students list. Shared by the screen and the export so both always have the same scope (a teacher: own groups only). */
+export function studentListWhere(actor: Pick<CurrentUser, "id" | "role">, p: StudentListParams): Prisma.UserWhereInput {
   const and: Prisma.UserWhereInput[] = [{ role: "STUDENT" }];
   if (p.status && ["ACTIVE", "INACTIVE", "ARCHIVED"].includes(p.status)) and.push({ status: p.status });
   else if (p.status !== "ALL") and.push({ status: { not: "ARCHIVED" } });
@@ -66,7 +67,11 @@ export async function listStudents(actor: CurrentUser, p: StudentListParams) {
   if (p.nogroup === "1") and.push({ enrollments: { none: { status: ACTIVE } } });
   // Teachers only ever see students with an active enrollment in one of their own groups.
   if (actor.role === "TEACHER") and.push({ enrollments: { some: { status: ACTIVE, group: { teacherId: actor.id } } } });
-  const where: Prisma.UserWhereInput = { AND: and };
+  return { AND: and };
+}
+
+export async function listStudents(actor: CurrentUser, p: StudentListParams) {
+  const where = studentListWhere(actor, p);
 
   const orderBy: Prisma.UserOrderByWithRelationInput =
     p.sort === "-name" ? { nameSearch: "desc" } : p.sort === "new" ? { createdAt: "desc" } : p.sort === "old" ? { createdAt: "asc" } : { nameSearch: "asc" };

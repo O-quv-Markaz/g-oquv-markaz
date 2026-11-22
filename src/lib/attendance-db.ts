@@ -6,6 +6,7 @@ import {
 } from "./attendance-core";
 import { db } from "./db";
 import { awardAttendance } from "./xp";
+import { holidayLessonKeys } from "./holiday-core";
 import { evaluateLocation, type GeoInput } from "./geo";
 import { addDaysToKey, getLessonsForDate, localDateKey } from "./schedule";
 import type { AttendanceSettings } from "./settings";
@@ -28,11 +29,22 @@ export async function loadAttGroups(where: Prisma.GroupWhereInput): Promise<AttG
   return (await db.group.findMany({ where, select: GROUP_ATT_SELECT, orderBy: { name: "asc" } })).map(toAttGroup);
 }
 
-/** Cancelled lesson occurrences in a date range: key -> reason. */
+/**
+ * Cancelled lesson occurrences in a date range: key -> reason. Lessons on a holiday are included (reason "HOLIDAY:<name>"), so every
+ * place that handles cancelled lessons (windows, scanning, finalization, boards, sheets) treats holidays the same way.
+ */
 export async function loadCancelled(groupIds: string[], fromKey: string, toKey: string): Promise<Map<string, string>> {
   if (!groupIds.length) return new Map();
-  const rows = await db.lessonException.findMany({ where: { groupId: { in: groupIds }, type: "CANCELLED", lessonDate: { gte: fromKey, lte: toKey } } });
-  return new Map(rows.map((r) => [lessonKey(r.groupId, r.scheduleId, r.lessonDate), r.reason]));
+  const [rows, holidays] = await Promise.all([
+    db.lessonException.findMany({ where: { groupId: { in: groupIds }, type: "CANCELLED", lessonDate: { gte: fromKey, lte: toKey } } }),
+    db.holiday.findMany({ where: { startDate: { lte: toKey }, endDate: { gte: fromKey } }, select: { name: true, startDate: true, endDate: true } }),
+  ]);
+  const map = new Map(rows.map((r) => [lessonKey(r.groupId, r.scheduleId, r.lessonDate), r.reason]));
+  if (holidays.length) {
+    const groups = await db.group.findMany({ where: { id: { in: groupIds } }, select: { id: true, schedule: { select: { id: true, weekday: true } } } });
+    for (const [k, v] of holidayLessonKeys(holidays, groups, fromKey, toKey, lessonKey)) if (!map.has(k)) map.set(k, v);
+  }
+  return map;
 }
 
 export const keyOfAttendance = (a: { groupId: string; scheduleId: string; lessonDate: string }) => lessonKey(a.groupId, a.scheduleId, a.lessonDate);

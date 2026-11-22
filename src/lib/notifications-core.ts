@@ -1,5 +1,5 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED";
+export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
@@ -30,6 +30,11 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     en: { title: (p) => `Duel with ${p.name} expired`, body: () => "Nobody finished in time, so no XP was given. You can challenge again.", href: "/challenges?tab=duels" },
     uz: { title: (p) => `${p.name} bilan bellashuv muddati tugadi`, body: () => "Hech kim oʻz vaqtida tugatmadi, shuning uchun XP berilmadi. Yana chaqirishingiz mumkin.", href: "/challenges?tab=duels" },
     ru: { title: (p) => `Дуэль с ${p.name} истекла`, body: () => "Никто не успел вовремя, поэтому XP не начислен. Можно бросить вызов снова.", href: "/challenges?tab=duels" },
+  },
+  ANNOUNCEMENT: {
+    en: { title: (p) => `Announcement: ${p.title}`, body: () => "Open Announcements to read it.", href: "/announcements" },
+    uz: { title: (p) => `Eʼlon: ${p.title}`, body: () => "Oʻqish uchun Eʼlonlar boʻlimini oching.", href: "/announcements" },
+    ru: { title: (p) => `Объявление: ${p.title}`, body: () => "Откройте «Объявления», чтобы прочитать.", href: "/announcements" },
   },
   CHALLENGE_DECLINED: {
     en: { title: (p) => `${p.name} declined your duel`, body: () => "Try another classmate.", href: "/challenges?tab=duels" },

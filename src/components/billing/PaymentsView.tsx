@@ -1,8 +1,9 @@
 "use client";
 
-import { Plus, ReceiptText } from "lucide-react";
+import { Plus, Printer, ReceiptText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { ExportMenu } from "@/components/reports/ExportMenu";
 import { ClearFilters, EmptyState, FilterSelect, PageHeader, Pagination, SearchBox, useUrlFilters } from "@/components/admin/common";
 import { TextInput } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
@@ -34,12 +35,13 @@ export function PaymentsView({ rows, total, page, pages, totals, groups, receive
   const statusBadge = (s: string, reason: string | null) => s === "VOIDED"
     ? <span data-grow title={reason ?? ""} className="inline-flex rounded-full bg-pink/15 px-2.5 py-0.5 text-xs font-bold text-[#c22f58] dark:text-pink">{t("pstatus.VOIDED")}</span>
     : <span data-grow className="inline-flex rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-[#058a68] dark:text-mint">{t("pstatus.ACTIVE")}</span>;
+  const receiptLink = (r: { id: string; receiptNo: number }) => <a href={`/${locale}/print/receipt/${r.id}`} target="_blank" rel="noopener" data-testid="print-receipt" aria-label={`${t("printReceipt")} №${r.receiptNo}`} title={t("printReceipt")} className="mr-1 inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-display text-sm font-semibold text-primary hover:bg-primary/10"><Printer className="h-4 w-4" aria-hidden />{t("printReceipt")}</a>;
   const voidBtn = (r: PaymentListRow) => canVoid && r.status === "ACTIVE" ? (
     <button type="button" onClick={() => setVoiding({ id: r.id, receiptNo: r.receiptNo, amount: r.amount })} data-testid="void-payment" className="rounded-xl px-2.5 py-1 font-display text-sm font-semibold text-pink hover:bg-pink/10">{t("void.btn")}</button>) : null;
 
   return (
     <>
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={record} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2">{record}<ExportMenu kind="payments" /></div>} />
       {!canRecord && <p className="mb-4 rounded-2xl bg-sun/20 px-4 py-3 text-sm font-semibold" data-testid="record-off">{t("record.teacherOff")}</p>}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3" data-testid="pay-totals">
@@ -73,7 +75,7 @@ export function PaymentsView({ rows, total, page, pages, totals, groups, receive
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"><span>№{r.receiptNo}</span><span>{formatDay(locale, r.paidAt)} {timeOfDay(r.paidAt)}</span><span><MethodLabel method={r.method} /></span>{statusBadge(r.status, r.voidReason)}</div>
                   {r.voidReason && <p className="mt-1 text-sm text-muted">{t("void.voidedWhy", { reason: r.voidReason })}</p>}
-                  <div className="mt-1 flex items-center justify-between text-sm text-muted"><span>{r.receivedBy}</span>{voidBtn(r)}</div>
+                  <div className="mt-1 flex items-center justify-between text-sm text-muted"><span>{r.receivedBy}</span>{receiptLink(r)}{voidBtn(r)}</div>
                 </li>
               ))}
             </ul>
@@ -90,7 +92,7 @@ export function PaymentsView({ rows, total, page, pages, totals, groups, receive
                       <td className="px-3 py-3 text-sm"><MethodLabel method={r.method} />{r.note && <span className="block max-w-40 truncate text-muted" title={r.note}>{r.note}</span>}</td>
                       <td className="px-3 py-3 text-sm">{r.receivedBy}</td>
                       <td className="px-3 py-3">{statusBadge(r.status, r.voidReason)}{r.voidReason && <span className="block max-w-44 truncate text-xs text-muted" title={r.voidReason}>{r.voidReason}</span>}</td>
-                      <td className="px-3 py-3 text-right">{voidBtn(r)}</td>
+                      <td className="px-3 py-3 text-right">{receiptLink(r)}{voidBtn(r)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -103,7 +105,7 @@ export function PaymentsView({ rows, total, page, pages, totals, groups, receive
 
       <div className="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted" data-testid="pay-soon">
         <ReceiptText className="h-4 w-4" aria-hidden /><span className="font-display font-semibold">{t("soon.title")}:</span>
-        {(["online", "receipt", "export", "discounts", "expenses", "freeze"] as const).map((k) => <span key={k} aria-disabled className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 shadow-soft">{t(`soon.${k}`)}<ComingSoon /></span>)}
+        {(["online", "discounts", "expenses", "freeze"] as const).map((k) => <span key={k} aria-disabled className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 shadow-soft">{t(`soon.${k}`)}<ComingSoon /></span>)}
       </div>
 
       <RecordPaymentModal open={open} onClose={() => setOpen(false)} today={today} />

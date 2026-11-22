@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { redactMetadata } from "./audit-core";
 import { db } from "./db";
 
 type Client = Prisma.TransactionClient | typeof db;
@@ -10,6 +11,7 @@ export async function audit(
   client: Client = db,
 ) {
   await client.auditLog.create({
-    data: { ...entry, metadata: JSON.stringify(entry.metadata ?? {}) },
+    // defense in depth: secrets never reach the log
+    data: { ...entry, metadata: JSON.stringify(redactMetadata(entry.metadata ?? {})) },
   });
 }

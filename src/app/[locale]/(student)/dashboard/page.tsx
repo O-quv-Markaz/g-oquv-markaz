@@ -14,6 +14,8 @@ import { Link } from "@/i18n/navigation";
 import { AttendanceCard } from "@/components/attendance/AttendanceCard";
 import { getStudentCard } from "@/lib/attendance-views";
 import { getNow } from "@/lib/now";
+import { loadHolidays } from "@/lib/holiday-db";
+import { addDaysToKey, localDateKey as _ldk } from "@/lib/schedule";
 import { PaymentBanner, PaymentCard } from "@/components/billing/MyPaymentBits";
 import { getStudentBilling } from "@/lib/billing-views";
 import { goalProgress } from "@/lib/learn-core";
@@ -21,6 +23,8 @@ import { continueLearning, secondsToday } from "@/lib/learn-views";
 import { dashboardBoard, weeklyXp } from "@/lib/leaderboard";
 import { dueCount } from "@/lib/practice";
 import { studentQuizzes } from "@/lib/quiz-db";
+import { studentAnnouncements } from "@/lib/announcement-db";
+import { AnnouncementCards } from "@/components/announcements/AnnouncementCards";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -38,11 +42,14 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   const user = await requireUser(["STUDENT"]);
   const now = getNow();
   const [answers, groups, card, billing, cont, studiedToday, board, week, due] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now), getStudentBilling(user.id, now), continueLearning(user), secondsToday(user.id, now), dashboardBoard(user, now), weeklyXp(user.id, now), dueCount(user.id, now)]);
+  const announcements = (await studentAnnouncements(user, now, 3));
   const testsDue = ((await studentQuizzes(user, now)) ?? []).filter((q) => q.bucket === "available");
   const weekdayFmt = new Intl.DateTimeFormat(locale === "uz" ? "uz-Latn-UZ" : locale === "ru" ? "ru-RU" : "en-GB", { weekday: "short", timeZone: "Asia/Tashkent" });
   const weekData = week.map((w) => ({ d: weekdayFmt.format(new Date(`${w.dayKey}T12:00:00+05:00`)), v: w.xp }));
   const tlb = await getTranslations("lb");
+  const tann = await getTranslations("ann.student");
   const nowIso = now.toISOString();
+  const holidays = await loadHolidays(addDaysToKey(_ldk(now), -7), addDaysToKey(_ldk(now), 60));
   const tm = await getTranslations("my");
   const [t, ts, tc, to] = await Promise.all([
     getTranslations("dashboard"), getTranslations("landing.skills"), getTranslations("common"), getTranslations("onboarding.q"),
@@ -91,7 +98,7 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
           ) : (
             <div className="grid gap-5 lg:grid-cols-2">
               <MyGroupCard group={groups[0]!} />
-              <NextLessonCard nowIso={nowIso} groups={groups.map((g) => ({ id: g.id, name: g.name, room: g.room, status: g.status, startDate: g.startDate, endDate: g.endDate, schedule: g.schedule }))} />
+              <NextLessonCard holidays={holidays} nowIso={nowIso} groups={groups.map((g) => ({ id: g.id, name: g.name, room: g.room, status: g.status, startDate: g.startDate, endDate: g.endDate, schedule: g.schedule }))} />
             </div>
           )}
           {groups.length > 0 && <div className="mt-5"><AttendanceCard data={card} /></div>}
@@ -132,6 +139,10 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
             <Link href={due > 0 ? "/practice/flashcards?deck=due" : "/practice"} data-testid="due-card-start"><Button variant="ghost" type="button">{due > 0 ? t("startReview") : t("openPractice")} <ArrowRight className="h-4 w-4" /></Button></Link>
           </TiltCard>
         </Item>
+
+        {announcements.length > 0 && (
+          <Item><section className="card p-6" data-testid="dash-announcements"><h2 className="mb-3 text-xl font-semibold">{tann("title")}</h2><AnnouncementCards items={announcements} compact /></section></Item>
+        )}
 
         {testsDue.length > 0 && (
           <Item>

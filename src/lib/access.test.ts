@@ -93,4 +93,8 @@ describe("safeCallback", () => {
     expect(safeCallback("/\\evil.com")).toBeNull();
     expect(safeCallback(null)).toBeNull();
   });
+  it("print pages (reports, receipts) need a login; the page itself checks the role", () => {
+    expect(decideAccess("/print/receipt/abc", null)).toMatchObject({ type: "redirect" });
+    for (const role of ["STUDENT", "TEACHER", "ADMIN"] as const) expect(decideAccess("/print/receipt/abc", role)).toEqual({ type: "allow" });
+  });
 });

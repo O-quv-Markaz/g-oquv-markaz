@@ -11,6 +11,10 @@ import { getSummary } from "@/lib/attendance-views";
 import { teacherLearning } from "@/lib/learn-views";
 import { BillingCards } from "@/components/billing/BillingCards";
 import { getBillingSummary, scopeOf } from "@/lib/billing-views";
+import { AttentionCard } from "@/components/admin/AttentionCard";
+import { attentionItems } from "@/lib/attention";
+import { loadHolidays } from "@/lib/holiday-db";
+import { localDateKey as _ldk } from "@/lib/schedule";
 import { getNow } from "@/lib/now";
 import { adminCounts, scheduleGroups, teacherCounts } from "@/lib/queries";
 import { getLessonsForDate, type GroupLike } from "@/lib/schedule";
@@ -30,6 +34,8 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const ta = await getTranslations("att.dash");
   const tg = await getTranslations("lrn.grp");
   const [learningRows, groups, counts, summary, billing] = await Promise.all([isAdmin ? Promise.resolve([]) : teacherLearning(user.id), scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now), getBillingSummary(scopeOf(user), now)]);
+  const [attention, holidays] = await Promise.all([attentionItems(user, now), loadHolidays(_ldk(now), _ldk(now))]);
+  const holiday = holidays[0] ?? null;
   const active = groups.filter((g) => g.status === "ACTIVE");
   const likes: GroupLike[] = active.map((g) => ({ id: g.id, status: g.status, startDate: new Date(g.startDate), endDate: g.endDate ? new Date(g.endDate) : null, schedule: g.schedule }));
   const lessons = getLessonsForDate(likes, now);
@@ -73,8 +79,11 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
         })}
       </Stagger>
 
+      <AttentionCard items={attention} />
+
       <Section title={td("today")} action={<Link href="/admin/schedule" className="font-display text-sm font-semibold text-primary hover:underline">{td("viewAll")}</Link>}>
-        {lessons.length === 0 ? (
+        {holiday && <p className="mb-2 rounded-2xl bg-sun/25 px-4 py-2 font-display font-semibold text-[#8a6100]" data-testid="today-holiday">{td("holiday", { name: holiday.name })}</p>}
+        {lessons.length === 0 || holiday ? (
           <EmptyState compact title={td("noLessons")} text={td("noLessonsText")} mood="happy" />
         ) : (
           <ul className="space-y-2" data-testid="today-lessons">

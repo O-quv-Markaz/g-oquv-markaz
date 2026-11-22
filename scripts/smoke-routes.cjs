@@ -24,13 +24,13 @@ const USERS = {
 for (const [r, u] of Object.entries(USERS)) if (!u.phone || !u.pw) { console.error(`smoke: missing credentials for ${r} (see the header of this script)`); process.exit(2); }
 
 const HOME = { student: "/dashboard", teacher: "/admin", admin: "/admin" };
-const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges"];
+const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges", "/announcements"];
 const is = (p, base) => p === base || p.startsWith(base + "/");
 
 /** What should `role` (null = anonymous) get for the locale-less path p?  200 | 403 | "redirect:<to>" | "any" (2xx/3xx, never 5xx) */
 function expected(role, p) {
   if (is(p, "/login") || is(p, "/register")) return role ? `redirect:${HOME[role]}` : 200;
-  if (is(p, "/set-password") || is(p, "/attend")) return role ? "any" : "redirect:/login";
+  if (is(p, "/set-password") || is(p, "/attend") || is(p, "/print")) return role ? "any" : "redirect:/login";
   if (is(p, "/onboarding")) return role ? (role === "student" ? "any" : 403) : "redirect:/login"; // students with a finished survey are sent on
   const studentArea = STUDENT_AREA.some((b) => is(p, b));
   const adminArea = is(p, "/admin") || is(p, "/qr-display");

@@ -1,5 +1,6 @@
 "use client";
 
+import { holidayNameOf } from "@/lib/holiday-core";
 import { AlertTriangle, Check, DoorOpen, Pencil, QrCode, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -84,7 +85,7 @@ function LessonCard({ l, now, isAdmin, onOverride, onCancel, onRestore, onReject
             <span>{formatDay(locale, `${l.dateKey}T05:00:00Z`)}</span>
           </p>
           <p className="mt-1 text-xs text-muted">{t("board.windows", { a: timeOfDay(w.checkInOpensAt), b: timeOfDay(w.checkInClosesAt), c: timeOfDay(w.checkOutOpensAt), d: timeOfDay(w.checkOutClosesAt) })}</p>
-          {l.cancelled && <p className="mt-1 text-sm font-semibold text-pink" data-testid="cancel-note">{t("board.cancelledNote", { reason: l.cancelReason ?? "" })}</p>}
+          {l.cancelled && <p className="mt-1 text-sm font-semibold text-pink" data-testid="cancel-note">{holidayNameOf(l.cancelReason) !== null ? t("board.holidayNote", { name: holidayNameOf(l.cancelReason) ?? "" }) : t("board.cancelledNote", { reason: l.cancelReason ?? "" })}</p>}
         </div>
         <div className="flex flex-col items-end gap-2">
           <p className="rounded-2xl bg-primary/10 px-3 py-1.5 font-display text-lg font-bold text-primary" data-testid="counter">{t("board.checkedIn", { n: checkedIn, total: l.students.length })}</p>

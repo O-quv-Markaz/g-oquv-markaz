@@ -5,6 +5,7 @@ import { CalendarClock, DoorOpen, Hourglass } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useServerNow } from "@/components/attendance/useServerNow";
 import { ClayTile } from "@/components/ui/ClayIcon";
+import { holidayOn, type HolidayLike } from "@/lib/holiday-core";
 import { getCurrentLesson, getNextLesson, splitDuration, type GroupLike, type Lesson } from "@/lib/schedule";
 import { weekdayName } from "@/lib/weekday";
 
@@ -13,15 +14,19 @@ export interface LessonGroup { id: string; name: string; room: string | null; st
 const toLike = (g: LessonGroup): GroupLike => ({ ...g, startDate: new Date(g.startDate), endDate: g.endDate ? new Date(g.endDate) : null });
 
 /** Live countdown to the next lesson, computed in the Asia/Tashkent timezone. */
-export function NextLessonCard({ groups, nowIso }: { groups: LessonGroup[]; nowIso: string }) {
+export function NextLessonCard({ groups, nowIso, holidays = [] }: { groups: LessonGroup[]; nowIso: string; holidays?: HolidayLike[] }) {
   const t = useTranslations("my");
   const locale = useLocale();
   const now = useServerNow(nowIso);
 
   const likes = groups.map((g) => ({ g, like: toLike(g) }));
-  const current = likes.map(({ g, like }) => ({ g, l: getCurrentLesson(like, now) })).find((x) => x.l) as { g: LessonGroup; l: Lesson } | undefined;
+  const onHoliday = (key: string) => holidayOn(holidays, key) !== null; // a holiday lesson is a cancelled lesson
+  const current = likes.map(({ g, like }) => ({ g, l: getCurrentLesson(like, now, onHoliday) })).find((x) => x.l) as { g: LessonGroup; l: Lesson } | undefined;
+  // the first lesson that WOULD have been next: if it falls on a holiday we say so, and count down to the next real one
+  const skipped = likes.map(({ g, like }) => ({ g, l: getNextLesson(like, now) })).filter((x): x is { g: LessonGroup; l: Lesson } => !!x.l).sort((a, b) => a.l.startsAt.getTime() - b.l.startsAt.getTime())[0];
+  const skippedHoliday = skipped && holidayOn(holidays, skipped.l.dateKey);
   const next = likes
-    .map(({ g, like }) => ({ g, l: getNextLesson(like, now) }))
+    .map(({ g, like }) => ({ g, l: getNextLesson(like, now, 21, onHoliday) }))
     .filter((x): x is { g: LessonGroup; l: Lesson } => !!x.l)
     .sort((a, b) => a.l.startsAt.getTime() - b.l.startsAt.getTime())[0];
 
@@ -40,6 +45,7 @@ export function NextLessonCard({ groups, nowIso }: { groups: LessonGroup[]; nowI
           {group && <p className="truncate text-sm text-muted">{group.name}</p>}
         </div>
       </div>
+      {skippedHoliday && !current && <p className="mt-3 rounded-2xl bg-sun/25 px-3 py-2 text-sm font-semibold text-[#8a6100]" data-testid="next-holiday">{t("holiday", { name: skippedHoliday.name })} · {skippedHoliday.startDate === skippedHoliday.endDate ? skippedHoliday.startDate : `${skippedHoliday.startDate} – ${skippedHoliday.endDate}`}</p>}
 
       {!target || !group ? (
         <div className="mt-5"><p className="font-display text-lg font-semibold">{t("nextLessonNone")}</p><p className="mt-1 text-sm text-muted">{t("nextLessonNoneText")}</p></div>

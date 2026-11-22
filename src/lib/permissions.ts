@@ -19,7 +19,10 @@ export type Action =
   // Step 7A: XP, leaderboards, notifications, practice. Students only ever touch their OWN xp / cards / notifications / settings.
   | "xp:readOwn" | "notification:own" | "practice:use" | "leaderboard:group" | "leaderboard:center" | "leaderboard:fullNames" | "leaderboard:privacy"
   // Step 7B: teacher quizzes and duels
-  | "quiz:create" | "quiz:edit" | "quiz:assign" | "quiz:results" | "quiz:grantAttempt" | "quiz:take" | "attempt:read" | "duel:play" | "duel:read" | "settings:duels";
+  | "quiz:create" | "quiz:edit" | "quiz:assign" | "quiz:results" | "quiz:grantAttempt" | "quiz:take" | "attempt:read" | "duel:play" | "duel:read" | "settings:duels"
+  // Step 8A: center profile, announcements, holidays, reports and exports, audit log, attention card
+  | "center:manage" | "announcement:create" | "announcement:edit" | "announcement:audience" | "announcement:read" | "holiday:manage" | "audit:read"
+  | "report:view" | "report:finance" | "export:list" | "export:phones" | "attention:view";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -40,6 +43,8 @@ export interface Resource {
   targetTeacherIds?: (string | null)[];
   published?: boolean;
   entitled?: boolean;
+  /** announcements: ALL_STUDENTS | GROUPS | TEACHERS | EVERYONE */
+  audience?: string;
 }
 
 /**
@@ -121,6 +126,17 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return owns || !!res.groupTeacherIds?.includes(actor.id);
       case "quiz:grantAttempt":
         return !!res.groupTeacherIds?.includes(actor.id);
+      // Step 8A: a teacher posts announcements only to their OWN groups, sees reports and exports of their OWN groups (never finance,
+      // never phone numbers), and gets the "needs attention" subset. Center profile, holidays and the audit log are admin only.
+      case "announcement:create":
+      case "report:view":
+      case "export:list":
+      case "attention:view":
+        return true;
+      case "announcement:edit":
+        return !!res.createdById && res.createdById === actor.id;
+      case "announcement:audience":
+        return res.audience === "GROUPS" && (res.targetTeacherIds ?? []).length > 0 && (res.targetTeacherIds ?? []).every((t) => t === actor.id);
       default:
         return false; // teacher:* management, student writes, override conflicts, all money actions
     }
@@ -158,6 +174,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return res.id === actor.id;
       case "duel:read":
         return !!res.memberIds?.includes(actor.id); // the two players of that duel
+      case "announcement:read":
+        return res.entitled === true; // computed by the loader: addressed to this student and published, not expired
       default:
         return false;
     }

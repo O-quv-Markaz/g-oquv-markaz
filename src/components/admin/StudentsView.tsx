@@ -1,11 +1,12 @@
 "use client";
 
 import { ScrollFade } from "@/components/ui/ScrollFade";
-import { Download, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { Button } from "@/components/ui/Button";
+import { ExportMenu } from "@/components/reports/ExportMenu";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Link } from "@/i18n/navigation";
 import { formatUzPhone } from "@/lib/phone";
@@ -38,7 +39,7 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
   return (
     <>
       <PageHeader title={t("title")} subtitle={isAdmin ? t("subtitleAdmin") : t("subtitleTeacher")} actions={add} />
-      {isAdmin && <div className="mb-4 flex flex-wrap gap-2">{soon(Upload, t("import"))}{soon(Download, t("export"))}</div>}
+      <div className="mb-4 flex flex-wrap gap-2">{isAdmin && soon(Upload, t("import"))}<ExportMenu kind="students" /></div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchBox placeholder={t("search")} />
         <FilterSelect param="group" label={t("allGroups")} options={[{ value: "", label: t("allGroups") }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} />

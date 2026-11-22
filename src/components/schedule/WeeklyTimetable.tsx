@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { levelColor } from "@/components/admin/common";
 import { Link } from "@/i18n/navigation";
-import { localMinutes, localWeekday, minutesToTime, timeToMinutes, WEEK_ORDER } from "@/lib/schedule";
+import { holidayOn, type HolidayLike } from "@/lib/holiday-core";
+import { addDaysToKey, localDateKey, localMinutes, localWeekday, minutesToTime, timeToMinutes, WEEK_ORDER } from "@/lib/schedule";
 import { weekdayName } from "@/lib/weekday";
 import { cn } from "@/lib/utils";
 
@@ -48,12 +49,20 @@ function useNow(initialIso: string) {
   return now;
 }
 
-export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true }: { groups: TimetableGroup[]; nowIso: string; showTeacher?: boolean; linkGroups?: boolean }) {
+export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true, holidays = [] }: { groups: TimetableGroup[]; nowIso: string; showTeacher?: boolean; linkGroups?: boolean; holidays?: HolidayLike[] }) {
   const t = useTranslations("admin.schedulePage");
   const locale = useLocale();
   const now = useNow(nowIso);
   const today = localWeekday(now);
   const nowMin = localMinutes(now);
+  // holidays of the CURRENT week (Monday first): weekday -> holiday name. Lessons on those days do not take place.
+  const holidayByWeekday = useMemo(() => {
+    const today0 = localDateKey(now);
+    const monday = addDaysToKey(today0, -((localWeekday(now) + 6) % 7));
+    const m = new Map<number, string>();
+    WEEK_ORDER.forEach((wd, i) => { const h = holidayOn(holidays, addDaysToKey(monday, i)); if (h) m.set(wd, h.name); });
+    return m;
+  }, [holidays, now]);
 
   const blocksByDay = useMemo(() => {
     const m = new Map<number, Block[]>();
@@ -91,6 +100,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
               <div key={d} className={cn("py-3 text-center font-display font-semibold", d === today && "text-primary")}>
                 {weekdayName(locale, d)}
                 {d === today && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-primary align-middle" aria-label={t("today")} />}
+                {holidayByWeekday.has(d) && <span className="mx-1 mt-0.5 block truncate rounded-md bg-sun/30 px-1 text-[11px] font-bold text-[#8a6100]" data-testid="holiday-label" title={holidayByWeekday.get(d)}>{t("holiday", { name: holidayByWeekday.get(d)! })}</span>}
               </div>
             ))}
           </div>
@@ -101,7 +111,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
               ))}
             </div>
             {WEEK_ORDER.map((d) => (
-              <div key={d} className={cn("relative border-l border-line/70", d === today && "bg-primary/[0.05]")}>
+              <div key={d} className={cn("relative border-l border-line/70", d === today && "bg-primary/[0.05]", holidayByWeekday.has(d) && "bg-sun/10 [&_a]:opacity-40 [&_div.absolute]:opacity-40")}>
                 {hours.slice(0, -1).map((h) => <div key={h} className="absolute inset-x-0 border-t border-line/50" style={{ top: (h - minH) * HOUR_PX }} />)}
                 {blocksByDay.get(d)!.map((b, i) => {
                   const live = d === today && nowMin >= b.start && nowMin < b.end;
@@ -146,6 +156,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
           <button type="button" onClick={() => step(1)} aria-label={t("nextDay")} className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-surface shadow-soft"><ChevronRight className="h-5 w-5" /></button>
         </div>
         <p className="mb-2 font-display text-lg font-semibold">{weekdayName(locale, day, "long")}{day === today && <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">{t("today")}</span>}</p>
+        {holidayByWeekday.has(day) && <p className="mb-2 rounded-2xl bg-sun/25 px-4 py-2 font-display font-semibold text-[#8a6100]" data-testid="holiday-banner">{t("holiday", { name: holidayByWeekday.get(day)! })}</p>}
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.ul
             key={day} custom={dir} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} onDragEnd={onDragEnd}

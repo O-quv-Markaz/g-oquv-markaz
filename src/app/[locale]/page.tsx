@@ -1,4 +1,4 @@
-import { CalendarClock, CreditCard, Library, Mail, MapPin, Phone, QrCode, ScanFace, Send, Trophy } from "lucide-react";
+import { CalendarClock, Clock, CreditCard, Library, Mail, MapPin, Phone, QrCode, ScanFace, Send, Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { ClayIcon, type ClayKind } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber, Blob, Floaty, Item, Stagger, TiltCard } from "@/components/ui/motion";
-import { brand } from "@/config/brand";
+import { getCenterProfile } from "@/lib/center-profile";
+import { mapUrl } from "@/lib/center-core";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +38,8 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("landing");
-  const lang = useLocale() as keyof typeof brand.contact.address;
+  const lang = useLocale() as "en" | "uz" | "ru";
+  const center = use(getCenterProfile()); // editable in Settings -> Center; brand.ts is only the fallback
 
   return (
     <LandingShell>
@@ -177,13 +179,18 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
             <Item>
               <h2 className="text-4xl font-bold">{t("contact.title")}</h2>
               <p className="mt-2 max-w-lg text-white/80">{t("contact.subtitle")}</p>
+              {center.about[lang] && <p className="mt-4 max-w-2xl whitespace-pre-line text-white/90" data-testid="landing-about">{center.about[lang]}</p>}
             </Item>
             <Item className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
-                [Phone, t("contact.phone"), brand.contact.phone, `tel:${brand.contact.phone.replace(/\s/g, "")}`],
-                [Mail, t("contact.email"), brand.contact.email, `mailto:${brand.contact.email}`],
-                [Send, t("contact.telegram"), brand.contact.telegram.replace("https://", ""), brand.contact.telegram],
-                [MapPin, t("contact.address"), brand.contact.address[lang], undefined],
+                ...center.phones.map((ph) => [Phone, t("contact.phone"), ph, `tel:${ph.replace(/[^\d+]/g, "")}`]),
+                [Mail, t("contact.email"), center.email, `mailto:${center.email}`],
+                ...(center.telegram ? [[Send, t("contact.telegram"), center.telegram.replace(/^https?:\/\//, ""), center.telegram]] : []),
+                ...(center.instagram ? [[Send, "Instagram", center.instagram.replace(/^https?:\/\//, ""), center.instagram]] : []),
+                ...(center.youtube ? [[Send, "YouTube", center.youtube.replace(/^https?:\/\//, ""), center.youtube]] : []),
+                ...(center.facebook ? [[Send, "Facebook", center.facebook.replace(/^https?:\/\//, ""), center.facebook]] : []),
+                [MapPin, t("contact.address"), center.address[lang], mapUrl(center) || undefined],
+                ...(center.workingHours ? [[Clock, t("contact.hours"), center.workingHours, undefined]] : []),
               ].map(([Icon, label, value, href]) => {
                 const I = Icon as typeof Phone;
                 const body = (
@@ -203,7 +210,7 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
       </main>
       <footer className="bg-deep py-10 text-center text-sm text-white/70">
         <CalendarClock className="mx-auto mb-2 h-4 w-4" aria-hidden />
-        © {new Date().getFullYear()} {brand.name} · {brand.domain}
+        © {new Date().getFullYear()} {center.name} · {center.domain}
       </footer>
     </LandingShell>
   );

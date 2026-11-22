@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { finalizeRecent } from "@/lib/attendance-db";
 import { db } from "@/lib/db";
+import { publishDue } from "@/lib/announcement-db";
 import { expireChallenges } from "@/lib/duel-db";
 import { getNow } from "@/lib/now";
 
@@ -24,7 +25,8 @@ async function run(req: Request) {
   const groups = await db.group.findMany({ where: { status: "ACTIVE" }, select: { id: true } });
   const r = await finalizeRecent(groups.map((g) => g.id), getNow(), days, false);
   const expiredDuels = await expireChallenges(getNow()); // unplayed duels older than 24 h
-  return NextResponse.json({ ok: true, groups: groups.length, ...r, expiredDuels });
+  const announcementsNotified = await publishDue(getNow()); // scheduled announcements that became due
+  return NextResponse.json({ ok: true, groups: groups.length, ...r, expiredDuels, announcementsNotified });
 }
 export const GET = run;
 export const POST = run;

@@ -124,7 +124,8 @@ export interface PaymentsFilter { from?: Ymd; to?: Ymd; method?: string; groupId
 export const PAYMENTS_PAGE = 25;
 export interface PaymentListRow { id: string; receiptNo: number; amount: number; method: string; paidAt: string; note: string | null; status: string; voidReason: string | null; studentId: string; studentName: string; receivedBy: string; groups: string[] }
 
-export async function getPaymentsList(scope: Scope, f: PaymentsFilter) {
+/** The WHERE of the payments list (scope + filters), shared by the screen and the export. */
+export function paymentsAnd(scope: Scope, f: PaymentsFilter): Prisma.PaymentWhereInput[] {
   const and: Prisma.PaymentWhereInput[] = [{ student: studentScope(scope) }];
   if (f.from) and.push({ paidAt: { gte: startOfDay(f.from) } });
   if (f.to) and.push({ paidAt: { lt: startOfDay(addDays(f.to, 1)) } });
@@ -132,6 +133,11 @@ export async function getPaymentsList(scope: Scope, f: PaymentsFilter) {
   if (f.receiverId) and.push({ receivedById: f.receiverId });
   if (f.groupId) and.push({ student: { enrollments: { some: { groupId: f.groupId } } } });
   if (f.q?.trim()) { const d = f.q.replace(/\D/g, ""); and.push({ student: { OR: [{ nameSearch: { contains: normalizeSearch(f.q) } }, ...(d.length >= 3 ? [{ phone: { contains: d } }] : [])] } }); }
+  return and;
+}
+
+export async function getPaymentsList(scope: Scope, f: PaymentsFilter) {
+  const and = paymentsAnd(scope, f);
   const base: Prisma.PaymentWhereInput = { AND: and };
   const where: Prisma.PaymentWhereInput = f.status === "ACTIVE" || f.status === "VOIDED" ? { AND: [...and, { status: f.status }] } : base;
   const page = Math.max(1, f.page ?? 1);

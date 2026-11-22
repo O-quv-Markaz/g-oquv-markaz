@@ -42,33 +42,34 @@ model User {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  onboarding       OnboardingAnswer[]
-  enrollments      Enrollment[]
-  taughtGroups     Group[]            @relation("GroupTeacher")
-  attendance       Attendance[]
-  xpEvents         XpEvent[]
-  stats            UserStats?
-  notifications    Notification[]
-  cardStates       CardState[]
-  reviewLogs       ReviewLog[]
-  drillSessions    DrillSession[]
-  quizzesCreated   Quiz[]             @relation("QuizCreator")
-  quizAttempts     QuizAttempt[]      @relation("QuizAttemptStudent")
-  quizGrants       QuizGrant[]        @relation("QuizGrantStudent")
-  challengesSent   Challenge[]        @relation("ChallengeChallenger")
-  challengesGot    Challenge[]        @relation("ChallengeOpponent")
-  challengeRuns    ChallengeRun[]     @relation("ChallengeRunPlayer")
-  leaderboardVisible Boolean         @default(true)
-  announcements    Announcement[]
-  auditLogs        AuditLog[]
-  invoices         Invoice[]          @relation("StudentInvoices")
-  payments         Payment[]          @relation("StudentPayments")
-  paymentsReceived Payment[]          @relation("PaymentsReceived")
-  coursesCreated   Course[]           @relation("CourseCreator")
-  materialsCreated Material[]         @relation("MaterialCreator")
-  lessonProgress   LessonProgress[]
-  studyActivity    StudyActivity[]
-  materialViews    MaterialView[]
+  onboarding         OnboardingAnswer[]
+  enrollments        Enrollment[]
+  taughtGroups       Group[]            @relation("GroupTeacher")
+  attendance         Attendance[]
+  xpEvents           XpEvent[]
+  stats              UserStats?
+  notifications      Notification[]
+  cardStates         CardState[]
+  reviewLogs         ReviewLog[]
+  drillSessions      DrillSession[]
+  quizzesCreated     Quiz[]             @relation("QuizCreator")
+  quizAttempts       QuizAttempt[]      @relation("QuizAttemptStudent")
+  quizGrants         QuizGrant[]        @relation("QuizGrantStudent")
+  challengesSent     Challenge[]        @relation("ChallengeChallenger")
+  challengesGot      Challenge[]        @relation("ChallengeOpponent")
+  challengeRuns      ChallengeRun[]     @relation("ChallengeRunPlayer")
+  leaderboardVisible Boolean            @default(true)
+  announcements      Announcement[]     @relation("AnnouncementAuthor")
+  holidays           Holiday[]          @relation("HolidayAuthor")
+  auditLogs          AuditLog[]
+  invoices           Invoice[]          @relation("StudentInvoices")
+  payments           Payment[]          @relation("StudentPayments")
+  paymentsReceived   Payment[]          @relation("PaymentsReceived")
+  coursesCreated     Course[]           @relation("CourseCreator")
+  materialsCreated   Material[]         @relation("MaterialCreator")
+  lessonProgress     LessonProgress[]
+  studyActivity      StudyActivity[]
+  materialViews      MaterialView[]
 
   @@index([role, status])
   @@index([nameSearch])
@@ -109,13 +110,14 @@ model Group {
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
 
-  enrollments    Enrollment[]
-  attendance     Attendance[]
-  exceptions     LessonException[]
-  schedule       GroupSchedule[]
-  courseGroups   CourseGroup[]
-  quizAssignments QuizAssignment[]
-  materialGroups MaterialGroup[]
+  enrollments       Enrollment[]
+  attendance        Attendance[]
+  exceptions        LessonException[]
+  schedule          GroupSchedule[]
+  courseGroups      CourseGroup[]
+  quizAssignments   QuizAssignment[]
+  announcementLinks AnnouncementGroup[]
+  materialGroups    MaterialGroup[]
 
   @@index([teacherId, status])
   @@index([status])
@@ -153,22 +155,22 @@ model GroupSchedule {
 // ---------- Attendance (Step 4) ----------
 // ---------- Learning & gamification (Steps 6-7) ----------
 model XpEvent {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   points     Int
   reason     String
   /// LESSON | DAILY_GOAL | ATTENDANCE | FLASHCARD | DRILL (Step 7B adds QUIZ, DUEL). Plain string, no enum.
-  source     String   @default("LEGACY")
+  source     String    @default("LEGACY")
   entityType String?
   entityId   String?
   /// source + entity + date where relevant; unique so an award can never be given twice
-  dedupeKey  String?  @unique
+  dedupeKey  String?   @unique
   /// Asia/Tashkent calendar day (YYYY-MM-DD), used for daily caps
-  dayKey     String   @default("")
+  dayKey     String    @default("")
   /// set when the award is revoked (e.g. a rejected location scan); voided events never count anywhere
   voidedAt   DateTime?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([userId, createdAt])
   @@index([createdAt, userId, points])
@@ -201,15 +203,15 @@ model Notification {
 }
 
 model CardState {
-  id               String          @id @default(cuid())
+  id               String         @id @default(cuid())
   userId           String
-  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   vocabularyItemId String
-  vocabularyItem   VocabularyItem  @relation(fields: [vocabularyItemId], references: [id], onDelete: Cascade)
-  box              Int             @default(1)
+  vocabularyItem   VocabularyItem @relation(fields: [vocabularyItemId], references: [id], onDelete: Cascade)
+  box              Int            @default(1)
   dueAt            DateTime
-  reps             Int             @default(0)
-  lapses           Int             @default(0)
+  reps             Int            @default(0)
+  lapses           Int            @default(0)
   lastReviewedAt   DateTime?
 
   @@unique([userId, vocabularyItemId])
@@ -360,22 +362,22 @@ model QuizAttempt {
 }
 
 model Challenge {
-  id           String    @id @default(cuid())
+  id           String         @id @default(cuid())
   challengerId String
-  challenger   User      @relation("ChallengeChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  challenger   User           @relation("ChallengeChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
   opponentId   String
-  opponent     User      @relation("ChallengeOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  opponent     User           @relation("ChallengeOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
   /// PENDING | COMPLETED | DECLINED | EXPIRED | CANCELLED
-  status       String    @default("PENDING")
+  status       String         @default("PENDING")
   level        String?
   skill        String?
   /// JSON with the questions AND correct answers. Never sent to clients.
   questionSet  String
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime       @default(now())
   expiresAt    DateTime
   winnerId     String?
   /// true when both finished and scores were equal in score and time
-  draw         Boolean   @default(false)
+  draw         Boolean        @default(false)
   completedAt  DateTime?
   runs         ChallengeRun[]
 
@@ -405,12 +407,77 @@ model ChallengeRun {
 
 // ---------- Admin extras (Step 8) ----------
 model Announcement {
-  id        String   @id @default(cuid())
-  title     String
-  body      String
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id])
-  createdAt DateTime @default(now())
+  id          String    @id @default(cuid())
+  title       String
+  /// sanitized Markdown (no raw HTML)
+  body        String
+  /// ALL_STUDENTS | GROUPS | TEACHERS | EVERYONE
+  audience    String    @default("ALL_STUDENTS")
+  pinned      Boolean   @default(false)
+  publishAt   DateTime?
+  expiresAt   DateTime?
+  /// DRAFT | PUBLISHED | ARCHIVED (a PUBLISHED one with a future publishAt is "scheduled")
+  status      String    @default("DRAFT")
+  /// set once the in-app notifications for the audience were created (publish now, or lazily / by cron when due)
+  notifiedAt  DateTime?
+  createdById String
+  createdBy   User      @relation("AnnouncementAuthor", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  groups AnnouncementGroup[]
+
+  @@index([status, publishAt])
+  @@index([createdById, status])
+}
+
+model AnnouncementGroup {
+  id             String       @id @default(cuid())
+  announcementId String
+  groupId        String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  group          Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, groupId])
+  @@index([groupId])
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  name        String
+  /// center-local dates "YYYY-MM-DD" (Asia/Tashkent), inclusive
+  startDate   String
+  endDate     String
+  createdById String
+  createdBy   User     @relation("HolidayAuthor", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([startDate, endDate])
+}
+
+/// One row (id "main"). Empty fields fall back to src/config/brand.ts.
+model CenterProfile {
+  id           String   @id @default("main")
+  name         String   @default("")
+  tagline      String   @default("")
+  logoPath     String?
+  logoVersion  Int      @default(0)
+  /// JSON array of strings
+  phones       String   @default("[]")
+  email        String   @default("")
+  address      String   @default("")
+  workingHours String   @default("")
+  telegram     String   @default("")
+  instagram    String   @default("")
+  youtube      String   @default("")
+  facebook     String   @default("")
+  mapLink      String   @default("")
+  mapLat       Float?
+  mapLng       Float?
+  aboutEn      String   @default("")
+  aboutUz      String   @default("")
+  aboutRu      String   @default("")
+  updatedAt    DateTime @updatedAt
 }
 
 // ---------- Audit (UI is "coming soon") ----------
@@ -426,6 +493,8 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
 }
 
 // ---------- QR attendance (Step 4) ----------
@@ -463,6 +532,7 @@ model Attendance {
   @@unique([studentId, groupId, scheduleId, lessonDate])
   @@index([groupId, lessonDate])
   @@index([studentId, lessonDate])
+  @@index([lessonDate])
 }
 
 model LessonException {
@@ -625,14 +695,14 @@ model CourseGroup {
 
 /// Step 7 flashcards will reuse this table.
 model VocabularyItem {
-  id            String @id @default(cuid())
+  id            String      @id @default(cuid())
   lessonId      String
-  lesson        Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  order         Int    @default(0)
+  lesson        Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  order         Int         @default(0)
   word          String
-  translationUz String @default("")
-  translationRu String @default("")
-  example       String @default("")
+  translationUz String      @default("")
+  translationRu String      @default("")
+  example       String      @default("")
   cardStates    CardState[]
 
   @@index([lessonId, order])

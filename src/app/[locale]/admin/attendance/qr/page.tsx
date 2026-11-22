@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/common";
 import { Poster } from "@/components/attendance/Poster";
 import { QrPanel } from "@/components/attendance/QrPanel";
 import { SectionTabs } from "@/components/attendance/SectionTabs";
-import { brand } from "@/config/brand";
+import { getCenterProfile } from "@/lib/center-profile";
 import { createToken } from "@/lib/qr";
 import { getNow } from "@/lib/now";
 import { getSettings } from "@/lib/settings";
@@ -18,7 +18,7 @@ export default async function QrPage({ params }: { params: Promise<{ locale: str
   const user = await requireUser(["ADMIN", "TEACHER"]);
   requireCan(user, "qr:view", locale);
   const t = await getTranslations("att");
-  const s = await getSettings();
+  const [s, center] = await Promise.all([getSettings(), getCenterProfile()]);
   // the poster carries the three languages regardless of the page language
   const langs = await Promise.all((["en", "uz", "ru"] as const).map(async (code) => {
     const tq = await getTranslations({ locale: code, namespace: "att.qr" });
@@ -32,7 +32,7 @@ export default async function QrPage({ params }: { params: Promise<{ locale: str
     <>
       <PageHeader title={t("qr.title")} subtitle={t("qr.subtitle")} />
       <SectionTabs current="qr" items={tabs} />
-      <QrPanel isAdmin={user.role === "ADMIN"} poster={<Poster brand={brand.name} tagline={brand.tagline} url={url} langs={langs} />} />
+      <QrPanel isAdmin={user.role === "ADMIN"} poster={<Poster brand={center.name} tagline={center.tagline} logoUrl={center.logoUrl} url={url} langs={langs} />} />
     </>
   );
 }

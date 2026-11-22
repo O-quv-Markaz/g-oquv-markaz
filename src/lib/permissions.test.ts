@@ -244,6 +244,30 @@ describe("quizzes and duels (Step 7B)", () => {
   it("teachers do not duel", () => { expect(can(teacher, "duel:play", { id: "t1" })).toBe(false); expect(can(teacher, "duel:read", { memberIds: ["t1"] })).toBe(false); });
 });
 
+describe("center, announcements, holidays, reports, audit (Step 8A)", () => {
+  const adminOnly: Action[] = ["center:manage", "holiday:manage", "audit:read", "report:finance", "export:phones"];
+  it("admin can do everything", () => { for (const a of [...adminOnly, "announcement:audience", "announcement:edit", "report:view", "export:list", "attention:view"] as Action[]) expect(can(admin, a, {}), a).toBe(true); });
+  it("center profile, holidays, audit log, finance reports and phone exports are ADMIN only", () => {
+    for (const a of adminOnly) { expect(can(teacher, a, { id: "t1" }), a).toBe(false); expect(can(student, a, { id: "s1" }), a).toBe(false); }
+  });
+  it("teacher: announcements only to OWN groups, edits only own posts", () => {
+    expect(can(teacher, "announcement:create")).toBe(true);
+    expect(can(teacher, "announcement:audience", { audience: "GROUPS", targetTeacherIds: ["t1"] })).toBe(true);
+    expect(can(teacher, "announcement:audience", { audience: "GROUPS", targetTeacherIds: ["t1", "t2"] })).toBe(false);
+    expect(can(teacher, "announcement:audience", { audience: "GROUPS", targetTeacherIds: [] })).toBe(false);
+    for (const aud of ["ALL_STUDENTS", "TEACHERS", "EVERYONE"]) expect(can(teacher, "announcement:audience", { audience: aud, targetTeacherIds: ["t1"] }), aud).toBe(false);
+    expect(can(teacher, "announcement:edit", { createdById: "t1" })).toBe(true);
+    expect(can(teacher, "announcement:edit", { createdById: "t2" })).toBe(false);
+  });
+  it("teacher: reports, exports and the attention card yes; finance no", () => { for (const a of ["report:view", "export:list", "attention:view"] as Action[]) expect(can(teacher, a), a).toBe(true); expect(can(teacher, "report:finance")).toBe(false); });
+  it("student: only announcements addressed to them; no staff action", () => {
+    expect(can(student, "announcement:read", { entitled: true })).toBe(true);
+    expect(can(student, "announcement:read", { entitled: false })).toBe(false);
+    for (const a of ["announcement:create", "announcement:edit", "announcement:audience", "report:view", "export:list", "attention:view"] as Action[]) expect(can(student, a, { createdById: "s1", audience: "GROUPS", targetTeacherIds: ["s1"] }), a).toBe(false);
+  });
+  it("deactivated actors can do nothing", () => { expect(can({ ...admin, status: "INACTIVE" }, "center:manage")).toBe(false); });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);

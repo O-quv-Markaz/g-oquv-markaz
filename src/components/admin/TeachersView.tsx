@@ -7,6 +7,7 @@ import { useState } from "react";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
+import { ExportMenu } from "@/components/reports/ExportMenu";
 import { formatUzPhone } from "@/lib/phone";
 import { ClearFilters, EmptyState, FilterSelect, PageHeader, SearchBox, StatusBadge, useUrlFilters } from "./common";
 import { TeacherFormModal } from "./TeacherFormModal";
@@ -22,7 +23,7 @@ export function TeachersView({ rows, filtered }: { rows: TeacherRow[]; filtered:
 
   return (
     <>
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={add} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2">{add}<ExportMenu kind="teachers" /></div>} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchBox placeholder={t("search")} />
         <FilterSelect param="status" label={t("status")} options={[{ value: "", label: t("allStatuses") }, ...(["ACTIVE", "INACTIVE", "ARCHIVED"] as const).map((s) => ({ value: s, label: ts(s) }))]} />

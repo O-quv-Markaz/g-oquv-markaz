@@ -3,10 +3,11 @@
 import { ScrollFade } from "@/components/ui/ScrollFade";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { holidayNameOf } from "@/lib/holiday-core";
 import { useState } from "react";
 import { EmptyState } from "@/components/admin/common";
 import { UserAvatar } from "@/components/layout/UserAvatar";
-import { ComingSoon } from "@/components/ui/ComingSoon";
+import { ExportMenu } from "@/components/reports/ExportMenu";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { CellState, Sheet, SheetCell } from "@/lib/attendance-types";
 import { weekdayOfKey } from "@/lib/schedule";
@@ -38,7 +39,7 @@ export function AttendanceSheet({ sheet, baseHref, isAdmin }: { sheet: Sheet; ba
         <h2 className="min-w-44 text-center font-display text-xl font-bold" data-testid="month-title">{monthTitle(locale, sheet.month)}</h2>
         <Link href={`${baseHref}&month=${shiftMonth(sheet.month, 1)}`} scroll={false} aria-label={t("next")} data-testid="next-month" className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 ring-1 ring-line hover:bg-primary/10"><ChevronRight className="h-5 w-5" /></Link>
       </div>
-      <span className="flex items-center gap-2 text-sm font-semibold text-muted">{t("export")}<ComingSoon /></span>
+      <ExportMenu kind="attendance" extra={{ group: sheet.groupId, month: sheet.month }} />
     </div>
   );
   if (sheet.lessons.length === 0) return <div className="card p-5">{nav}<EmptyState compact title={t("empty")} text={t("emptyText")} /></div>;
@@ -52,11 +53,12 @@ export function AttendanceSheet({ sheet, baseHref, isAdmin }: { sheet: Sheet; ba
             <tr>
               <th className="sticky left-0 top-0 z-30 min-w-44 bg-surface-2 px-3 py-2 text-left font-display text-muted">{t("student")}</th>
               {sheet.lessons.map((l) => (
-                <th key={l.key} className={cn("sticky top-0 z-20 min-w-14 bg-surface-2 px-1 py-1.5 font-display", l.cancelled && "opacity-70")} data-testid="lesson-head" data-date={l.dateKey} data-cancelled={l.cancelled}>
+                <th key={l.key} className={cn("sticky top-0 z-20 min-w-14 bg-surface-2 px-1 py-1.5 font-display", l.cancelled && "opacity-70")} data-testid="lesson-head" data-date={l.dateKey} data-cancelled={l.cancelled} data-holiday={holidayNameOf(l.cancelReason) ?? undefined} title={holidayNameOf(l.cancelReason) !== null ? t("holiday", { name: holidayNameOf(l.cancelReason) ?? "" }) : undefined}>
                   <div className="text-xs text-muted">{weekdayName(locale, weekdayOfKey(l.dateKey))}</div>
                   <div className="text-base">{Number(l.dateKey.slice(8))}</div>
                   <div className="text-[10px] font-medium text-muted">{l.startTime}</div>
-                  <button type="button" aria-label={`${l.dateKey} ${l.startTime}`} data-testid="lesson-menu" onClick={() => (l.cancelled ? isAdmin && setRestore(ref(l)) : setCancel(ref(l)))} className="mx-auto mt-0.5 grid h-5 w-5 place-items-center rounded text-muted hover:bg-primary/10 hover:text-primary"><MoreHorizontal className="h-3.5 w-3.5" /></button>
+                  {holidayNameOf(l.cancelReason) !== null && <div className="mx-auto max-w-14 truncate rounded bg-sun/30 px-0.5 text-[9px] font-bold text-[#8a6100]" data-testid="sheet-holiday">{t("holidayShort")}</div>}
+                  <button type="button" aria-label={`${l.dateKey} ${l.startTime}`} data-testid="lesson-menu" onClick={() => (l.cancelled ? isAdmin && holidayNameOf(l.cancelReason) === null && setRestore(ref(l)) : setCancel(ref(l)))} className="mx-auto mt-0.5 grid h-5 w-5 place-items-center rounded text-muted hover:bg-primary/10 hover:text-primary"><MoreHorizontal className="h-3.5 w-3.5" /></button>
                 </th>
               ))}
               <th className="sticky right-0 top-0 z-30 min-w-14 bg-surface-2 px-2 py-2 font-display text-muted">{t("percent")}</th>

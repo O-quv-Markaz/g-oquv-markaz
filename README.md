@@ -340,3 +340,30 @@ duels off or limit them to the same group. Unplayed duels expire after 24 h (laz
 Rejecting a location-flagged attendance scan now revokes the +5 XP it earned (the XP event is voided, `UserStats` recomputed; voided events never count).
 
 Test: `pnpm build && pnpm start`, then `node scripts/e2e-step7b-quizzes-duels.cjs` (creates and removes its own users; the server's `.env` needs `CRON_SECRET` for the expiry check).
+
+## Center profile, announcements, holidays, reports and audit log (Step 8A)
+
+**Center profile** (Settings -> Center, admin only). Name, tagline, logo (PNG / JPG / WebP, max 2 MB, resized with sharp, stored as WebP; SVG is refused), phone numbers, e-mail,
+address, working hours, Telegram / Instagram / YouTube / Facebook (http(s) links only), map link or coordinates (the attendance center point is the default) and the About text in EN / UZ / RU.
+Stored in the `CenterProfile` table; `src/config/brand.ts` is only the fallback for empty fields. `getCenterProfile()` caches for 30 s and is invalidated on save; every change is audited. The name and logo are used by the landing page
+(header, footer, About, contact), the login / register / onboarding layouts, the sidebar, page titles (the `{{brand}}` tokens in the translations), the QR poster, receipts and report headers.
+Because of this no page is prerendered at build time. Not built (Coming soon): a full landing page editor.
+
+**Announcements** (`/admin/announcements`, students: `/announcements` and a pinned-first card on the dashboard). Audience: all students, selected groups, teachers or everyone (admin); a teacher can post only to their own groups.
+Markdown (raw HTML is stripped), pin, schedule, expiry, archive, delete. Publishing creates in-app notifications in batches of 500; scheduled ones are delivered lazily when read and by `/api/cron/finalize`.
+Staff see "read by X of Y" from the notification read state. Telegram / SMS, attachments and a public news page are Coming soon.
+
+**Holidays** (Settings -> Holidays, admin only, nothing prefilled). A holiday date behaves exactly like a cancelled lesson: no check-in / check-out windows, no absences in finalization (the holiday is merged into `loadCancelled()`),
+with a "Holiday: <name>" label on the timetable, live board, attendance sheet, student schedule and the dashboard next-lesson card. Adding one over past dates shows the number of automatic absences, removes only SYSTEM absences
+(QR and MANUAL records stay) and is audited. Deleting a holiday recreates nothing.
+
+**Reports** (`/admin/reports`: attendance, students, finance (admin only), learning; teachers get their own groups only). Presets (this month, last month, this quarter, custom in Asia/Tashkent), group and teacher filters, lazy-loaded Recharts and a table under each chart.
+Excel (`exceljs`, streaming writer; real numbers and dates with number formats; sheet names and headers in the UI language) and CSV (UTF-8 with BOM) for every report and for the Students, Payments, Debtors, group attendance sheet and Teachers lists
+(`/api/reports/export`, `/api/export/<kind>`): same scope as the screen, 20,000 row limit, phone columns only for the admin, and every export is written to the audit log (who, what, filters, rows). A print layout (`/<locale>/print/report`) and a printable receipt
+(`/<locale>/print/receipt/<id>`, A5, with a VOID mark for voided payments) use the browser's "print to PDF". Scheduled report e-mails, a custom report builder and Excel import of students are Coming soon.
+
+**Audit log** (`/admin/audit`, admin only): filters (person, action, type, dates), search, pagination, details drawer, CSV export (audited). `audit()` redacts password / hash / token-like keys before writing.
+
+**Needs attention** card on the admin dashboard (teachers get the subset for their own groups): students overdue on payments, location-flagged scans to review, students without a group, groups over capacity, quizzes closing in 3 days, scheduled announcements.
+
+Test: `pnpm build && pnpm start`, then `node scripts/e2e-step8a-reports-center.cjs` (creates and removes its own users; the server's `.env` needs `CRON_SECRET`).
