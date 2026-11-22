@@ -113,7 +113,16 @@ export function LandingShell({ children }: { children: ReactNode }) {
               <Burger ref={burgerRef} open={open} onClick={() => setOpen(true)} label={t("nav.openMenu")} controls={SIDEBAR_ID} />
               <Link href="/" aria-label="Home" onClick={(e) => { e.preventDefault(); goTo("home"); }}><Logo /></Link>
             </div>
-            <div className="flex items-center gap-2">
+            {/* desktop (1024 px and up): the section links sit centered in the header; below that they live only in the sidebar */}
+            <nav aria-label={t("nav.explore")} className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1" data-testid="header-nav">
+              {(["skills", "features", "roadmap", "contact"] as const).map((id) => (
+                <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); goTo(id); }} aria-current={active === id ? "true" : undefined} data-testid={`header-link-${id}`} data-grow
+                  className={cn("whitespace-nowrap rounded-xl px-2.5 py-1.5 font-display text-sm font-semibold transition-colors xl:px-3.5 xl:text-[15px]", id === "roadmap" && "hidden xl:inline-flex", active === id ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-ink")}>
+                  {t(`nav.${id}`)}
+                </a>
+              ))}
+            </nav>
+            <div className="flex shrink-0 items-center gap-2">
               <div className="hidden min-[400px]:block"><LocaleSwitcher /></div>
               <ThemeToggle />
               <Link href="/login" className="hidden rounded-2xl bg-primary px-5 py-2.5 font-display font-semibold text-white shadow-clay transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:inline-block">

@@ -29,6 +29,9 @@ pnpm create-admin
 pnpm dev                        # http://localhost:3000  (/ redirects to /en), log in with the admin phone
 ```
 
+**After `git pull`: `pnpm update:local`, then `pnpm dev`.** `pnpm update:local` runs `pnpm install`, `prisma generate` and `prisma migrate deploy` in that order, so the database and the generated Prisma Client always match the new `prisma/schema.prisma`.
+(`pnpm dev`, `pnpm build` and `pnpm db:migrate` also run `prisma generate` first.)
+
 Optional demo teachers, groups and students: set `DEMO_SEED_PASSWORD` in `.env`, then `pnpm db:seed:demo`.
 
 No PowerShell? The same commands work in cmd, bash and zsh (`cp .env.example .env` instead of `Copy-Item`, `nano`/any editor instead of `notepad`).
@@ -42,6 +45,7 @@ checkout does not fill the diff with line-ending changes.
 | Problem | Fix |
 | --- | --- |
 | `ERR_PNPM_IGNORED_BUILDS` (lists `@prisma/client`, `esbuild`, `prisma`, `@swc/core`, `@parcel/watcher`...) | pnpm 11/12 blocks dependency build scripts until they are allowed. This repo allows them in `pnpm-workspace.yaml` (`allowBuilds`, plus `onlyBuiltDependencies` for pnpm 10), so on current code `pnpm install` just works. If you still see it you have **old code**: `git pull origin main` (or download `main` again) and run `pnpm install` once more. Emergency manual fix: `pnpm approve-builds`, select all, confirm, then `pnpm install`. |
+| `PrismaClientValidationError` (for example in `getCurrentUser`) or "Unknown field / argument" right after a `git pull` | The generated Prisma Client is older than `prisma/schema.prisma` (`pnpm install` does not regenerate it when nothing changed). Stop the dev server, run `pnpm update:local`, then `pnpm dev`. On Windows, if `prisma generate` says a file is locked, a dev server is still running: stop it first (see the next row). |
 | Port 3000 is already in use | An old dev server is still running. Find it: `Get-NetTCPConnection -LocalPort 3000 \| Select-Object OwningProcess`, stop it: `Stop-Process -Id <that number> -Force`. Or stop every Node process: `Get-Process node \| Stop-Process -Force`. Or use another port: `pnpm dev --port 3001` (then use `http://localhost:3001`; set `APP_URL` in `.env` if you print QR codes). |
 | `pnpm` is not recognized as a command | Install Node 22+ from nodejs.org (tick "add to PATH"), **close and reopen PowerShell**, then `corepack enable` (run PowerShell as administrator once) or `npm install -g pnpm`. Check with `pnpm --version`. |
 | `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL` / "command not found" (for `next`, `prisma`, `tsx`...) | You ran the command in the wrong folder (a parent folder, or an old extracted ZIP), or `pnpm install` did not finish there. `cd` into the folder that contains `package.json` and `pnpm-workspace.yaml` of the **current** code, run `pnpm install`, then the command again. |
@@ -196,7 +200,7 @@ Both are ignored when `NODE_ENV=production`; the route does not exist there.
 ## Scripts
 
 `pnpm dev` (Turbopack) · `pnpm dev:webpack` · `pnpm dev:https` · `pnpm dev:fake-clock` · `pnpm build` · `pnpm start` · `pnpm lint` ·
-`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm gen:secrets` · `pnpm db:migrate` · `pnpm create-admin` · `pnpm xp:backfill` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
+`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm gen:secrets` · `pnpm db:migrate` (generate + migrate) · `pnpm update:local` (install, generate, migrate; run it after every `git pull`) · `pnpm create-admin` · `pnpm xp:backfill` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
 
 All scripts are cross-platform: Node scripts use `path.join` and `os.tmpdir()`, environment variables go through `cross-env`, nothing needs bash.
 
