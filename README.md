@@ -385,3 +385,14 @@ Admin only (a teacher only reads their own **approved / paid** payroll statement
 - The landing page is static again; saving the center profile or logo revalidates the `center` cache tag so the new name appears immediately.
 
 Checks: `pnpm test` (payroll rules, bps rounding, status transitions, linked expense creation/voiding, P&L math, permissions), `node scripts/e2e-step8b-accounting.cjs` against `pnpm build && pnpm start`.
+
+## Telegram, phone verification, warnings and settings (Step C1)
+
+**Create the bot:** in Telegram open @BotFather → `/newbot` → copy the token and the username. Put them in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), `TELEGRAM_WEBHOOK_SECRET` (`openssl rand -hex 24`), `TELEGRAM_MODE`. With an empty token the built-in **simulator** is used: nothing is sent, messages are logged as *Simulated*.
+
+- **Local development (polling):** `TELEGRAM_MODE=polling` (default) + `pnpm dev`. A worker long-polls `getUpdates` (only in `NODE_ENV=development`); no public URL needed.
+- **Production (webhook):** `TELEGRAM_MODE=webhook`, set `APP_URL`, then `pnpm telegram:webhook https://your.domain` (registers `/api/telegram/webhook` with the secret header; `--delete` removes it). Calls without the secret header are rejected.
+- **Without a token (simulator):** Settings → *Telegram simulator* (admin, development only) lets you act as a fake Telegram user: `/start <token>`, language, share a phone (also a *forwarded* contact, which must be rejected), type a code.
+- **Warnings and the outbox** run lazily (at most once a minute while people use the app) and from `/api/cron/finalize` (`CRON_SECRET`); call that route every few minutes in production. Settings → *Notifications* controls verification mode (OFF / OPTIONAL / REQUIRED), quiet hours (default 21:00–08:00 Asia/Tashkent), absence notices, low-attendance alerts and payment reminders; *Message log* shows everything and can resend failures.
+- Other pages: *Payments and prices*, *Users and roles* (admin only, audited), *My notifications* (per user).
+- Tests: `pnpm test`; `node scripts/e2e-stepc1-telegram.cjs` against `pnpm dev` (needs the simulator, so not against a production build).

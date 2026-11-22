@@ -344,7 +344,8 @@
     "holidayTooLong": "Bayram koʻpi bilan 120 kun davom etishi mumkin",
     "bodyRequired": "Eʼlon matnini yozing",
     "groupsRequired": "Kamida bitta guruhni tanlang",
-    "needsConfirm": "Davom etish uchun tasdiqlang"
+    "needsConfirm": "Davom etish uchun tasdiqlang",
+    "methodDisabled": "Bu toʻlov usuli Sozlamalarda oʻchirilgan."
   },
   "regions": {
     "karakalpakstan": "Qoraqalpogʻiston",
@@ -2691,7 +2692,8 @@
       "scheduled": "Rejalashtirildi",
       "newTitle": "Yangi eʼlon",
       "editTitle": "Eʼlonni tahrirlash",
-      "back": "Eʼlonlar"
+      "back": "Eʼlonlar",
+      "telegram": "Telegramga ham yuborish (oʻquvchilar va ota-onalar)"
     },
     "student": {
       "title": "Eʼlonlar",
@@ -3203,6 +3205,297 @@
         "recurring": "Takrorlanuvchi xarajatlar",
         "drawer": "Kassa va topshirish",
         "currency": "Koʻp valyuta"
+      }
+    }
+  },
+  "tg": {
+    "unlinked": "Telegram uzildi",
+    "connected": "Ulandi! Telegram hisobingizga bogʻlandi.",
+    "qrAlt": "Telegram havolasi uchun QR kod",
+    "copy": "Havolani nusxalash",
+    "copied": "Havola nusxalandi",
+    "waiting": "Bot kutilmoqda…",
+    "expires": "Havola bir marta ishlaydi va 15 daqiqada eskiradi.",
+    "simNote": "Bot tokeni kiritilmagan: bu ichki simulyator. Soxta foydalanuvchi sifatida harakat qilish uchun Sozlamalar → Telegram simulyatori boʻlimiga oʻting.",
+    "devVerify": "Dev: simulyatsiya qilingan bot orqali yakunlash",
+    "self": {
+      "relink": "Telegramni qayta ulash",
+      "verify": "Telegramda tasdiqlash",
+      "linked": "Telegram ulangan",
+      "notLinked": "Telegram ulanmagan",
+      "verifiedBadge": "Telefon tasdiqlangan",
+      "unlink": "Uzish"
+    },
+    "guardian": {
+      "again": "Yana bir ota-onani ulash",
+      "connect": "Ota-onani Telegramga ulash",
+      "noPhone": "Avval ota-ona telefon raqamini kiriting",
+      "linked": "Ota-ona ulangan va shu oʻquvchi haqida xabar oladi.",
+      "notLinked": "Hali ota-ona ulanmagan."
+    },
+    "err": {
+      "forbidden": "Ruxsat yoʻq.",
+      "noBot": "Telegram bot mavjud emas.",
+      "notFound": "Topilmadi.",
+      "noGuardianPhone": "Avval ota-ona telefon raqamini kiriting.",
+      "rateLimited": "Juda koʻp soʻrov."
+    },
+    "steps": {
+      "self": "1. Havolani Telegramda oching (yoki QR kodni skanerlang). 2. @{bot} da Start tugmasini bosing. 3. “Telefon raqamimni ulashish” tugmasini bosing.",
+      "guardian": "Ota-ona havolani Telegramda ochadi (yoki QR kodni skanerlaydi), @{bot} da Start tugmasini bosadi va “Telefon raqamimni ulashish” tugmasini bosadi. Bu oʻquvchida saqlangan ota-ona raqami boʻlishi kerak."
+    },
+    "verify": {
+      "title": "Telefoningizni Telegramda tasdiqlang",
+      "subtitle": "Bu bir daqiqa oladi va sizga dars, toʻlov va parol xabarlarini yuborishga imkon beradi.",
+      "noBot": "Telegram bot hali sozlanmagan, shuning uchun tasdiqlash oʻtkazib yuboriladi. Buni keyinroq profilingizdan bajarishingiz mumkin.",
+      "skip": "Hozircha oʻtkazib yuborish"
+    },
+    "banner": {
+      "title": "Telefonni tasdiqlash",
+      "text": "Dars va toʻlov xabarlarini olish uchun telefoningizni Telegramda tasdiqlang.",
+      "action": "Tasdiqlash",
+      "dismiss": "Yopish"
+    },
+    "forgot": {
+      "title": "Parolni unutdingizmi",
+      "subtitle": "Telefon raqamingizni kiriting. Agar hisobga Telegram ulangan boʻlsa, 6 xonali kod oʻsha yerga yuboriladi.",
+      "phone": "Telefon raqami",
+      "send": "Kod yuborish",
+      "generic": "Agar bu raqamga Telegram ulangan hisob boʻlsa, kod yuborildi. U 10 daqiqa amal qiladi.",
+      "askStaff": "Kod kelmadimi? Oʻqituvchi yoki administratordan parolni tiklashni soʻrang.",
+      "code": "6 xonali kod",
+      "newPassword": "Yangi parol",
+      "confirm": "Yangi parolni takrorlang",
+      "reset": "Yangi parolni oʻrnatish",
+      "again": "Yangi kod yuborish",
+      "back": "Kirish sahifasiga qaytish",
+      "done": "Parol oʻzgartirildi. Yangi parol bilan kiring.",
+      "err": {
+        "invalidPhone": "Toʻgʻri telefon raqamini kiriting.",
+        "invalidCode": "Kod notoʻgʻri yoki muddati tugagan.",
+        "weakPassword": "Kuchliroq parol tanlang (8+ belgi, harf va raqam).",
+        "mismatch": "Parollar mos kelmadi."
+      }
+    },
+    "settings": {
+      "title": "Bildirishnomalar",
+      "subtitle": "Telegram, telefonni tasdiqlash va avtomatik ogohlantirishlar.",
+      "back": "Sozlamalar",
+      "saved": "Sozlamalar saqlandi",
+      "botSim": "Telegram bot: SIMULYATOR (token yoʻq). Xabarlar faqat jurnalga yoziladi.",
+      "botReal": "Telegram bot: @{name} (ishlamoqda)",
+      "verification": "Telefonni tasdiqlash",
+      "phoneVerification": "Telegramda tasdiqlash",
+      "phoneVerificationHint": "Bot sozlanmagan boʻlsa, qaysi variantni tanlamang, hech kim cheklanmaydi.",
+      "pv": {
+        "OFF": "Oʻchiq",
+        "OPTIONAL": "Ixtiyoriy (oʻtkazib yuborish mumkin)",
+        "REQUIRED": "Oʻquvchilar uchun majburiy"
+      },
+      "quiet": "Tinch soatlar",
+      "quietOn": "Tinch soatlarda Telegram xabarlarini ushlab turish",
+      "quietStart": "Boshlanishi",
+      "quietEnd": "Tugashi",
+      "quietHint": "Toshkent vaqti. Xabarlar navbatga qoʻyilib, ertalab yuboriladi. Tasdiqlash kodlari hech qachon kechiktirilmaydi.",
+      "absence": "Dars qoldirish haqida xabar",
+      "enabled": "Yoqilgan",
+      "toGuardian": "Ota-onaga yuborish",
+      "toStudent": "Oʻquvchiga yuborish",
+      "absenceHint": "Dars yakunlangach va oʻquvchi “yoʻq” deb belgilangach yuboriladi. Sababli, bayram yoki bekor qilingan darslar uchun hech qachon yuborilmaydi.",
+      "low": "Past davomat ogohlantirishi",
+      "lowRate": "Davomat pastroq (%)",
+      "lowDays": "Soʻnggi (kun)",
+      "lowRun": "Yoki ketma-ket qoldirish (0 = oʻchiq)",
+      "toTeacher": "Oʻqituvchiga yuborish",
+      "toAdmin": "Administratorlarga yuborish",
+      "lowHint": "Hisobotlardagi davomat koʻrsatkichi ishlatiladi. Har bir oʻquvchi uchun haftasiga ko‘pi bilan bir marta.",
+      "pay": "Toʻlov eslatmalari",
+      "dueOn": "Muddatdan oldin eslatish",
+      "dueDays": "Muddatdan necha kun oldin",
+      "overdueOn": "Muddat oʻtganda eslatish",
+      "overdueEvery": "Har (kun) takrorlash",
+      "overdueMax": "Ko‘pi bilan shuncha marta",
+      "invalid": "Raqam va vaqtlarni tekshiring.",
+      "save": "Saqlash"
+    },
+    "log": {
+      "title": "Xabarlar jurnali",
+      "subtitle": "{n} ta xabar. “Simulyatsiya” deb belgilanganlar Telegramga yuborilmagan.",
+      "back": "Sozlamalar",
+      "resendAll": "Xatolarni qayta yuborish ({n})",
+      "resent": "{n} ta qayta navbatga qoʻyildi",
+      "search": "Matn boʻyicha qidirish",
+      "status": "Holat",
+      "allStatuses": "Barcha holatlar",
+      "st": {
+        "PENDING": "Navbatda",
+        "SENT": "Yuborildi",
+        "SIMULATED": "Simulyatsiya",
+        "FAILED": "Xato"
+      },
+      "empty": "Hozircha xabarlar yoʻq",
+      "emptyText": "Bot yoki ogohlantirish xabar yuborganda, ular shu yerda paydo boʻladi.",
+      "when": "Qachon",
+      "to": "Kimga",
+      "message": "Xabar",
+      "actions": "Amallar",
+      "resend": "Qayta yuborish"
+    },
+    "sim": {
+      "title": "Telegram simulyatori",
+      "subtitle": "Faqat ishlab chiqish uchun. Soxta Telegram foydalanuvchisi sifatida: /start yuboring, til tanlang, telefon raqamini ulashing, kod kiriting.",
+      "back": "Sozlamalar",
+      "chatId": "Soxta chat id",
+      "chatHint": "Istalgan raqam; bitta chat = bitta soxta odam.",
+      "fromId": "Yuboruvchi id",
+      "fromHint": "Standart: chat id.",
+      "token": "Havola tokeni yoki toʻliq havola",
+      "phone": "Ulashiladigan telefon",
+      "contactUser": "Kontakt egasi id",
+      "contactUserHint": "Boʻsh = yuboruvchi. Boshqa id yuborilgan kontaktni taqlid qiladi (rad etilishi kerak).",
+      "share": "Telefon raqamini ulashish",
+      "text": "Xabar yoki kod yozing",
+      "send": "Yuborish",
+      "chat": "Chat {id}",
+      "refresh": "Yangilash",
+      "empty": "Bu chatda hali xabar yoʻq.",
+      "simulated": "simulyatsiya"
+    },
+    "payset": {
+      "title": "Toʻlovlar va narxlar",
+      "subtitle": "Toʻlovlarni qayd etish va guruh yaratishda ishlatiladigan standartlar va qoidalar.",
+      "back": "Sozlamalar",
+      "fee": "Yangi guruhlar uchun standart oylik toʻlov (soʻm)",
+      "feeHint": "Yangi guruh formasida oldindan toʻldiriladi; har bir guruh uchun oʻzgartirish mumkin.",
+      "methods": "Yoqilgan toʻlov usullari",
+      "methodsHint": "Toʻlovni qayd etishda faqat shular tanlanadi.",
+      "grace": "Imtiyozli kunlar",
+      "graceHint": "Hisob muddatidan keyin “muddati oʻtgan” deb hisoblanishigacha kunlar.",
+      "dueSoon": "“Muddat yaqin” kunlari",
+      "dueSoonHint": "Hisob muddatidan necha kun oldin “yaqin” deb koʻrsatiladi.",
+      "methodsRequired": "Kamida bitta toʻlov usuli yoqilgan boʻlsin.",
+      "invalid": "Qiymatlarni tekshiring.",
+      "saved": "Saqlandi",
+      "save": "Saqlash"
+    },
+    "users": {
+      "title": "Foydalanuvchilar va rollar",
+      "subtitle": "Xodimlar hisoblari. Administrator va oʻqituvchi yarating, faolsizlantiring yoki bir martalik vaqtinchalik parol bering.",
+      "back": "Sozlamalar",
+      "add": "Xodim qoʻshish",
+      "name": "Ism",
+      "role": "Rol",
+      "status": "Holat",
+      "telegram": "Telegram",
+      "actions": "Amallar",
+      "reset": "Parolni tiklash",
+      "deactivate": "Faolsizlantirish",
+      "activate": "Faollashtirish",
+      "active": "Faol",
+      "inactive": "Nofaol",
+      "linked": "Ulangan",
+      "deactivated": "Hisob faolsizlantirildi",
+      "activated": "Hisob faollashtirildi",
+      "err": {
+        "generic": "Xatolik yuz berdi.",
+        "forbidden": "Ruxsat yoʻq.",
+        "invalid": "Kiritilgan qiymatlarni tekshiring.",
+        "phoneTaken": "Bu telefon raqami band.",
+        "emailTaken": "Bu e-pochta band.",
+        "notFound": "Topilmadi.",
+        "self": "Buni oʻz hisobingiz bilan qilib boʻlmaydi.",
+        "lastAdmin": "Oxirgi faol administratorni faolsizlantirib boʻlmaydi.",
+        "notStaff": "Bu yerda faqat xodimlar hisobini boshqarish mumkin."
+      },
+      "matrix": "Kim nima qila oladi",
+      "matrixNote": "Faqat koʻrish uchun. “Cheklangan” — faqat oʻz guruhlari yoki oʻz maʼlumotlari uchun.",
+      "area": "Boʻlim",
+      "roles": {
+        "ADMIN": "Administrator",
+        "TEACHER": "Oʻqituvchi",
+        "STUDENT": "Oʻquvchi"
+      },
+      "areas": {
+        "students": "Oʻquvchilar",
+        "groups": "Guruhlar",
+        "payments": "Toʻlovlar",
+        "reports": "Hisobotlar",
+        "accounting": "Hisob-kitob va ish haqi",
+        "settings": "Sozlamalar",
+        "audit": "Audit jurnali"
+      },
+      "level": {
+        "full": "Toʻliq",
+        "limited": "Cheklangan",
+        "none": "Ruxsat yoʻq"
+      },
+      "fullName": "Toʻliq ism",
+      "phone": "Telefon",
+      "email": "E-pochta",
+      "cancel": "Bekor qilish",
+      "create": "Hisob yaratish",
+      "resetTitle": "Bu parol tiklansinmi?",
+      "resetText": "{name} yangi bir martalik vaqtinchalik parol oladi va hamma joydan chiqariladi.",
+      "tempTitle": "Vaqtinchalik parol",
+      "tempText": "Bu parolni {name} ga bering. U faqat hozir koʻrsatiladi.",
+      "tempNote": "Birinchi kirishda oʻz parolini tanlashi shart.",
+      "done": "Tayyor"
+    },
+    "prefs": {
+      "open": "Mening bildirishnomalarim",
+      "title": "Mening bildirishnomalarim",
+      "subtitle": "Har bir xabar turini qayerda olishni tanlang.",
+      "back": "Bildirishnomalar",
+      "telegram": "Telegram",
+      "type": "Xabar",
+      "inApp": "Ilovada",
+      "tg": "Telegram",
+      "needsTelegram": "Telegram xabarlarini yoqish uchun yuqorida Telegramni ulang.",
+      "save": "Saqlash",
+      "saved": "Saqlandi",
+      "failed": "Saqlab boʻlmadi",
+      "types": {
+        "ANNOUNCEMENT": "Eʼlonlar",
+        "ABSENCE_NOTICE": "Dars qoldirish xabarlari",
+        "PAYMENT_DUE_SOON": "Toʻlov muddati yaqin",
+        "PAYMENT_OVERDUE": "Toʻlov muddati oʻtdi",
+        "QUIZ_ASSIGNED": "Yangi testlar",
+        "CHALLENGE_RECEIVED": "Bellashuv takliflari",
+        "CHALLENGE_RESULT": "Bellashuv natijalari",
+        "LEVEL_UP": "Yangi daraja",
+        "LOW_ATTENDANCE": "Past davomat ogohlantirishlari",
+        "PAYROLL_APPROVED": "Ish haqi tasdiqlandi",
+        "PAYROLL_PAID": "Ish haqi toʻlandi",
+        "CHALLENGE_EXPIRED": "Bellashuv muddati tugadi",
+        "CHALLENGE_DECLINED": "Bellashuv rad etildi"
+      }
+    },
+    "profile": {
+      "title": "Telegram",
+      "own": "Mening Telegramim",
+      "parent": "Ota-ona Telegrami",
+      "prefs": "Qaysi xabarlarni olishni tanlash →"
+    },
+    "links": {
+      "notifications": {
+        "title": "Bildirishnomalar va Telegram",
+        "text": "Telefonni tasdiqlash, tinch soatlar va avtomatik ogohlantirishlar"
+      },
+      "messages": {
+        "title": "Xabarlar jurnali",
+        "text": "Bot va ogohlantirishlar yuborgan hamma narsa, qayta yuborish bilan"
+      },
+      "payments": {
+        "title": "Toʻlovlar va narxlar",
+        "text": "Standart narx, toʻlov usullari, imtiyoz va yaqin muddat kunlari"
+      },
+      "users": {
+        "title": "Foydalanuvchilar va rollar",
+        "text": "Xodimlar hisoblari, vaqtinchalik parollar, ruxsatlar jadvali"
+      },
+      "simulator": {
+        "title": "Telegram simulyatori",
+        "text": "Ishlab chiqish: soxta Telegram foydalanuvchisi sifatida harakat qiling"
       }
     }
   }

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { audit } from "./audit";
 import { allocatePayments, baseStatus, BILLING_DEFAULTS, feeFor, planPeriods, type BillingSettings } from "./billing-core";
 import { db } from "./db";
+import { getPaySettings } from "./pay-settings";
 import { localDateKey } from "./schedule";
 
 type Client = Prisma.TransactionClient | typeof db;
@@ -100,7 +101,7 @@ export async function ensureInvoices(now: Date, opts: { studentId?: string; forc
 }
 
 // ---------- money operations (each runs in one transaction) ----------
-export type OpError = "notFound" | "futureDate" | "notStudent" | "alreadyVoid" | "forbidden";
+export type OpError = "notFound" | "methodDisabled" | "futureDate" | "notStudent" | "alreadyVoid" | "forbidden";
 export type PaymentView = { id: string; receiptNo: number; amount: number; method: string; paidAt: Date; note: string | null; status: string; duplicate?: boolean };
 
 export async function recordPayment(
@@ -113,6 +114,7 @@ export async function recordPayment(
   if (dateOnly && d.paidAt > today) return { ok: false, error: "futureDate" };
   const paidAt = dateOnly ? (d.paidAt === today ? now : new Date(`${d.paidAt}T12:00:00+05:00`)) : new Date(d.paidAt);
   if (paidAt.getTime() > now.getTime() + 60_000) return { ok: false, error: "futureDate" }; // 1 min of clock skew
+  if (!(await getPaySettings()).methods.includes(d.method as never)) return { ok: false, error: "methodDisabled" }; // disabled in Settings -> Payments and prices
   const student = await db.user.findFirst({ where: { id: d.studentId, role: "STUDENT" }, select: { id: true } });
   if (!student) return { ok: false, error: "notStudent" };
 

@@ -105,8 +105,7 @@ export function SoonLists() {
   );
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <section className={cn("card space-y-3 p-5 sm:p-6")}><h2 className="text-xl font-semibold">{t("soonTitle")}</h2><ul className="space-y-2" data-testid="soon-attendance">{(["faceId", "guardian", "alerts", "device"] as const).map((k) => row(t(`soon.${k}`)))}</ul></section>
-      <section className={cn("card space-y-3 p-5 sm:p-6")}><h2 className="text-xl font-semibold">{t("otherTitle")}</h2><ul className="space-y-2" data-testid="soon-other">{(["notifications", "payments", "roles"] as const).map((k) => row(t(`other.${k}`)))}</ul></section>
+      <section className={cn("card space-y-3 p-5 sm:p-6")}><h2 className="text-xl font-semibold">{t("soonTitle")}</h2><ul className="space-y-2" data-testid="soon-attendance">{(["faceId", "device"] as const).map((k) => row(t(`soon.${k}`)))}</ul></section>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { PersonActions } from "@/components/admin/PersonActions";
 import { Tabs } from "@/components/admin/Tabs";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { LearningSummary } from "@/components/onboarding/LearningSummary";
+import { TelegramSection } from "@/components/telegram/TelegramSection";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Link } from "@/i18n/navigation";
 import { formatUzPhone } from "@/lib/phone";
@@ -94,6 +95,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
           <Section title={t("overview.answers")}>
             {Object.keys(answers).length ? <LearningSummary answers={answers} /> : <p className="text-muted">{t("overview.noAnswers")}</p>}
           </Section>
+          <TelegramSection user={user} studentId={id} self={false} />
         </div>
       )}
 

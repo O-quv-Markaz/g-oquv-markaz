@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/admin/common";
 import { ComingSoon } from "@/components/ui/ComingSoon";
+import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { renderNotification } from "@/lib/notifications-core";
 import type { CurrentUser } from "@/lib/session";
@@ -13,7 +14,7 @@ export async function NotificationsPage({ user, hrefPrefix }: { user: CurrentUse
   const initial = rows.map((n) => ({ id: n.id, ...renderNotification(n.type, n.payload, locale), read: !!n.readAt, createdAt: n.createdAt.toISOString() }));
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title={t("pageTitle")} subtitle={t("pageSub")} />
+      <PageHeader title={t("pageTitle")} subtitle={t("pageSub")} actions={<Link href={`${hrefPrefix}/notifications/settings` as never} className="rounded-2xl bg-surface px-4 py-2 font-display font-semibold text-primary shadow-soft hover:shadow-lift" data-testid="prefs-open">{(await getTranslations("tg.prefs"))("open")}</Link>} />
       <NotificationsList initial={initial} hrefPrefix={hrefPrefix} />
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">{t("push")} <ComingSoon /></p>
     </div>

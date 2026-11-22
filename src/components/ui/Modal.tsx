@@ -10,15 +10,19 @@ import { cn } from "@/lib/utils";
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const t = useTranslations("common");
   const ref = useRef<HTMLDivElement>(null);
+  // Callers pass a new inline onClose on every render. If the effect depended on it, every keystroke (which re-renders the parent)
+  // would re-run it and call .focus() on the dialog, stealing focus from the input being typed in. Keep it in a ref instead.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus(); // an autoFocus input inside keeps its focus
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", onKey);
     const unlock = lockScroll();
     return () => { document.removeEventListener("keydown", onKey); unlock(); prev?.focus(); };
-  }, [open, onClose]);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (

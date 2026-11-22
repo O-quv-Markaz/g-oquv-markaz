@@ -1,5 +1,9 @@
 "use server";
 
+import { getPaySettings } from "@/lib/pay-settings";
+/** Payment methods enabled in Settings (the record-payment form offers only these). */
+export async function enabledMethodsAction() { return (await getPaySettings()).methods; }
+
 import { revalidatePath } from "next/cache";
 import { adminActor, fail, staffActor } from "@/lib/action-utils";
 import { audit } from "@/lib/audit";

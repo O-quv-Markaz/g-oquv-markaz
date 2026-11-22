@@ -24,7 +24,7 @@ export function decideAccess(pathname: string, role: Role | null): AccessDecisio
     return role ? { type: "redirect", to: homeForRole(role) } : { type: "allow" };
   }
   // the QR link: needs a login (and comes back here afterwards); staff get a friendly "for students" page from the page itself
-  if (is("/set-password") || is("/attend") || is("/print")) return role ? { type: "allow" } : { type: "redirect", to: "/login" }; // print pages (reports, receipts) check the role themselves
+  if (is("/set-password") || is("/attend") || is("/print") || is("/verify-phone")) return role ? { type: "allow" } : { type: "redirect", to: "/login" }; // print pages (reports, receipts) check the role themselves
   const studentArea = ["/dashboard", "/profile", "/onboarding", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges", "/announcements"].some(is);
   const adminArea = is("/admin") || is("/qr-display");
   if (!studentArea && !adminArea) return { type: "allow" };

@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { db } from "./db";
 import type { Role } from "./access";
 import { homeForRole } from "./access";
+import { sessionPredatesPasswordChange } from "./telegram-core";
 
 /** Fields that are safe to hand to client components. Never includes passwordHash. */
 export const safeUserSelect = {
@@ -12,15 +13,19 @@ export const safeUserSelect = {
   bio: true, dateOfBirth: true, gender: true, region: true, district: true, address: true,
   guardianPhone: true, interests: true, preferredLocale: true, preferredTheme: true,
   points: true, streakDays: true, onboardingCompletedAt: true, createdAt: true,
-  status: true, mustChangePassword: true, leaderboardVisible: true,
+  status: true, mustChangePassword: true, leaderboardVisible: true, phoneVerifiedAt: true, telegramChatId: true,
 } as const;
 
 export async function getCurrentUser() {
   const session = await auth();
   if (!session?.user?.id) return null;
-  const user = await db.user.findUnique({ where: { id: session.user.id }, select: safeUserSelect });
+  const row = await db.user.findUnique({ where: { id: session.user.id }, select: { ...safeUserSelect, passwordChangedAt: true } });
+  if (!row) return null;
+  const { passwordChangedAt, ...user } = row;
+  // Sessions issued before a password reset are rejected (loginAt is in seconds).
+  if (sessionPredatesPasswordChange(Number(session.user.loginAt ?? 0), passwordChangedAt)) return null;
   // Deactivated or archived accounts are treated as signed out immediately, even with a valid token.
-  return user && user.status === "ACTIVE" ? user : null;
+  return user.status === "ACTIVE" ? user : null;
 }
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 

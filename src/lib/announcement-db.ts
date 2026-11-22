@@ -4,6 +4,7 @@ import { announcementSchema, sortAnnouncements, stateOf, visibleToStudent, visib
 import { activeGroupIds } from "./content-access";
 import { db } from "./db";
 import { notifyMany } from "./notifications";
+import { enqueueForGuardians } from "./outbox";
 import { can } from "./permissions";
 import type { CurrentUser } from "./session";
 
@@ -32,7 +33,13 @@ export async function publishDue(now: Date): Promise<number> {
   for (const a of due) {
     const claim = await db.announcement.updateMany({ where: { id: a.id, notifiedAt: null }, data: { notifiedAt: now } });
     if (claim.count === 0) continue;
-    sent += await notifyMany(await audienceUserIds({ audience: a.audience, groupIds: a.groups.map((g) => g.groupId) }), "ANNOUNCEMENT", { id: a.id, title: a.title.slice(0, 120) });
+    const ids = await audienceUserIds({ audience: a.audience, groupIds: a.groups.map((g) => g.groupId) });
+    const payload = { id: a.id, title: a.title.slice(0, 120) };
+    sent += await notifyMany(ids, "ANNOUNCEMENT", payload, { telegram: a.sendTelegram }); // Telegram only when the publisher chose it
+    if (a.sendTelegram) { // ... and then also to the guardians of the students in the audience
+      const kids = await db.user.findMany({ where: { id: { in: ids }, role: "STUDENT" }, select: { id: true } });
+      for (const k of kids) await enqueueForGuardians(k.id, "ANNOUNCEMENT", payload, `ann:${a.id}:${k.id}`);
+    }
   }
   return sent;
 }
@@ -50,7 +57,7 @@ export async function saveAnnouncement(user: U, raw: unknown, id: string | null,
   if (!can(user, "announcement:audience", { audience: d.audience, targetTeacherIds: groups.map((g) => g.teacherId) }) && user.role !== "ADMIN") return { ok: false, code: "forbidden", errors: { audience: "forbidden" } };
   const status = d.mode === "draft" ? "DRAFT" : "PUBLISHED";
   const publishAt = d.mode === "now" ? now : d.mode === "schedule" ? d.publishAt : d.publishAt;
-  const data = { title: d.title, body: d.body, audience: d.audience, pinned: d.pinned, status, publishAt, expiresAt: d.expiresAt, ...(existing && existing.status === "PUBLISHED" && status === "PUBLISHED" ? {} : { notifiedAt: null as Date | null }) };
+  const data = { title: d.title, body: d.body, audience: d.audience, pinned: d.pinned, sendTelegram: d.sendTelegram, status, publishAt, expiresAt: d.expiresAt, ...(existing && existing.status === "PUBLISHED" && status === "PUBLISHED" ? {} : { notifiedAt: null as Date | null }) };
   const saved = await db.$transaction(async (tx) => {
     const a = existing ? await tx.announcement.update({ where: { id: existing.id }, data }) : await tx.announcement.create({ data: { ...data, createdById: user.id } });
     await tx.announcementGroup.deleteMany({ where: { announcementId: a.id } });

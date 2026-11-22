@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { publishDue } from "@/lib/announcement-db";
 import { expireChallenges } from "@/lib/duel-db";
 import { getNow } from "@/lib/now";
+import { runJobs } from "@/lib/jobs";
 
 function authorized(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -26,7 +27,8 @@ async function run(req: Request) {
   const r = await finalizeRecent(groups.map((g) => g.id), getNow(), days, false);
   const expiredDuels = await expireChallenges(getNow()); // unplayed duels older than 24 h
   const announcementsNotified = await publishDue(getNow()); // scheduled announcements that became due
-  return NextResponse.json({ ok: true, groups: groups.length, ...r, expiredDuels, announcementsNotified });
+  const jobs = await runJobs(getNow()); // warnings (absence, low attendance, payments) and the Telegram outbox
+  return NextResponse.json({ ok: true, groups: groups.length, ...r, expiredDuels, announcementsNotified, jobs });
 }
 export const GET = run;
 export const POST = run;

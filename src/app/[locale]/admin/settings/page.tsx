@@ -12,6 +12,7 @@ import { SettingsForm, SoonLists } from "@/components/attendance/SettingsForm";
 import { getBillingSettings, getTeachersCanRecord } from "@/lib/billing-db";
 import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
+import { isSimulated } from "@/lib/telegram";
 
 export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -19,7 +20,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   const user = await requireUser(["ADMIN", "TEACHER"]);
   requireCan(user, "settings:attendance", locale);
   requireCan(user, "settings:billing", locale);
-  const [t, tc] = await Promise.all([getTranslations("att"), getTranslations("ctr.links")]);
+  const [t, tc, tg] = await Promise.all([getTranslations("att"), getTranslations("ctr.links"), getTranslations("tg.links")]);
+  const simulated = isSimulated() && process.env.NODE_ENV !== "production";
   const s = await getSettings();
   const billing = { ...(await getBillingSettings()), teachersCanRecordPayments: await getTeachersCanRecord() };
   const tabs = [{ key: "today", label: t("tabs.today"), href: "/admin/attendance" }, { key: "qr", label: t("tabs.qr"), href: "/admin/attendance/qr" }, { key: "settings", label: t("tabs.settings"), href: "/admin/settings" }];
@@ -30,6 +32,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
       <nav className="mb-5 grid gap-3 sm:grid-cols-3" aria-label={tc("quick")} data-testid="settings-links">
         {([["center", "/admin/settings/center"], ["holidays", "/admin/settings/holidays"], ["audit", "/admin/audit"]] as const).map(([k, href]) => (
           <Link key={k} href={href} data-testid={`settings-link-${k}`} className="card block p-5 transition-shadow hover:shadow-lift"><p className="font-display text-lg font-semibold">{tc(`${k}.title`)}</p><p className="mt-1 text-sm text-muted">{tc(`${k}.text`)}</p></Link>
+        ))}
+      </nav>
+      <nav className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={tc("quick")} data-testid="settings-links-c1">
+        {([["notifications", "/admin/settings/notifications"], ["messages", "/admin/settings/messages"], ["payments", "/admin/settings/payments"], ["users", "/admin/settings/users"], ...(simulated ? [["simulator", "/admin/settings/telegram-simulator"]] : [])] as const).map(([k, href]) => (
+          <Link key={k} href={href} data-testid={`settings-link-${k}`} className="card block p-5 transition-shadow hover:shadow-lift"><p className="font-display text-lg font-semibold">{tg(`${k}.title`)}</p><p className="mt-1 text-sm text-muted">{tg(`${k}.text`)}</p></Link>
         ))}
       </nav>
       <div className="space-y-5">

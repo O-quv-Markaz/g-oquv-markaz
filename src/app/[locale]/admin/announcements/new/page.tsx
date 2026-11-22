@@ -13,7 +13,7 @@ export default async function NewAnnouncementPage({ params }: { params: Promise<
   return (
     <>
       <PageHeader title={t("newTitle")} back={<Link href="/admin/announcements" className="text-sm font-semibold text-primary">← {t("back")}</Link>} />
-      <AnnouncementEditor id={null} initial={{ title: "", body: "", audience: user.role === "ADMIN" ? "ALL_STUDENTS" : "GROUPS", groupIds: [], pinned: false, publishAt: "", expiresAt: "", status: "DRAFT" }} groups={groups.map((g) => ({ id: g.id, name: g.name }))} isAdmin={user.role === "ADMIN"} />
+      <AnnouncementEditor id={null} initial={{ title: "", body: "", audience: user.role === "ADMIN" ? "ALL_STUDENTS" : "GROUPS", groupIds: [], pinned: false, sendTelegram: false, publishAt: "", expiresAt: "", status: "DRAFT" }} groups={groups.map((g) => ({ id: g.id, name: g.name }))} isAdmin={user.role === "ADMIN"} />
     </>
   );
 }

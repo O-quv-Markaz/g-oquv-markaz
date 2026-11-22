@@ -12,7 +12,7 @@ import { useRouter } from "@/i18n/navigation";
 import { BODY_MAX } from "@/lib/announcement-core";
 import { cn } from "@/lib/utils";
 
-export interface EditorValue { title: string; body: string; audience: string; groupIds: string[]; pinned: boolean; publishAt: string; expiresAt: string; status: string }
+export interface EditorValue { title: string; body: string; audience: string; groupIds: string[]; pinned: boolean; sendTelegram: boolean; publishAt: string; expiresAt: string; status: string }
 
 export function AnnouncementEditor({ id, initial, groups, isAdmin }: { id: string | null; initial: EditorValue; groups: { id: string; name: string }[]; isAdmin: boolean }) {
   const t = useTranslations("ann.ed");
@@ -28,7 +28,7 @@ export function AnnouncementEditor({ id, initial, groups, isAdmin }: { id: strin
 
   function save(mode: "draft" | "now" | "schedule") {
     start(async () => {
-      const r = await saveAnnouncementAction({ title: v.title, body: v.body, audience: v.audience, groupIds: v.audience === "GROUPS" ? v.groupIds : [], pinned: v.pinned, mode, publishAt: v.publishAt || null, expiresAt: v.expiresAt || null }, id);
+      const r = await saveAnnouncementAction({ title: v.title, body: v.body, audience: v.audience, groupIds: v.audience === "GROUPS" ? v.groupIds : [], pinned: v.pinned, sendTelegram: v.sendTelegram, mode, publishAt: v.publishAt || null, expiresAt: v.expiresAt || null }, id);
       if (!r.ok) { setErrors("errors" in r && r.errors ? r.errors : { form: "invalid" }); toast.error(t("fixErrors")); return; }
       toast.success(mode === "draft" ? t("savedDraft") : mode === "now" ? t("published") : t("scheduled"));
       router.push("/admin/announcements" as never); router.refresh();
@@ -57,6 +57,7 @@ export function AnnouncementEditor({ id, initial, groups, isAdmin }: { id: strin
           </div>
         )}
         <label className="flex cursor-pointer items-center gap-2 font-semibold"><input type="checkbox" checked={v.pinned} onChange={(e) => set("pinned", e.target.checked)} className="h-5 w-5 accent-[rgb(var(--primary))]" data-testid="a-pinned" /><Pin className="h-4 w-4 text-primary" aria-hidden />{t("pin")}</label>
+        <label className="flex cursor-pointer items-center gap-2 font-semibold"><input type="checkbox" checked={v.sendTelegram} onChange={(e) => set("sendTelegram", e.target.checked)} className="h-5 w-5 accent-[rgb(var(--primary))]" data-testid="a-telegram" />{t("telegram")}</label>
         <div className="grid gap-4 sm:grid-cols-2">
           {schedule && <Field label={t("publishAt")} error={err(errors.publishAt)} htmlFor="a-pub" hint={t("tz")}><TextInput id="a-pub" type="datetime-local" value={v.publishAt} onChange={(e) => set("publishAt", e.target.value)} data-testid="a-publish-at" invalid={!!errors.publishAt} /></Field>}
           <Field label={t("expiresAt")} error={err(errors.expiresAt)} htmlFor="a-exp" hint={t("tz")}><TextInput id="a-exp" type="datetime-local" value={v.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} data-testid="a-expires-at" invalid={!!errors.expiresAt} /></Field>

@@ -24,7 +24,10 @@ export type Action =
   | "center:manage" | "announcement:create" | "announcement:edit" | "announcement:audience" | "announcement:read" | "holiday:manage" | "audit:read"
   | "report:view" | "report:finance" | "export:list" | "export:phones" | "attention:view"
   // Step 8B: accounting is ADMIN only; a teacher reads only their OWN statements, and only once approved or paid
-  | "expense:manage" | "payroll:manage" | "pnl:view" | "payroll:readOwn";
+  | "expense:manage" | "payroll:manage" | "pnl:view" | "payroll:readOwn"
+  // Step C1: Telegram, notification settings, message log, users and roles. Linking Telegram: own account, or a student (student itself,
+  // admin, or a teacher of that student). Everything else is admin only.
+  | "telegram:linkSelf" | "telegram:linkStudent" | "settings:notifications" | "settings:payments" | "messages:read" | "users:manage" | "telegram:simulate";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -118,7 +121,10 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "leaderboard:fullNames":
         return true;
       case "notification:own":
+      case "telegram:linkSelf":
         return res.id === actor.id;
+      case "telegram:linkStudent":
+        return !!res.groupTeacherIds?.includes(actor.id);
       // Quizzes: create, edit only OWN, assign only to OWN groups, see results / grant attempts only for students of OWN groups
       case "quiz:create":
         return true;
@@ -166,6 +172,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "xp:readOwn":
       case "practice:use":
       case "notification:own":
+      case "telegram:linkSelf":
+      case "telegram:linkStudent":
       case "leaderboard:privacy":
         return res.id === actor.id;
       case "leaderboard:group":

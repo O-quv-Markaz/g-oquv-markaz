@@ -344,7 +344,8 @@
     "holidayTooLong": "A holiday can last at most 120 days",
     "bodyRequired": "Write the announcement text",
     "groupsRequired": "Choose at least one group",
-    "needsConfirm": "Please confirm to continue"
+    "needsConfirm": "Please confirm to continue",
+    "methodDisabled": "The payment method is turned off in Settings."
   },
   "regions": {
     "karakalpakstan": "Karakalpakstan",
@@ -2691,7 +2692,8 @@
       "scheduled": "Scheduled",
       "newTitle": "New announcement",
       "editTitle": "Edit announcement",
-      "back": "Announcements"
+      "back": "Announcements",
+      "telegram": "Also send on Telegram (students and their parents)"
     },
     "student": {
       "title": "Announcements",
@@ -3203,6 +3205,297 @@
         "recurring": "Recurring expenses",
         "drawer": "Cash drawer and handover",
         "currency": "Multi-currency"
+      }
+    }
+  },
+  "tg": {
+    "unlinked": "Telegram disconnected",
+    "connected": "Connected! Telegram is linked to your account.",
+    "qrAlt": "QR code for the Telegram link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "waiting": "Waiting for the bot…",
+    "expires": "The link works once and expires in 15 minutes.",
+    "simNote": "No bot token is set: this is the built-in simulator. Use Settings → Telegram simulator to act as the fake Telegram user.",
+    "devVerify": "Dev: finish through the simulated bot",
+    "self": {
+      "relink": "Reconnect Telegram",
+      "verify": "Verify in Telegram",
+      "linked": "Telegram is connected",
+      "notLinked": "Telegram is not connected",
+      "verifiedBadge": "Phone verified",
+      "unlink": "Disconnect"
+    },
+    "guardian": {
+      "again": "Connect another parent",
+      "connect": "Connect parent in Telegram",
+      "noPhone": "Add the parent's phone number first",
+      "linked": "A parent is connected and gets messages about this student.",
+      "notLinked": "No parent is connected yet."
+    },
+    "err": {
+      "forbidden": "Not allowed.",
+      "noBot": "The Telegram bot is not available.",
+      "notFound": "Not found.",
+      "noGuardianPhone": "Add the parent's phone number first.",
+      "rateLimited": "Too many requests."
+    },
+    "steps": {
+      "self": "1. Open the link (or scan the QR) in Telegram. 2. Press Start in @{bot}. 3. Tap “Share my phone number”.",
+      "guardian": "The parent opens the link (or scans the QR) in Telegram, presses Start in @{bot} and taps “Share my phone number”. It must be the parent's number saved on the student."
+    },
+    "verify": {
+      "title": "Verify your phone in Telegram",
+      "subtitle": "It takes a minute and lets us send you lesson, payment and password messages.",
+      "noBot": "The Telegram bot is not set up yet, so verification is skipped. You can do it later from your profile.",
+      "skip": "Skip for now"
+    },
+    "banner": {
+      "title": "Phone verification",
+      "text": "Verify your phone in Telegram to get lesson and payment messages.",
+      "action": "Verify",
+      "dismiss": "Dismiss"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your phone number. If Telegram is connected to the account, we send a 6-digit code there.",
+      "phone": "Phone number",
+      "send": "Send code",
+      "generic": "If this number has an account with Telegram connected, a code was sent. It is valid for 10 minutes.",
+      "askStaff": "No code? Ask your teacher or admin to reset your password.",
+      "code": "6-digit code",
+      "newPassword": "New password",
+      "confirm": "Repeat the new password",
+      "reset": "Set new password",
+      "again": "Send a new code",
+      "back": "Back to log in",
+      "done": "Password changed. Log in with the new password.",
+      "err": {
+        "invalidPhone": "Enter a valid phone number.",
+        "invalidCode": "The code is wrong or expired.",
+        "weakPassword": "Choose a stronger password (8+ characters with letters and digits).",
+        "mismatch": "The passwords do not match."
+      }
+    },
+    "settings": {
+      "title": "Notifications",
+      "subtitle": "Telegram, phone verification and the automatic warnings.",
+      "back": "Settings",
+      "saved": "Settings saved",
+      "botSim": "Telegram bot: SIMULATOR (no token). Messages are only logged.",
+      "botReal": "Telegram bot: @{name} (live)",
+      "verification": "Phone verification",
+      "phoneVerification": "Verification in Telegram",
+      "phoneVerificationHint": "If no bot is configured nobody is blocked, whatever you choose.",
+      "pv": {
+        "OFF": "Off",
+        "OPTIONAL": "Optional (can be skipped)",
+        "REQUIRED": "Required for students"
+      },
+      "quiet": "Quiet hours",
+      "quietOn": "Hold Telegram messages during quiet hours",
+      "quietStart": "From",
+      "quietEnd": "Until",
+      "quietHint": "Tashkent time. Messages are queued and sent in the morning. Verification codes are never delayed.",
+      "absence": "Absence notice",
+      "enabled": "Enabled",
+      "toGuardian": "Send to the parent",
+      "toStudent": "Send to the student",
+      "absenceHint": "Sent after a lesson is finalized and the student is marked absent. Never for excused absences, holidays or cancelled lessons.",
+      "low": "Low attendance alert",
+      "lowRate": "Attendance below (%)",
+      "lowDays": "Over the last (days)",
+      "lowRun": "Or absences in a row (0 = off)",
+      "toTeacher": "Send to the teacher",
+      "toAdmin": "Send to admins",
+      "lowHint": "Uses the same attendance rate as the reports. At most once a week per student.",
+      "pay": "Payment reminders",
+      "dueOn": "Remind before the due date",
+      "dueDays": "Days before the due date",
+      "overdueOn": "Remind when overdue",
+      "overdueEvery": "Repeat every (days)",
+      "overdueMax": "At most this many times",
+      "invalid": "Please check the numbers and times.",
+      "save": "Save"
+    },
+    "log": {
+      "title": "Message log",
+      "subtitle": "{n} messages. Messages marked Simulated were not sent to Telegram.",
+      "back": "Settings",
+      "resendAll": "Resend failed ({n})",
+      "resent": "{n} queued again",
+      "search": "Search the text",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "st": {
+        "PENDING": "Queued",
+        "SENT": "Sent",
+        "SIMULATED": "Simulated",
+        "FAILED": "Failed"
+      },
+      "empty": "No messages yet",
+      "emptyText": "Messages appear here when the bot or a warning sends something.",
+      "when": "When",
+      "to": "To",
+      "message": "Message",
+      "actions": "Actions",
+      "resend": "Resend"
+    },
+    "sim": {
+      "title": "Telegram simulator",
+      "subtitle": "Development only. Act as a fake Telegram user: send /start, pick a language, share a phone number, paste a code.",
+      "back": "Settings",
+      "chatId": "Fake chat id",
+      "chatHint": "Any number; one chat = one fake person.",
+      "fromId": "Sender id",
+      "fromHint": "Defaults to the chat id.",
+      "token": "Link token or full link",
+      "phone": "Phone to share",
+      "contactUser": "Contact owner id",
+      "contactUserHint": "Leave empty = the sender. A different id simulates a forwarded contact (must be rejected).",
+      "share": "Share phone number",
+      "text": "Type a message or code",
+      "send": "Send",
+      "chat": "Chat {id}",
+      "refresh": "Refresh",
+      "empty": "No messages in this chat yet.",
+      "simulated": "simulated"
+    },
+    "payset": {
+      "title": "Payments and prices",
+      "subtitle": "Defaults and rules used when recording payments and creating groups.",
+      "back": "Settings",
+      "fee": "Default monthly fee for new groups (soʻm)",
+      "feeHint": "Pre-filled on the new-group form; you can still change it per group.",
+      "methods": "Enabled payment methods",
+      "methodsHint": "Only these can be chosen when recording a payment.",
+      "grace": "Grace days",
+      "graceHint": "Days after the due date before an invoice counts as overdue.",
+      "dueSoon": "Due-soon days",
+      "dueSoonHint": "How many days before the due date an invoice shows as due soon.",
+      "methodsRequired": "Keep at least one payment method enabled.",
+      "invalid": "Please check the values.",
+      "saved": "Saved",
+      "save": "Save"
+    },
+    "users": {
+      "title": "Users and roles",
+      "subtitle": "Staff accounts. Create admins and teachers, deactivate them, or give a one-time temporary password.",
+      "back": "Settings",
+      "add": "Add staff account",
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "telegram": "Telegram",
+      "actions": "Actions",
+      "reset": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "active": "Active",
+      "inactive": "Inactive",
+      "linked": "Connected",
+      "deactivated": "Account deactivated",
+      "activated": "Account activated",
+      "err": {
+        "generic": "Something went wrong.",
+        "forbidden": "Not allowed.",
+        "invalid": "Please check the entered values.",
+        "phoneTaken": "This phone number is already used.",
+        "emailTaken": "This e-mail is already used.",
+        "notFound": "Not found.",
+        "self": "You cannot do this to your own account.",
+        "lastAdmin": "The last active admin cannot be deactivated.",
+        "notStaff": "Only staff accounts can be managed here."
+      },
+      "matrix": "Who can do what",
+      "matrixNote": "Read only. “Limited” means only for their own groups or own data.",
+      "area": "Area",
+      "roles": {
+        "ADMIN": "Admin",
+        "TEACHER": "Teacher",
+        "STUDENT": "Student"
+      },
+      "areas": {
+        "students": "Students",
+        "groups": "Groups",
+        "payments": "Payments",
+        "reports": "Reports",
+        "accounting": "Accounting and payroll",
+        "settings": "Settings",
+        "audit": "Audit log"
+      },
+      "level": {
+        "full": "Full",
+        "limited": "Limited",
+        "none": "No access"
+      },
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "E-mail",
+      "cancel": "Cancel",
+      "create": "Create account",
+      "resetTitle": "Reset this password?",
+      "resetText": "{name} gets a new one-time temporary password and is signed out everywhere.",
+      "tempTitle": "Temporary password",
+      "tempText": "Give this password to {name}. It is shown only now.",
+      "tempNote": "They must choose their own password at the first login.",
+      "done": "Done"
+    },
+    "prefs": {
+      "open": "My notifications",
+      "title": "My notifications",
+      "subtitle": "Choose where you want each kind of message.",
+      "back": "Notifications",
+      "telegram": "Telegram",
+      "type": "Message",
+      "inApp": "In the app",
+      "tg": "Telegram",
+      "needsTelegram": "Connect Telegram above to turn on Telegram messages.",
+      "save": "Save",
+      "saved": "Saved",
+      "failed": "Could not save",
+      "types": {
+        "ANNOUNCEMENT": "Announcements",
+        "ABSENCE_NOTICE": "Absence notices",
+        "PAYMENT_DUE_SOON": "Payment due soon",
+        "PAYMENT_OVERDUE": "Payment overdue",
+        "QUIZ_ASSIGNED": "New tests",
+        "CHALLENGE_RECEIVED": "Duel invitations",
+        "CHALLENGE_RESULT": "Duel results",
+        "LEVEL_UP": "Level up",
+        "LOW_ATTENDANCE": "Low attendance alerts",
+        "PAYROLL_APPROVED": "Pay approved",
+        "PAYROLL_PAID": "Pay paid",
+        "CHALLENGE_EXPIRED": "Duel expired",
+        "CHALLENGE_DECLINED": "Duel declined"
+      }
+    },
+    "profile": {
+      "title": "Telegram",
+      "own": "My Telegram",
+      "parent": "Parent's Telegram",
+      "prefs": "Choose which messages I get →"
+    },
+    "links": {
+      "notifications": {
+        "title": "Notifications and Telegram",
+        "text": "Phone verification, quiet hours and automatic warnings"
+      },
+      "messages": {
+        "title": "Message log",
+        "text": "Everything the bot and warnings sent, with resend"
+      },
+      "payments": {
+        "title": "Payments and prices",
+        "text": "Default fee, payment methods, grace and due-soon days"
+      },
+      "users": {
+        "title": "Users and roles",
+        "text": "Staff accounts, temporary passwords, permission matrix"
+      },
+      "simulator": {
+        "title": "Telegram simulator",
+        "text": "Development: act as a fake Telegram user"
       }
     }
   }

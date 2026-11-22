@@ -1,5 +1,5 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID";
+export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID" | "ABSENCE_NOTICE" | "LOW_ATTENDANCE" | "PAYMENT_DUE_SOON" | "PAYMENT_OVERDUE";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
@@ -51,6 +51,26 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     uz: { title: (p) => `${p.name} bellashuvingizni rad etdi`, body: () => "Boshqa sinfdoshni sinab koʻring.", href: "/challenges?tab=duels" },
     ru: { title: (p) => `${p.name} отклонил вашу дуэль`, body: () => "Попробуйте другого одноклассника.", href: "/challenges?tab=duels" },
   },
+  ABSENCE_NOTICE: {
+    en: { title: (p) => (p.self ? "You were absent from a lesson" : `${p.student} was absent from a lesson`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
+    uz: { title: (p) => (p.self ? "Siz darsda qatnashmadingiz" : `${p.student} darsda qatnashmadi`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
+    ru: { title: (p) => (p.self ? "Вы отсутствовали на уроке" : `${p.student} отсутствовал(а) на уроке`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
+  },
+  LOW_ATTENDANCE: {
+    en: { title: (p) => `Low attendance: ${p.student}`, body: (p) => (p.reason === "streak" ? `${p.run} absences in a row.` : `Attendance is ${p.rate}% over the last ${p.days} days.`), href: "/admin/reports?tab=attendance" },
+    uz: { title: (p) => `Davomat past: ${p.student}`, body: (p) => (p.reason === "streak" ? `Ketma-ket ${p.run} marta qatnashmagan.` : `Soʻnggi ${p.days} kunda davomat ${p.rate}%.`), href: "/admin/reports?tab=attendance" },
+    ru: { title: (p) => `Низкая посещаемость: ${p.student}`, body: (p) => (p.reason === "streak" ? `Пропусков подряд: ${p.run}.` : `Посещаемость ${p.rate}% за последние ${p.days} дн.`), href: "/admin/reports?tab=attendance" },
+  },
+  PAYMENT_DUE_SOON: {
+    en: { title: (p) => `Payment due soon: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: due ${p.due}.`, href: "/payments" },
+    uz: { title: (p) => `Toʻlov muddati yaqin: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due}.`, href: "/payments" },
+    ru: { title: (p) => `Скоро срок оплаты: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок ${p.due}.`, href: "/payments" },
+  },
+  PAYMENT_OVERDUE: {
+    en: { title: (p) => `Payment overdue: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: was due ${p.due}.`, href: "/payments" },
+    uz: { title: (p) => `Toʻlov muddati oʻtdi: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due} edi.`, href: "/payments" },
+    ru: { title: (p) => `Оплата просрочена: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок был ${p.due}.`, href: "/payments" },
+  },
 };
 
 export function safeLang(l: string | null | undefined): Lang { return l === "uz" || l === "ru" ? l : "en"; }
@@ -66,4 +86,13 @@ export function renderNotification(type: string, payloadJson: string, lang: stri
   if (!t) return { title: type, body: "", href: "/notifications" };
   const p = parsePayload(payloadJson);
   return { title: t.title(p), body: t.body(p), href: typeof t.href === "function" ? t.href(p) : t.href };
+}
+
+export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TEMPLATES) as NotificationType[];
+
+/** Which types a person can switch on or off on "My notifications". */
+export function prefTypesFor(role: string): NotificationType[] {
+  if (role === "STUDENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "QUIZ_ASSIGNED", "CHALLENGE_RECEIVED", "CHALLENGE_RESULT", "LEVEL_UP"];
+  if (role === "TEACHER") return ["ANNOUNCEMENT", "LOW_ATTENDANCE", "PAYROLL_APPROVED", "PAYROLL_PAID"];
+  return ["ANNOUNCEMENT", "LOW_ATTENDANCE"];
 }

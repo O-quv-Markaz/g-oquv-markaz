@@ -49,6 +49,7 @@ export const authConfig = {
       if (token.uid) {
         session.user.id = token.uid;
         session.user.role = token.role ?? "STUDENT";
+        session.user.loginAt = token.loginAt ?? 0;
       }
       return session;
     },

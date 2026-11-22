@@ -39,6 +39,13 @@ model User {
   nameSearch            String    @default("") // lowercase, normalized fullName for portable search
   onboardingCompletedAt DateTime?
   lastLoginAt           DateTime?
+  /// Telegram (Step C1): phone proven through the bot; only the chat id and language are stored
+  phoneVerifiedAt       DateTime?
+  telegramChatId        String?   @unique
+  telegramLang          String?
+  telegramLinkedAt      DateTime?
+  /// sessions issued before this instant are rejected (set by password resets)
+  passwordChangedAt     DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
@@ -410,23 +417,25 @@ model ChallengeRun {
 
 // ---------- Admin extras (Step 8) ----------
 model Announcement {
-  id          String    @id @default(cuid())
-  title       String
+  id           String    @id @default(cuid())
+  title        String
   /// sanitized Markdown (no raw HTML)
-  body        String
+  body         String
   /// ALL_STUDENTS | GROUPS | TEACHERS | EVERYONE
-  audience    String    @default("ALL_STUDENTS")
-  pinned      Boolean   @default(false)
-  publishAt   DateTime?
-  expiresAt   DateTime?
+  audience     String    @default("ALL_STUDENTS")
+  pinned       Boolean   @default(false)
+  publishAt    DateTime?
+  expiresAt    DateTime?
   /// DRAFT | PUBLISHED | ARCHIVED (a PUBLISHED one with a future publishAt is "scheduled")
-  status      String    @default("DRAFT")
+  status       String    @default("DRAFT")
   /// set once the in-app notifications for the audience were created (publish now, or lazily / by cron when due)
-  notifiedAt  DateTime?
-  createdById String
-  createdBy   User      @relation("AnnouncementAuthor", fields: [createdById], references: [id])
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  notifiedAt   DateTime?
+  /// also broadcast on Telegram to the audience and their guardians
+  sendTelegram Boolean   @default(false)
+  createdById  String
+  createdBy    User      @relation("AnnouncementAuthor", fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   groups AnnouncementGroup[]
 
@@ -915,4 +924,87 @@ model PayrollAdjustment {
   createdAt   DateTime         @default(now())
 
   @@index([statementId])
+}
+
+// ---------------------------------------------------------------- Telegram and the notification engine (Step C1)
+/// Conversation state of one Telegram chat: its language and the link token it started with.
+model TelegramChat {
+  chatId         String   @id
+  language       String   @default("uz") // uz | ru | en
+  pendingTokenId String?
+  updatedAt      DateTime @updatedAt
+}
+
+/// One-time link tokens. Only the SHA-256 hash is stored; the raw token lives in the deep link.
+model TelegramToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  /// VERIFY (own phone + chat link) | GUARDIAN (a parent for the student in userId)
+  purpose   String
+  userId    String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+/// A parent / guardian chat. Its children are the students whose guardianPhone equals `phone` (matched when sending).
+model TelegramGuardian {
+  id        String   @id @default(cuid())
+  chatId    String   @unique
+  phone     String
+  language  String   @default("uz")
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model PasswordResetCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Every outgoing message (Telegram and, optionally, in-app copies): queued, retried, rate limited, shown in the message log.
+model Outbox {
+  id          String    @id @default(cuid())
+  /// IN_APP | TELEGRAM
+  channel     String    @default("TELEGRAM")
+  userId      String?
+  guardianId  String?
+  chatId      String?
+  templateKey String
+  payload     String    @default("{}")
+  text        String    @default("")
+  /// PENDING | SENT | FAILED | SIMULATED
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  lastError   String?
+  scheduledAt DateTime  @default(now())
+  sentAt      DateTime?
+  dedupeKey   String?   @unique
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// Per-user channel choice per notification type (no row = both channels on).
+model NotificationPref {
+  id       String  @id @default(cuid())
+  userId   String
+  type     String
+  inApp    Boolean @default(true)
+  telegram Boolean @default(true)
+
+  @@unique([userId, type])
 }

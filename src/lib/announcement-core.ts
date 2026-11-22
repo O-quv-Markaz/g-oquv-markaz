@@ -16,6 +16,7 @@ export const announcementSchema = z.object({
   audience: z.enum(AUDIENCES, { error: "invalid" }),
   groupIds: z.array(z.string().min(1).max(40)).max(100),
   pinned: z.boolean(),
+  sendTelegram: z.boolean().optional().default(false),
   mode: z.enum(["draft", "now", "schedule"], { error: "invalid" }),
   publishAt: localDateTime, expiresAt: localDateTime,
 }).superRefine((v, ctx) => {

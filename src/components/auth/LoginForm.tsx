@@ -58,10 +58,7 @@ export function LoginForm({ locale, callbackUrl }: { locale: string; callbackUrl
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-[rgb(var(--primary))]" />
           {t("remember")}
         </label>
-        <span className="flex items-center gap-2 text-sm text-muted" aria-disabled>
-          <span className="opacity-70">{t("forgot")}</span>
-          <ComingSoon />
-        </span>
+        <Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline" data-testid="forgot-link">{t("forgot")}</Link>
       </div>
       <Button type="submit" disabled={pending} className="w-full">
         {pending && <Loader2 className="h-5 w-5 animate-spin" />}

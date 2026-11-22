@@ -6,6 +6,8 @@ import { AuthError } from "next-auth";
 import { homeForRole, type Role } from "@/lib/access";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getNotifySettings } from "@/lib/notify-settings";
+import { botAvailable } from "@/lib/telegram";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { normalizeSearch } from "@/lib/search";
 import { fieldErrors, loginSchema, registerSchema } from "@/lib/validation";
@@ -77,7 +79,9 @@ export async function registerAction(input: unknown): Promise<AuthResult> {
   });
   const err = await credentialsSignIn(d.phone, d.password, false);
   if (err) return { ok: false, errors: { form: err } };
-  return { ok: true, redirectTo: `/${d.locale}/onboarding`, locale: d.locale };
+  // Phone verification through Telegram comes first unless it is switched OFF (or no bot exists to talk to).
+  const step = (await getNotifySettings()).phoneVerification !== "OFF" && botAvailable() ? "verify-phone" : "onboarding";
+  return { ok: true, redirectTo: `/${d.locale}/${step}`, locale: d.locale };
 }
 
 export async function logoutAction(locale: string) {

@@ -49,6 +49,10 @@ function useNow(initialIso: string) {
   return now;
 }
 
+function GroupWrapper({ g, children, className, style, linkGroups, openLabel }: { g: TimetableGroup; children: React.ReactNode; className?: string; style?: React.CSSProperties; linkGroups?: boolean; openLabel: string }) {
+  return linkGroups ? <Link href={`/admin/groups/${g.id}`} className={className} style={style} aria-label={`${openLabel}: ${g.name}`}>{children}</Link> : <div className={className} style={style}>{children}</div>;
+}
+
 export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true, holidays = [] }: { groups: TimetableGroup[]; nowIso: string; showTeacher?: boolean; linkGroups?: boolean; holidays?: HolidayLike[] }) {
   const t = useTranslations("admin.schedulePage");
   const locale = useLocale();
@@ -84,9 +88,6 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
   const step = (d: 1 | -1) => { setDir(d); setDay((cur) => WEEK_ORDER[(WEEK_ORDER.indexOf(cur as never) + d + 7) % 7]!); };
   const onDragEnd = (_: unknown, info: PanInfo) => { if (info.offset.x < -60) step(1); else if (info.offset.x > 60) step(-1); };
 
-  const Wrapper = ({ g, children, className, style }: { g: TimetableGroup; children: React.ReactNode; className?: string; style?: React.CSSProperties }) =>
-    linkGroups ? <Link href={`/admin/groups/${g.id}`} className={className} style={style} aria-label={`${t("openGroup")}: ${g.name}`}>{children}</Link> : <div className={className} style={style}>{children}</div>;
-
   const tone = (g: TimetableGroup) => levelColor[g.level ?? ""] ?? levelColor.C1!;
 
   return (
@@ -117,7 +118,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
                   const live = d === today && nowMin >= b.start && nowMin < b.end;
                   const c = tone(b.g);
                   return (
-                    <Wrapper
+                    <GroupWrapper linkGroups={linkGroups} openLabel={t("openGroup")}
                       key={`${b.g.id}-${i}`} g={b.g}
                       className={cn("absolute overflow-hidden rounded-xl border-l-4 px-2 py-1 text-xs shadow-soft transition-transform hover:z-10 hover:scale-[1.03]", c.bg, c.text, live && "ring-2 ring-primary", b.g.status === "PLANNED" && "border-dashed opacity-80")}
                       style={{ top: (b.start / 60 - minH) * HOUR_PX + 1, height: ((b.end - b.start) / 60) * HOUR_PX - 2, left: `calc(${(b.lane / b.lanes) * 100}% + 2px)`, width: `calc(${100 / b.lanes}% - 4px)`, borderLeftColor: c.bar }}
@@ -125,7 +126,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
                       <span className="block truncate font-display text-[13px] font-bold leading-tight">{b.g.name}</span>
                       <span className="block truncate opacity-80">{minutesToTime(b.start)}–{minutesToTime(b.end)}{b.g.room ? ` · ${b.g.room}` : ""}</span>
                       {showTeacher && b.g.teacherName && <span className="block truncate opacity-80">{b.g.teacherName}</span>}
-                    </Wrapper>
+                    </GroupWrapper>
                   );
                 })}
                 {d === today && nowMin >= minH * 60 && nowMin <= maxH * 60 && (
@@ -169,7 +170,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
               const c = tone(b.g);
               return (
                 <li key={`${b.g.id}-${i}`}>
-                  <Wrapper g={b.g} className={cn("card flex gap-3 border-l-8 p-4", live && "ring-2 ring-primary")} style={{ borderLeftColor: c.bar }}>
+                  <GroupWrapper linkGroups={linkGroups} openLabel={t("openGroup")} g={b.g} className={cn("card flex gap-3 border-l-8 p-4", live && "ring-2 ring-primary")} style={{ borderLeftColor: c.bar }}>
                     <div className="w-16 shrink-0 font-display font-bold leading-tight">{minutesToTime(b.start)}<span className="block text-sm font-medium text-muted">{minutesToTime(b.end)}</span></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-lg font-semibold">{b.g.name}</p>
@@ -179,7 +180,7 @@ export function WeeklyTimetable({ groups, nowIso, showTeacher, linkGroups = true
                       </p>
                     </div>
                     {live && <span className="self-start rounded-full bg-pink px-2 py-0.5 text-xs font-bold text-white">{t("now")}</span>}
-                  </Wrapper>
+                  </GroupWrapper>
                 </li>
               );
             })}

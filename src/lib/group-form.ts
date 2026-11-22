@@ -15,6 +15,6 @@ export function groupToFormValues(g: GroupView): GroupFormValues {
 }
 
 export const defaultGroupValues = (defaults?: { windows?: typeof DEFAULT_WINDOWS; policy?: "REQUIRED" | "FLAG_ONLY" }): GroupFormValues => ({
-  name: "", level: "A1", description: "", teacherId: "", room: "", capacity: 12, monthlyFee: 500000,
+  name: "", level: "A1", description: "", teacherId: "", room: "", capacity: 12, monthlyFee: 500000, // overridden by Settings -> Payments and prices on the "new group" page
   startDate: localDateKey(new Date()), endDate: "", status: "ACTIVE", ...(defaults?.windows ?? DEFAULT_WINDOWS), checkOutPolicy: defaults?.policy ?? "REQUIRED", schedule: [],
 });

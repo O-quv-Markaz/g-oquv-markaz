@@ -134,28 +134,31 @@ function SwipeCard({ card, flipped, onFlip, onSwipe, speak }: { card: Card; flip
   );
 }
 
+function DeckRow({ k, title, due, fresh, strong, busy, onStart, t }: { k: string; title: string; due: number; fresh: number; strong?: boolean; busy: boolean; onStart: (k: string) => void; t: (k: string, v?: Record<string, number>) => string }) {
+return (
+  <button type="button" disabled={busy || due + fresh === 0} onClick={() => onStart(k)} data-testid={`deck-${k}`}
+    className={cn("card flex w-full items-center gap-3 p-4 text-left transition-shadow enabled:hover:shadow-lift disabled:opacity-50", strong && "ring-2 ring-primary/40")}>
+    <span className="min-w-0 flex-1"><span className="block truncate font-display font-semibold">{title}</span><span className="text-sm text-muted">{t("deckCounts", { due, fresh })}</span></span>
+    <span className="rounded-2xl bg-primary px-4 py-2 font-display text-sm font-semibold text-white">{t("start")}</span>
+  </button>
+)
+}
+
 function DeckChooser({ decks, busy, onStart }: { decks: DeckInfo[]; busy: boolean; onStart: (k: string) => void }) {
   const t = useTranslations("practice.fc");
   const [open, setOpen] = useState<string | null>(null);
   const all = decks[0];
   if (!all || all.total === 0) return <EmptyState title={t("emptyTitle")} text={t("emptyText")} action={<Link href="/learn" className="rounded-2xl bg-primary px-5 py-3 font-display font-semibold text-white shadow-clay">{t("goLearn")}</Link>} />;
-  const Row = ({ k, title, due, fresh, strong }: { k: string; title: string; due: number; fresh: number; strong?: boolean }) => (
-    <button type="button" disabled={busy || due + fresh === 0} onClick={() => onStart(k)} data-testid={`deck-${k}`}
-      className={cn("card flex w-full items-center gap-3 p-4 text-left transition-shadow enabled:hover:shadow-lift disabled:opacity-50", strong && "ring-2 ring-primary/40")}>
-      <span className="min-w-0 flex-1"><span className="block truncate font-display font-semibold">{title}</span><span className="text-sm text-muted">{t("deckCounts", { due, fresh })}</span></span>
-      <span className="rounded-2xl bg-primary px-4 py-2 font-display text-sm font-semibold text-white">{t("start")}</span>
-    </button>
-  );
   return (
     <div className="mx-auto max-w-2xl space-y-3" data-testid="deck-chooser">
-      <Row k="due" title={t("deckDue")} due={all.due} fresh={0} strong />
-      <Row k="new" title={t("deckNew")} due={0} fresh={all.fresh} />
+      <DeckRow busy={busy} onStart={onStart} t={t as never} k="due" title={t("deckDue")} due={all.due} fresh={0} strong />
+      <DeckRow busy={busy} onStart={onStart} t={t as never} k="new" title={t("deckNew")} due={0} fresh={all.fresh} />
       <h2 className="pt-3 font-display text-lg font-semibold">{t("byCourse")}</h2>
       {decks.slice(1).map((c) => (
         <div key={c.key} className="space-y-2">
-          <div className="flex items-stretch gap-2"><div className="min-w-0 flex-1"><Row k={c.key} title={c.title} due={c.due} fresh={c.fresh} /></div>
+          <div className="flex items-stretch gap-2"><div className="min-w-0 flex-1"><DeckRow busy={busy} onStart={onStart} t={t as never} k={c.key} title={c.title} due={c.due} fresh={c.fresh} /></div>
             {(c.lessons?.length ?? 0) > 1 && <button type="button" onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key} className="rounded-2xl bg-surface px-3 text-sm font-semibold shadow-soft">{t("lessons")}</button>}</div>
-          {open === c.key && <div className="ml-4 space-y-2">{c.lessons!.map((l) => <Row key={l.key} k={l.key} title={l.title} due={l.due} fresh={l.fresh} />)}</div>}
+          {open === c.key && <div className="ml-4 space-y-2">{c.lessons!.map((l) => <DeckRow busy={busy} onStart={onStart} t={t as never} key={l.key} k={l.key} title={l.title} due={l.due} fresh={l.fresh} />)}</div>}
         </div>
       ))}
     </div>

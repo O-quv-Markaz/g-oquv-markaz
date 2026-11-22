@@ -31,7 +31,7 @@ const is = (p, base) => p === base || p.startsWith(base + "/");
 function expected(role, p) {
   if (is(p, "/login") || is(p, "/register")) return role ? `redirect:${HOME[role]}` : 200;
   if (is(p, "/print/accounting")) return role === "teacher" ? 404 : role ? "any" : "redirect:/login"; // admin-only print view: a teacher gets a 404 (a student is sent home by requireUser)
-  if (is(p, "/set-password") || is(p, "/attend") || is(p, "/print")) return role ? "any" : "redirect:/login";
+  if (is(p, "/set-password") || is(p, "/attend") || is(p, "/print") || is(p, "/verify-phone")) return role ? "any" : "redirect:/login";
   if (is(p, "/onboarding")) return role ? (role === "student" ? "any" : 403) : "redirect:/login"; // students with a finished survey are sent on
   const studentArea = STUDENT_AREA.some((b) => is(p, b));
   const adminArea = is(p, "/admin") || is(p, "/qr-display");

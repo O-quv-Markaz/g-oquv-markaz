@@ -5,7 +5,7 @@ import { Banknote, Building2, Check, CreditCard, Loader2, MoreHorizontal, Search
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { payContextAction, recordPaymentAction, searchPayStudentsAction } from "@/app/actions/billing";
+import { enabledMethodsAction, payContextAction, recordPaymentAction, searchPayStudentsAction } from "@/app/actions/billing";
 import { Mascot } from "@/components/brand/Mascot";
 import { Field, TextInput, useErrorText } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +33,8 @@ export function RecordPaymentModal({ open, onClose, studentId, today }: { open: 
   const money = useMoney();
   const err = useErrorText();
   const router = useRouter();
+  const [methods, setMethods] = useState<readonly string[]>(PAYMENT_METHODS);
+  useEffect(() => { if (open) void enabledMethodsAction().then((m) => { setMethods(m); setMethod((cur) => ((m as string[]).includes(cur) ? cur : String(m[0]))); }); }, [open]);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<PayStudentHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -152,7 +154,7 @@ export function RecordPaymentModal({ open, onClose, studentId, today }: { open: 
                 <fieldset>
                   <legend className="mb-1.5 font-display text-sm font-semibold">{t("method")}</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("method")}>
-                    {PAYMENT_METHODS.map((m) => { const I = ICON[m]; const on = method === m; return (
+                    {PAYMENT_METHODS.filter((m) => methods.includes(m)).map((m) => { const I = ICON[m]; const on = method === m; return (
                       <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setMethod(m)} data-testid={`method-${m}`}
                         className={cn("flex items-center justify-center gap-2 rounded-2xl px-3 py-3 font-display font-semibold transition-colors", on ? "bg-primary text-white shadow-clay" : "bg-surface text-ink shadow-soft hover:shadow-lift")}><I className="h-4 w-4" />{tm(m)}</button>); })}
                   </div>

@@ -19,7 +19,7 @@ export default async function EditAnnouncementPage({ params }: { params: Promise
     <>
       <PageHeader title={t("editTitle")} subtitle={a.title} back={<Link href="/admin/announcements" className="text-sm font-semibold text-primary">← {t("back")}</Link>} />
       <AnnouncementEditor id={a.id} groups={groups.map((g) => ({ id: g.id, name: g.name }))} isAdmin={user.role === "ADMIN"}
-        initial={{ title: a.title, body: a.body, audience: a.audience, groupIds: a.groups.map((g) => g.groupId), pinned: a.pinned, publishAt: toTashkentLocal(a.publishAt), expiresAt: toTashkentLocal(a.expiresAt), status: a.status }} />
+        initial={{ title: a.title, body: a.body, audience: a.audience, groupIds: a.groups.map((g) => g.groupId), pinned: a.pinned, sendTelegram: a.sendTelegram, publishAt: toTashkentLocal(a.publishAt), expiresAt: toTashkentLocal(a.expiresAt), status: a.status }} />
     </>
   );
 }

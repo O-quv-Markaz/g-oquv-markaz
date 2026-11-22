@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/admin/common";
 import { GroupForm } from "@/components/admin/GroupForm";
 import { defaultGroupValues } from "@/lib/group-form";
 import { teacherOptions } from "@/lib/queries";
+import { getPaySettings } from "@/lib/pay-settings";
 import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
 
@@ -18,7 +19,7 @@ export default async function NewGroup({ params }: { params: Promise<{ locale: s
   return (
     <>
       <PageHeader title={t("createTitle")} />
-      <GroupForm initial={defaultGroupValues({ windows: settings.defaultWindows, policy: settings.defaultCheckOutPolicy })} teachers={teachers} role={user.role as "ADMIN" | "TEACHER"} selfName={user.fullName} />
+      <GroupForm initial={{ ...defaultGroupValues({ windows: settings.defaultWindows, policy: settings.defaultCheckOutPolicy }), monthlyFee: (await getPaySettings()).defaultMonthlyFee }} teachers={teachers} role={user.role as "ADMIN" | "TEACHER"} selfName={user.fullName} />
     </>
   );
 }
