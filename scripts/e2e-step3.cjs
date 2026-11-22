@@ -81,8 +81,8 @@ const has403 = (page) => page.getByText("You can't open this page").waitFor({ ti
   await login(admin, ADMIN.phone, ADMIN.password);
   await admin.waitForURL("**/en/admin", { timeout: 20000 });
   check("admin logs in and lands on /admin", true);
-  await admin.locator("[data-testid=demo-cards]:visible").first().waitFor();
-  check("admin dashboard shows real counts + demo cards with TEZ KUNDA", (await admin.locator("[data-testid=demo-cards]:visible").first().innerText()).includes("COMING SOON"));
+  await admin.locator("[data-testid=billing-cards]:visible").first().waitFor();
+  check("admin dashboard shows real counts + real billing cards (the demo income/debtor cards are gone)", (await admin.locator("[data-testid=billing-cards]:visible").count()) === 1 && (await admin.locator("[data-testid=demo-cards]").count()) === 0);
   await admin.waitForFunction(() => { const el = document.querySelector("[data-testid='stat-Students']"); return el && Number(el.textContent.replace(/\D/g, "")) >= 60; }, null, { timeout: 8000 }).catch(() => {});
   const studentsStat = await admin.getByTestId("stat-Students").innerText();
   check("dashboard student count is a real number", Number(studentsStat.replace(/\D/g, "")) >= 60, studentsStat);
@@ -327,7 +327,9 @@ const has403 = (page) => page.getByText("You can't open this page").waitFor({ ti
   // ================= transfer, remove, duplicate, archive =================
   await go(admin, `/en/admin/groups/${gId}`);
   await admin.locator("[aria-label^='Transfer:']").first().click();
-  await admin.getByTestId("transfer-to").selectOption({ index: 1 });
+  // pick a target group that still has room (repeated runs on one database fill the first groups; full ones are marked with a dot)
+  const openTarget = await admin.getByTestId("transfer-to").evaluate((sel) => [...sel.options].find((o) => o.value && !o.textContent.includes("●"))?.value);
+  await admin.getByTestId("transfer-to").selectOption(openTarget);
   const targetId = await admin.getByTestId("transfer-to").inputValue();
   await admin.fill("#tr-note", "Moves to a faster group");
   await admin.getByTestId("transfer-submit").click();

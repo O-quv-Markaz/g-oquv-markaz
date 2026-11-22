@@ -23,5 +23,6 @@ export const enrollmentBillingInput = z.object({
 export const billingSettingsInput = z.object({
   graceDays: z.number({ error: "numberInvalid" }).int({ error: "numberInvalid" }).min(0, { error: "numberInvalid" }).max(30, { error: "numberInvalid" }),
   dueSoonDays: z.number({ error: "numberInvalid" }).int({ error: "numberInvalid" }).min(0, { error: "numberInvalid" }).max(30, { error: "numberInvalid" }),
+  teachersCanRecordPayments: z.boolean({ error: "required" }),
 });
 export { isYmd };

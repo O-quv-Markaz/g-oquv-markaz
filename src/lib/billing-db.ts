@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { audit } from "./audit";
-import { allocatePayments, BILLING_DEFAULTS, feeFor, planPeriods, type BillingSettings } from "./billing-core";
+import { allocatePayments, baseStatus, BILLING_DEFAULTS, feeFor, planPeriods, type BillingSettings } from "./billing-core";
 import { db } from "./db";
 import { localDateKey } from "./schedule";
 
@@ -21,14 +21,19 @@ export async function getBillingSettings(client: Client = db): Promise<BillingSe
 export async function reallocate(tx: Client, studentId: string) {
   const [payments, invoices] = await Promise.all([
     tx.payment.findMany({ where: { studentId, status: "ACTIVE" }, select: { id: true, amount: true, paidAt: true, receiptNo: true } }),
-    tx.invoice.findMany({ where: { studentId }, select: { id: true, amount: true, dueDate: true, periodStart: true } }),
+    tx.invoice.findMany({ where: { studentId }, select: { id: true, amount: true, dueDate: true, periodStart: true, paidAmount: true, status: true } }),
   ]);
-  const { allocations, credit } = allocatePayments(
+  const { allocations, credit, paid } = allocatePayments(
     payments.map((p) => ({ id: p.id, amount: p.amount, paidAt: p.paidAt.getTime(), seq: p.receiptNo })),
     invoices,
   );
   await tx.paymentAllocation.deleteMany({ where: { invoice: { studentId } } });
   if (allocations.length) await tx.paymentAllocation.createMany({ data: allocations });
+  // keep the stored paid amount / base status of each invoice in sync (cheap debtor and report queries)
+  for (const i of invoices) {
+    const p = paid.get(i.id) ?? 0, st = baseStatus(i.amount, p);
+    if (p !== i.paidAmount || st !== i.status) await tx.invoice.update({ where: { id: i.id }, data: { paidAmount: p, status: st } });
+  }
   return { credit };
 }
 
@@ -102,7 +107,11 @@ export async function recordPayment(
   actorId: string, now: Date,
   d: { studentId: string; amount: number; method: string; paidAt: string; note?: string; idempotencyKey: string },
 ): Promise<{ ok: true; payment: PaymentView; credit: number } | { ok: false; error: OpError }> {
-  const paidAt = new Date(d.paidAt);
+  // A plain date ("2026-03-12") is resolved against the SERVER clock: today means "now", another day means noon that day.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(d.paidAt);
+  const today = localDateKey(now);
+  if (dateOnly && d.paidAt > today) return { ok: false, error: "futureDate" };
+  const paidAt = dateOnly ? (d.paidAt === today ? now : new Date(`${d.paidAt}T12:00:00+05:00`)) : new Date(d.paidAt);
   if (paidAt.getTime() > now.getTime() + 60_000) return { ok: false, error: "futureDate" }; // 1 min of clock skew
   const student = await db.user.findFirst({ where: { id: d.studentId, role: "STUDENT" }, select: { id: true } });
   if (!student) return { ok: false, error: "notStudent" };
@@ -151,8 +160,8 @@ export async function voidPayment(actorId: string, now: Date, paymentId: string,
   return db.$transaction(async (tx) => {
     const p = await tx.payment.findUnique({ where: { id: paymentId }, include: { allocations: { select: { invoiceId: true, amount: true } } } });
     if (!p) return { ok: false as const, error: "notFound" as const };
-    if (p.status === "VOID") return { ok: false as const, error: "alreadyVoid" as const };
-    await tx.payment.update({ where: { id: p.id }, data: { status: "VOID", voidedAt: now, voidedById: actorId, voidReason: reason } });
+    if (p.status === "VOIDED") return { ok: false as const, error: "alreadyVoid" as const };
+    await tx.payment.update({ where: { id: p.id }, data: { status: "VOIDED", voidedAt: now, voidedById: actorId, voidReason: reason } });
     await reallocate(tx, p.studentId);
     await audit({ actorId, action: "payment.void", entityType: "Payment", entityId: p.id, metadata: { studentId: p.studentId, receiptNo: p.receiptNo, amount: p.amount, reason, reversedAllocations: p.allocations } }, tx);
     return { ok: true as const };
@@ -179,4 +188,19 @@ export async function updateEnrollmentBilling(actorId: string, enrollmentId: str
     await audit({ actorId, action: "enrollment.billing", entityType: "Enrollment", entityId: e.id, metadata: { studentId: e.studentId, groupId: e.groupId, from: { fee: e.monthlyFeeOverride, billingDay: e.billingDay }, to: { fee: d.monthlyFeeOverride, billingDay: d.billingDay } } }, tx);
     return { ok: true as const };
   }, TX);
+}
+
+/** Setting "teachersCanRecordPayments" (default on). */
+export async function getTeachersCanRecord(client: Client = db): Promise<boolean> {
+  const row = await client.setting.findUnique({ where: { key: "teachersCanRecordPayments" } });
+  return row ? row.value !== "false" : true;
+}
+
+/** What can() needs for money actions on one student: teachers of their CURRENT groups, and the teacher switch. */
+export async function moneyFacts(studentId: string) {
+  const [rows, teachersCanRecord] = await Promise.all([
+    db.enrollment.findMany({ where: { studentId, status: "ACTIVE" }, select: { group: { select: { teacherId: true } } } }),
+    getTeachersCanRecord(),
+  ]);
+  return { id: studentId, groupTeacherIds: rows.map((r) => r.group.teacherId).filter((x): x is string => !!x), teachersCanRecord };
 }

@@ -2,36 +2,55 @@
 
 Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · next-intl (en default, uz, ru) · next-themes · Auth.js v5 (credentials, JWT) · Prisma (SQLite dev, PostgreSQL-compatible) · Zod · sharp · Vitest.
 
-## Run
+## Quick start (Windows PowerShell)
 
-Needs Node 22 and pnpm 10 (`corepack enable` once, or `npm i -g pnpm`).
+Use the **`main`** branch. GitHub's "Download ZIP" of a `claude/...` branch can contain old code (and old bugs); either
+`git clone https://github.com/Shodlikabdumajidov/g-oquv-markaz.git` or download the ZIP from the `main` branch page.
 
-**Windows (PowerShell)**
-
-```powershell
-pnpm install
-Copy-Item .env.example .env            # then open .env and set AUTH_SECRET, QR_SECRET and CRON_SECRET (see below)
-pnpm exec prisma migrate deploy        # creates prisma\dev.db
-pnpm dev                               # http://localhost:3000  (/ redirects to /en)
-```
-
-Random secrets in PowerShell (paste the output into `.env`; 32+ characters):
+Needs **Node 22 or newer** and **pnpm** (see Troubleshooting if `pnpm` is not recognized). Open PowerShell **inside the project folder**, the one
+that contains `package.json` (check with `dir package.json`):
 
 ```powershell
-[Convert]::ToBase64String((1..33 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
-```
-
-**macOS / Linux**
-
-```bash
+# 1. install (dependency build scripts are already allowed in pnpm-workspace.yaml: no `pnpm approve-builds` needed)
 pnpm install
-cp .env.example .env                   # then set AUTH_SECRET: openssl rand -base64 33
-pnpm exec prisma migrate deploy
-pnpm dev
+
+# 2. create .env from the template
+Copy-Item .env.example .env
+pnpm gen:secrets --write        # fills AUTH_SECRET, QR_SECRET and CRON_SECRET with random values (only where empty)
+notepad .env                    # set SEED_ADMIN_PHONE and SEED_ADMIN_PASSWORD (your admin login); DEMO_SEED_PASSWORD is optional
+
+# 3. create the database (prisma\dev.db)
+pnpm db:migrate
+
+# 4. create the first admin from SEED_ADMIN_* in .env (the password is never printed)
+pnpm create-admin
+
+# 5. start
+pnpm dev                        # http://localhost:3000  (/ redirects to /en), log in with the admin phone
 ```
 
-`.env` is plain `NAME="value"` lines, one per line (Notepad, VS Code, anything). Save it as UTF-8; `.gitattributes` keeps every text file
-LF on all systems, so a Windows checkout does not fill the diff with line-ending changes.
+Optional demo teachers, groups and students: set `DEMO_SEED_PASSWORD` in `.env`, then `pnpm db:seed:demo`.
+
+No PowerShell? The same commands work in cmd, bash and zsh (`cp .env.example .env` instead of `Copy-Item`, `nano`/any editor instead of `notepad`).
+`pnpm gen:secrets` (without `--write`) just prints three `NAME="value"` lines if you prefer to paste them yourself.
+
+`.env` is plain `NAME="value"` lines, one per line, saved as UTF-8. `.gitattributes` keeps every text file LF on all systems, so a Windows
+checkout does not fill the diff with line-ending changes.
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `ERR_PNPM_IGNORED_BUILDS` (lists `@prisma/client`, `esbuild`, `prisma`, `@swc/core`, `@parcel/watcher`...) | pnpm 11/12 blocks dependency build scripts until they are allowed. This repo allows them in `pnpm-workspace.yaml` (`allowBuilds`, plus `onlyBuiltDependencies` for pnpm 10), so on current code `pnpm install` just works. If you still see it you have **old code**: `git pull origin main` (or download `main` again) and run `pnpm install` once more. Emergency manual fix: `pnpm approve-builds`, select all, confirm, then `pnpm install`. |
+| Port 3000 is already in use | An old dev server is still running. Find it: `Get-NetTCPConnection -LocalPort 3000 \| Select-Object OwningProcess`, stop it: `Stop-Process -Id <that number> -Force`. Or stop every Node process: `Get-Process node \| Stop-Process -Force`. Or use another port: `pnpm dev --port 3001` (then use `http://localhost:3001`; set `APP_URL` in `.env` if you print QR codes). |
+| `pnpm` is not recognized as a command | Install Node 22+ from nodejs.org (tick "add to PATH"), **close and reopen PowerShell**, then `corepack enable` (run PowerShell as administrator once) or `npm install -g pnpm`. Check with `pnpm --version`. |
+| `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL` / "command not found" (for `next`, `prisma`, `tsx`...) | You ran the command in the wrong folder (a parent folder, or an old extracted ZIP), or `pnpm install` did not finish there. `cd` into the folder that contains `package.json` and `pnpm-workspace.yaml` of the **current** code, run `pnpm install`, then the command again. |
+| `Unsupported engine ... wanted node >= 24` warning for `@zxing/library` | Only a warning; the QR scanner works on Node 22. |
+| "You cannot have two parallel pages that resolve to the same path" | A stale file from an older version is in `src/app`. `pnpm check:routes` names it; delete the one outside the route group, then `pnpm clean` and `pnpm dev`. |
+| Page looks broken after switching branches | `pnpm clean` (removes `.next`), then `pnpm dev`. |
+| `pnpm create-admin` says the variables are missing | Fill `SEED_ADMIN_PHONE` and `SEED_ADMIN_PASSWORD` in `.env` first and save the file. |
+
+**macOS / Linux** quick start: `pnpm install`, `cp .env.example .env && pnpm gen:secrets --write`, edit `.env`, `pnpm db:migrate`, `pnpm create-admin`, `pnpm dev`.
 
 ### Dev server
 
@@ -177,7 +196,7 @@ Both are ignored when `NODE_ENV=production`; the route does not exist there.
 ## Scripts
 
 `pnpm dev` (Turbopack) · `pnpm dev:webpack` · `pnpm dev:https` · `pnpm dev:fake-clock` · `pnpm build` · `pnpm start` · `pnpm lint` ·
-`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
+`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm gen:secrets` · `pnpm db:migrate` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
 
 All scripts are cross-platform: Node scripts use `path.join` and `os.tmpdir()`, environment variables go through `cross-env`, nothing needs bash.
 
@@ -228,9 +247,9 @@ E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... DEMO_SEED_PASSWORD=... node scripts/e
   (3D rise + blur + gradient shimmer). Pauses when the tab is hidden or the headline is off screen; `aria-label` keeps the full text.
 - `node scripts/e2e-step5-effects.cjs` checks all three (needs a running server).
 
-## Payments and debtors (Step 5, B1: rules, data and API; screens come next)
+## Payments and debtors (Step 5)
 
-- **Money** is whole UZS (`formatUzs(450000,"uz")` → `450 000 soʻm`, `UZS`, `сум`). Dates are Asia/Tashkent calendar days; every function takes `now`
+- **Money** is whole UZS (`formatMoney(450000,"uz")` → `450 000 soʻm`, `UZS`, `сум`). Dates are Asia/Tashkent calendar days; every function takes `now`
   (so `APP_FAKE_NOW` works). Rules live in `src/lib/billing-core.ts` (pure, unit-tested), database operations in `src/lib/billing-db.ts`.
 - **Invoices**: one per enrollment per monthly period, generated from `joinedAt`, due on the first day of the period (payment in advance),
   amount = fee **snapshot** (`Enrollment.monthlyFeeOverride`, else `Group.monthlyFee`). `Enrollment.billingDay` (1-28, empty = joining day)
@@ -248,4 +267,11 @@ E2E_ADMIN_PHONE=... E2E_ADMIN_PASSWORD=... DEMO_SEED_PASSWORD=... node scripts/e
 ```bash
 curl -X POST -H "x-cron-secret: $CRON_SECRET" https://your-site/api/cron/billing   # run daily
 ```
-- Tests: `pnpm test` builds a throw-away SQLite database from the migrations for the money tests.
+- **Screens**: Admin/Teacher → *Payments* (transactions with filters, totals, record / void), *Debtors* (Overdue / Due soon / Paid this month / All, group filter,
+  tap-to-call, quick record), student → *Payments* tab (balance, credit, invoices, history, adjust), group → *Payments* tab (`18 / 22 paid`, expected vs collected),
+  dashboards (real numbers + 6-month chart, lazy loaded), Settings → Billing (`graceDays`, `dueSoonDays`, `teachersCanRecordPayments`). Student: *My payments*, a dashboard card and a polite banner.
+- **Who can do what**: admin everything (center totals, void, adjust, settings); a teacher sees payment status and (while `teachersCanRecordPayments` is on) records payments **only for students of their own groups**,
+  sees only their groups' totals, never voids or adjusts; a student reads only their own. Checked in every action, route and page loader (`src/lib/permissions.ts`).
+- **Stored columns**: `Invoice.paidAmount` and base `status` (PAID / PARTIAL / UNPAID) are kept in sync by `reallocate()` so debtor queries stay cheap; `DUE_SOON` / `OVERDUE` are derived from dates. `Payment.status` is `ACTIVE` or `VOIDED`.
+- **Not built (marked TEZ KUNDA)**: online payments (Click, Payme, Uzum), receipt PDF/printing, Excel/CSV export, discounts and refunds, expenses / salaries / profit reports, freezing a student's billing, SMS and Telegram reminders.
+- **Tests**: `pnpm test` builds a throw-away SQLite database from the migrations for the money tests; `node scripts/e2e-step5-payments.cjs` drives the whole flow in a browser (dev server: it uses the fake clock and its own fixtures).

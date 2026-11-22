@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CalendarCheck, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { BookOpen, CalendarCheck, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -35,12 +35,14 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const student = user.role === "STUDENT";
   const tm = useTranslations("my");
   const tat = useTranslations("att");
+  const tpay = useTranslations("pay.nav");
   const nav: NavItem[] = student
     ? [
         { key: "home", label: t("nav.home"), Icon: Home, href: "/dashboard" },
         { key: "schedule", label: tm("schedule"), Icon: CalendarDays, href: "/schedule" },
         { key: "scan", label: tat("scan.button"), Icon: QrCode, href: "/scan" },
         { key: "attendance", label: tat("my.nav"), Icon: CalendarCheck, href: "/attendance" },
+        { key: "payments", label: tpay("mine"), Icon: CreditCard, href: "/payments" },
         { key: "courses", label: t("nav.courses"), Icon: GraduationCap },
         { key: "library", label: t("nav.library"), Icon: BookOpen },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy },
@@ -54,6 +56,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "groups", label: ta("groups"), Icon: UsersRound, href: "/admin/groups" },
         { key: "schedule", label: ta("schedule"), Icon: CalendarDays, href: "/admin/schedule" },
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
+        { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
+        { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
         ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];

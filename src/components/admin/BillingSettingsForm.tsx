@@ -9,8 +9,9 @@ import { Field, TextInput, useErrorText } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
 
-export function BillingSettingsForm({ initial }: { initial: { graceDays: number; dueSoonDays: number } }) {
+export function BillingSettingsForm({ initial }: { initial: { graceDays: number; dueSoonDays: number; teachersCanRecordPayments: boolean } }) {
   const t = useTranslations("billing");
+  const tp = useTranslations("pay.settings");
   const err = useErrorText();
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -38,6 +39,10 @@ export function BillingSettingsForm({ initial }: { initial: { graceDays: number;
           <TextInput id="b-soon" type="number" inputMode="numeric" min={0} max={30} value={v.dueSoonDays} onChange={(e) => setV((s) => ({ ...s, dueSoonDays: Number(e.target.value) }))} invalid={!!errors.dueSoonDays} />
         </Field>
       </div>
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line">
+        <input type="checkbox" checked={v.teachersCanRecordPayments} onChange={(e) => setV((s) => ({ ...s, teachersCanRecordPayments: e.target.checked }))} data-testid="teachers-can-record" className="mt-1 h-5 w-5 accent-[rgb(var(--primary))]" />
+        <span><span className="block font-display font-semibold">{tp("teachers")}</span><span className="block text-sm text-muted">{tp("teachersHint")}</span></span>
+      </label>
       <p className="flex items-start gap-2 rounded-2xl bg-primary/8 px-4 py-3 text-sm text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t("overdueNote")}</p>
       <Button type="submit" disabled={pending}>{pending && <Loader2 className="h-5 w-5 animate-spin" />}{t("save")}</Button>
     </form>
