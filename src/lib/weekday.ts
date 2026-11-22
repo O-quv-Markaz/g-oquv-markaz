@@ -47,3 +47,18 @@ export function timeOfDay(iso: string | Date): string {
 export function monthShort(locale: string, ym: string): string {
   return (MONTHS[locale] ?? MONTHS.en!)[Number(ym.slice(5, 7)) - 1] ?? ym;
 }
+
+const MONTHS_LONG: Record<string, string[]> = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  uz: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"],
+  ru: ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"],
+};
+/** "2026-03" -> "March 2026" / "mart 2026" / "март 2026". Capitalised unless `inSentence` (Uzbek and Russian month names are lower case mid-sentence). */
+export function monthLong(locale: string, ym: string, inSentence = false): string {
+  const name = (MONTHS_LONG[locale] ?? MONTHS_LONG.en!)[Number(ym.slice(5, 7)) - 1] ?? ym;
+  return `${inSentence || locale === "en" ? name : name.charAt(0).toUpperCase() + name.slice(1)} ${ym.slice(0, 4)}`;
+}
+/** "2026-03-09" -> "9 Mar 2026" (locale tables, identical on server and client). */
+export function dayMedium(locale: string, ymd: string): string {
+  return `${Number(ymd.slice(8, 10))} ${monthShort(locale, ymd)} ${ymd.slice(0, 4)}`;
+}

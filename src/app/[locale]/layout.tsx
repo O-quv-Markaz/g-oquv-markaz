@@ -12,8 +12,9 @@ import { getCenterProfile } from "@/lib/center-profile";
 import { Providers } from "@/components/layout/Providers";
 import { routing } from "@/i18n/routing";
 
-/** The center name, logo and contacts are editable in the database, so no page is prerendered at build time. */
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

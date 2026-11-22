@@ -11,7 +11,9 @@ import { getSummary } from "@/lib/attendance-views";
 import { teacherLearning } from "@/lib/learn-views";
 import { BillingCards } from "@/components/billing/BillingCards";
 import { getBillingSummary, scopeOf } from "@/lib/billing-views";
+import { RateNote } from "@/components/attendance/RateNote";
 import { AttentionCard } from "@/components/admin/AttentionCard";
+import { MyPayrollCard } from "@/components/accounting/MyPayrollCard";
 import { attentionItems } from "@/lib/attention";
 import { loadHolidays } from "@/lib/holiday-db";
 import { localDateKey as _ldk } from "@/lib/schedule";
@@ -80,6 +82,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
       </Stagger>
 
       <AttentionCard items={attention} />
+      {!isAdmin && <MyPayrollCard user={user} />}
 
       <Section title={td("today")} action={<Link href="/admin/schedule" className="font-display text-sm font-semibold text-primary hover:underline">{td("viewAll")}</Link>}>
         {holiday && <p className="mb-2 rounded-2xl bg-sun/25 px-4 py-2 font-display font-semibold text-[#8a6100]" data-testid="today-holiday">{td("holiday", { name: holiday.name })}</p>}
@@ -133,6 +136,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
           )}
         </TiltCard>
       </div>
+      <RateNote />
 
       {!isAdmin && (
         <Section title={tg("card")} action={<Link href="/admin/courses" className="font-display text-sm font-semibold text-primary hover:underline">{td("viewAll")}</Link>}>

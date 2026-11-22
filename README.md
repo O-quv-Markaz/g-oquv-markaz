@@ -371,3 +371,17 @@ Excel (`exceljs`, streaming writer; real numbers and dates with number formats; 
 **Needs attention** card on the admin dashboard (teachers get the subset for their own groups): students overdue on payments, location-flagged scans to review, students without a group, groups over capacity, quizzes closing in 3 days, scheduled announcements.
 
 Test: `pnpm build && pnpm start`, then `node scripts/e2e-step8a-reports-center.cjs` (creates and removes its own users; the server's `.env` needs `CRON_SECRET`).
+
+## Expenses, teacher payroll and profit and loss (Step 8B)
+
+Admin only (a teacher only reads their own **approved / paid** payroll statements; students see nothing). Money is whole soʻm; percentages are stored as basis points (1 % = 100); every month is an Asia/Tashkent calendar month.
+
+- **Expenses** (`/admin/expenses`): filters, totals, lazy by-category chart, receipts (PDF/JPG/PNG/WebP, ≤ 5 MB, type checked from the file's bytes, served only to an admin by `/api/expenses/<id>/attachment`). Entries are never deleted: edit only note, category, payee and receipt; a wrong entry is **voided** with a reason (audited). Categories: `/admin/expenses/categories` (10 defaults cannot be deleted; *Salaries* is filled in by payroll).
+- **Payroll** (`/admin/payroll`): pay rules per teacher on the teacher's page (fixed + percent of what their groups collected in the month + per-lesson rate; effective-dated, a change never rewrites old months). *Calculate* creates or refreshes **drafts**; add bonuses/deductions (reason required); *Approve* freezes the numbers and notifies the teacher; *Mark as paid* creates one linked **Salaries** expense; *Void payout* (reason) voids that expense and returns the statement to Approved. A negative total is shown and stored as 0 with a warning. Printable A5 payslip at `/<locale>/print/payslip/<id>`.
+- **Teacher**: *My payroll* (`/admin/my-payroll`) and a dashboard card.
+- **Accounting summary** (`/admin/accounting`, also linked from Reports → Finance): income − expenses for a month and the last 12 months, previous-month comparison, cash vs non-cash, Excel/CSV export and an A4 print view.
+- Exports (`/api/expenses/export`, `/api/payroll/export`, `/api/accounting/export`) are admin only, streamed and audited.
+- Not built yet (shown as *Coming soon*): advances/loans, bank payout file, taxes and social contributions, per-group profitability, budgets/forecasts, recurring expenses, cash drawer/handover, multi-currency.
+- The landing page is static again; saving the center profile or logo revalidates the `center` cache tag so the new name appears immediately.
+
+Checks: `pnpm test` (payroll rules, bps rounding, status transitions, linked expense creation/voiding, P&L math, permissions), `node scripts/e2e-step8b-accounting.cjs` against `pnpm build && pnpm start`.

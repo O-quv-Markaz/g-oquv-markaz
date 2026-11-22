@@ -39,6 +39,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           className={cn("rounded-2xl px-5 py-2.5 font-display font-semibold transition-colors", k === kind ? "bg-primary text-white shadow-clay" : "bg-surface text-muted hover:text-ink")}>{t(`tabs.${k}`)}</Link>)}
       </nav>
       <ReportToolbar kind={kind} preset={preset} from={range.from} to={range.to} group={group} teacher={teacher} groups={groups.map((g) => ({ id: g.id, name: g.name }))} teachers={teachers.map((x) => ({ id: x.id, name: x.fullName }))} locale={locale} isAdmin={user.role === "ADMIN"} />
+      {kind === "finance" && user.role === "ADMIN" && <Link href="/admin/accounting" className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-primary/10 px-4 py-3 font-display font-semibold text-primary hover:bg-primary/15" data-testid="accounting-link"><span>{(await getTranslations("acc.pnl"))("link")}</span><span aria-hidden>→</span></Link>}
       <ReportSections sections={sections} />
     </>
   );

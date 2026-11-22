@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { revalidateTag, unstable_cache } from "next/cache";
 import sharp from "sharp";
 import { audit } from "./audit";
 import { LOGO_MAX_BYTES, centerSchema, changedFields, parsePhones, resolveCenter, type CenterInput, type CenterProfile, type CenterRow } from "./center-core";
@@ -8,19 +9,23 @@ import { sniffImage } from "./images";
 import { getSettings } from "./settings";
 import { storage } from "./storage";
 
-const TTL_MS = 30_000;
-// on globalThis: pages, route handlers and server actions are separate bundles and each would otherwise keep its own cache
-const g = globalThis as unknown as { __centerCache?: { at: number; value: CenterProfile } };
-export const invalidateCenterProfile = () => { g.__centerCache = undefined; };
+export const CENTER_TAG = "center";
+/**
+ * The center profile with the brand.ts fallback. Cached in Next's data cache under the "center" tag (plus a 1 h safety net), so the
+ * public landing page is served from the cache and does not hit the database on every request. Saving the profile calls
+ * invalidateCenterProfile(), which revalidates the tag: the landing page and every cached render rebuild with the new name and logo immediately.
+ */
+const loadCenter = unstable_cache(async (): Promise<CenterProfile> => {
+  const [row, s] = await Promise.all([db.centerProfile.findUnique({ where: { id: "main" } }), getSettings()]);
+  return resolveCenter(row as CenterRow | null, { lat: s.centerLat, lng: s.centerLng });
+}, ["center-profile"], { tags: [CENTER_TAG], revalidate: 3600 });
 
-/** The center profile with the brand.ts fallback, cached for 30 s (and dropped on every save). */
 export async function getCenterProfile(): Promise<CenterProfile> {
-  const hit = g.__centerCache;
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
-  const [row, s] = await Promise.all([db.centerProfile.findUnique({ where: { id: "main" } }), getSettings().catch(() => null)]);
-  const value = resolveCenter(row as CenterRow | null, s ? { lat: s.centerLat, lng: s.centerLng } : undefined);
-  g.__centerCache = { at: Date.now(), value };
-  return value;
+  try { return await loadCenter(); } catch { return resolveCenter(null); } // e.g. no database during a build: the defaults, never cached
+}
+/** Drops the cached profile everywhere (called after every save). Outside a Next request (scripts, tests) there is nothing to drop. */
+export function invalidateCenterProfile() {
+  try { revalidateTag(CENTER_TAG); } catch { /* not running inside Next */ }
 }
 /** Raw saved values for the editor form. */
 export async function getCenterForm(): Promise<CenterInput & { logoUrl: string | null }> {

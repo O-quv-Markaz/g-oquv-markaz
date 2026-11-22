@@ -1,3 +1,4 @@
+import { RateNote } from "@/components/attendance/RateNote";
 import { Download, FileSpreadsheet, Printer } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SelectInput, TextInput } from "@/components/forms/fields";
@@ -27,6 +28,7 @@ export async function ReportToolbar({ kind, preset, from, to, group, teacher, gr
         <Button type="submit" data-testid="f-apply">{t("apply")}</Button>
       </form>
       <p className="text-sm text-muted">{t("customHint")}</p>
+      {kind === "attendance" && <RateNote />}
       <div className="flex flex-wrap gap-2" data-testid="export-buttons">
         <a href={link("format=xlsx")} className={btn} data-testid="export-xlsx" download><FileSpreadsheet className="h-4 w-4 text-primary" aria-hidden />{t("exportExcel")}</a>
         <a href={link("format=csv")} className={btn} data-testid="export-csv" download><Download className="h-4 w-4 text-primary" aria-hidden />{t("exportCsv")}</a>

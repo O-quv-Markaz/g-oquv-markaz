@@ -1,10 +1,10 @@
-import { AlertCircle, CalendarClock, CheckCircle2, ClipboardList, Megaphone, MapPinOff, UserRoundX, Users } from "lucide-react";
+import { AlertCircle, CalendarClock, CheckCircle2, ClipboardList, Megaphone, MapPinOff, UserRoundX, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { AttentionItem, AttentionKey } from "@/lib/attention";
 import { cn } from "@/lib/utils";
 
-const icons: Record<AttentionKey, typeof AlertCircle> = { overdue: AlertCircle, flagged: MapPinOff, noGroup: UserRoundX, overCapacity: Users, quizzesClosing: ClipboardList, announcementsScheduled: Megaphone };
+const icons: Record<AttentionKey, typeof AlertCircle> = { overdue: AlertCircle, flagged: MapPinOff, noGroup: UserRoundX, overCapacity: Users, quizzesClosing: ClipboardList, announcementsScheduled: Megaphone, payrollApproval: Wallet };
 
 /** Counts with links. Items at zero stay visible but quiet, so it is clear they were checked. */
 export async function AttentionCard({ items }: { items: AttentionItem[] }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { RateNote } from "@/components/attendance/RateNote";
 import { ScrollFade } from "@/components/ui/ScrollFade";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -98,6 +99,7 @@ export function AttendanceSheet({ sheet, baseHref, isAdmin }: { sheet: Sheet; ba
           </tfoot>
         </table>
       </ScrollFade>
+      <RateNote className="mt-3" />
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-muted">
         {(["present", "late", "absent", "excused", "cancelled", "notyet", "na"] as const).map((k) => <span key={k} className="flex items-center gap-1.5"><span className={cn("grid h-5 w-5 place-items-center rounded-md text-[10px]", cellTone[k])}>{glyph[k]}</span>{t(`states.${k}`)}</span>)}
         <span className="flex items-center gap-1.5"><span className="h-5 w-5 rounded-md ring-2 ring-coral" />{t("states.flagged")}</span>

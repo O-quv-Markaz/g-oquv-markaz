@@ -22,7 +22,9 @@ export type Action =
   | "quiz:create" | "quiz:edit" | "quiz:assign" | "quiz:results" | "quiz:grantAttempt" | "quiz:take" | "attempt:read" | "duel:play" | "duel:read" | "settings:duels"
   // Step 8A: center profile, announcements, holidays, reports and exports, audit log, attention card
   | "center:manage" | "announcement:create" | "announcement:edit" | "announcement:audience" | "announcement:read" | "holiday:manage" | "audit:read"
-  | "report:view" | "report:finance" | "export:list" | "export:phones" | "attention:view";
+  | "report:view" | "report:finance" | "export:list" | "export:phones" | "attention:view"
+  // Step 8B: accounting is ADMIN only; a teacher reads only their OWN statements, and only once approved or paid
+  | "expense:manage" | "payroll:manage" | "pnl:view" | "payroll:readOwn";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -45,6 +47,8 @@ export interface Resource {
   entitled?: boolean;
   /** announcements: ALL_STUDENTS | GROUPS | TEACHERS | EVERYONE */
   audience?: string;
+  /** payroll: DRAFT | APPROVED | PAID */
+  statementStatus?: string;
 }
 
 /**
@@ -133,6 +137,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "export:list":
       case "attention:view":
         return true;
+      case "payroll:readOwn":
+        return res.id === actor.id && (res.statementStatus === "APPROVED" || res.statementStatus === "PAID");
       case "announcement:edit":
         return !!res.createdById && res.createdById === actor.id;
       case "announcement:audience":

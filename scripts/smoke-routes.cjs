@@ -30,6 +30,7 @@ const is = (p, base) => p === base || p.startsWith(base + "/");
 /** What should `role` (null = anonymous) get for the locale-less path p?  200 | 403 | "redirect:<to>" | "any" (2xx/3xx, never 5xx) */
 function expected(role, p) {
   if (is(p, "/login") || is(p, "/register")) return role ? `redirect:${HOME[role]}` : 200;
+  if (is(p, "/print/accounting")) return role === "teacher" ? 404 : role ? "any" : "redirect:/login"; // admin-only print view: a teacher gets a 404 (a student is sent home by requireUser)
   if (is(p, "/set-password") || is(p, "/attend") || is(p, "/print")) return role ? "any" : "redirect:/login";
   if (is(p, "/onboarding")) return role ? (role === "student" ? "any" : 403) : "redirect:/login"; // students with a finished survey are sent on
   const studentArea = STUDENT_AREA.some((b) => is(p, b));
@@ -91,7 +92,7 @@ async function ids() {
         const isRedirect = status >= 300 && status < 400;
         let ok;
         if (exp === "any") ok = status < 400 || status === 403;
-        else if (exp === 200 || exp === 403) ok = status === exp;
+        else if (typeof exp === "number") ok = status === exp;
         else { const to = exp.slice("redirect:".length); ok = isRedirect && new URL(loc, BASE).pathname === `/${locale}${to}`; }
         if (!ok) problems.push(`${role} ${locale} ${p} -> ${status}${loc ? " " + loc : ""}, expected ${exp}`);
       }

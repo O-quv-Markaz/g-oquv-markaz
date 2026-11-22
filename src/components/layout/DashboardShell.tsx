@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -42,6 +42,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const tat = useTranslations("att");
   const tpay = useTranslations("pay.nav");
   const tn = useTranslations("lrn.nav");
+  const tacc = useTranslations("acc.nav");
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
   const nav: NavItem[] = student
@@ -72,6 +73,11 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
         { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
         { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
+        ...(user.role === "ADMIN" ? [
+          { key: "expenses", label: tacc("expenses"), Icon: Receipt, href: "/admin/expenses" },
+          { key: "payroll", label: tacc("payroll"), Icon: Banknote, href: "/admin/payroll" },
+          { key: "accounting", label: tacc("accounting"), Icon: PieChart, href: "/admin/accounting" },
+        ] : [{ key: "my-payroll", label: tacc("myPayroll"), Icon: Banknote, href: "/admin/my-payroll" }]),
         { key: "quizzes", label: tn("quizzes"), Icon: ClipboardList, href: "/admin/quizzes" },
         { key: "reports", label: tn("reports"), Icon: BarChart3, href: "/admin/reports" },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/admin/leaderboard" },

@@ -5,11 +5,15 @@ import { notFound } from "next/navigation";
 import { requireCan } from "@/components/admin/guard";
 import { GroupCard } from "@/components/admin/GroupCard";
 import { EmptyState, Section, StatusBadge } from "@/components/admin/common";
+import { PayConfigSection } from "@/components/accounting/PayConfigSection";
 import { PersonActions } from "@/components/admin/PersonActions";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { WeeklyTimetable } from "@/components/schedule/WeeklyTimetable";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
+import { listPayConfigs } from "@/lib/payroll-db";
+import { localDateKey } from "@/lib/schedule";
+import { can } from "@/lib/permissions";
 import { formatUzPhone } from "@/lib/phone";
 import { getTeacher, listGroups } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
@@ -30,6 +34,7 @@ export default async function TeacherDetail({ params }: { params: Promise<{ loca
         select: { student: { select: { id: true, fullName: true, avatarUrl: true } } },
       })
     : [];
+  const payConfigs = can(user, "payroll:manage") ? await listPayConfigs(user, id) : null; // pay rules: admin only
   const students = [...new Map(enr.map((e) => [e.student.id, e.student])).values()].sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   return (
@@ -55,6 +60,7 @@ export default async function TeacherDetail({ params }: { params: Promise<{ loca
       <Section title={t("detail.groups")}>
         {groups.length === 0 ? <p className="text-muted">{t("detail.noGroups")}</p> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{groups.map((g) => <GroupCard key={g.id} g={g} />)}</div>}
       </Section>
+      {payConfigs && <PayConfigSection teacherId={id} configs={payConfigs.map((c) => ({ id: c.id, effectiveFrom: c.effectiveFrom, fixedAmount: c.fixedAmount, percentBps: c.percentBps, perLessonRate: c.perLessonRate }))} today={localDateKey(getNow())} />}
       <Section title={`${t("detail.students")} (${students.length})`}>
         {students.length === 0 ? <p className="text-muted">{t("detail.noStudents")}</p> : (
           <ul className="flex flex-wrap gap-2">

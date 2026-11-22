@@ -1,5 +1,5 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT";
+export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
@@ -35,6 +35,16 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     en: { title: (p) => `Announcement: ${p.title}`, body: () => "Open Announcements to read it.", href: "/announcements" },
     uz: { title: (p) => `Eʼlon: ${p.title}`, body: () => "Oʻqish uchun Eʼlonlar boʻlimini oching.", href: "/announcements" },
     ru: { title: (p) => `Объявление: ${p.title}`, body: () => "Откройте «Объявления», чтобы прочитать.", href: "/announcements" },
+  },
+  PAYROLL_APPROVED: {
+    en: { title: (p) => `Your pay for ${p.month} was approved`, body: () => "Open My payroll to see the breakdown.", href: "/my-payroll" },
+    uz: { title: (p) => `${p.month} uchun maoshingiz tasdiqlandi`, body: () => "Tafsilotlarni koʻrish uchun “Mening maoshim” boʻlimini oching.", href: "/my-payroll" },
+    ru: { title: (p) => `Ваша зарплата за ${p.month} утверждена`, body: () => "Откройте «Моя зарплата», чтобы увидеть расчёт.", href: "/my-payroll" },
+  },
+  PAYROLL_PAID: {
+    en: { title: (p) => `Your pay for ${p.month} was paid`, body: () => "Open My payroll for the payslip.", href: "/my-payroll" },
+    uz: { title: (p) => `${p.month} uchun maoshingiz toʻlandi`, body: () => "Maosh varaqasi uchun “Mening maoshim” boʻlimini oching.", href: "/my-payroll" },
+    ru: { title: (p) => `Ваша зарплата за ${p.month} выплачена`, body: () => "Расчётный листок — в разделе «Моя зарплата».", href: "/my-payroll" },
   },
   CHALLENGE_DECLINED: {
     en: { title: (p) => `${p.name} declined your duel`, body: () => "Try another classmate.", href: "/challenges?tab=duels" },

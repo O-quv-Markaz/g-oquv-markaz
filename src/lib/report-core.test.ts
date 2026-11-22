@@ -32,7 +32,8 @@ describe("date presets (Asia/Tashkent)", () => {
 describe("attendance aggregations", () => {
   it("rate, absent runs and lateness", () => {
     const t = attendanceTally([{ status: "PRESENT" }, { status: "PRESENT" }, { status: "ABSENT" }, { status: "EXCUSED" }]);
-    expect(t).toMatchObject({ present: 2, absent: 1, excused: 1, total: 4, rate: 50 });
+    expect(t).toMatchObject({ present: 2, absent: 1, excused: 1, total: 4, rate: 67 }); // excused is not in the denominator
+    expect(attendanceTally([{ status: "EXCUSED" }]).rate).toBeNull();
     expect(attendanceTally([]).rate).toBeNull();
     expect(maxAbsentRun(["PRESENT", "ABSENT", "ABSENT", "ABSENT", "PRESENT", "ABSENT"])).toBe(3);
     expect(maxAbsentRun(["ABSENT", "ABSENT", "EXCUSED", "ABSENT"])).toBe(2);

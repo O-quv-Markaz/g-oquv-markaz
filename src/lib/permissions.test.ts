@@ -268,6 +268,22 @@ describe("center, announcements, holidays, reports, audit (Step 8A)", () => {
   it("deactivated actors can do nothing", () => { expect(can({ ...admin, status: "INACTIVE" }, "center:manage")).toBe(false); });
 });
 
+describe("accounting (Step 8B)", () => {
+  const adminOnly: Action[] = ["expense:manage", "payroll:manage", "pnl:view"];
+  it("expenses, pay configs, payroll runs, approval, payout and P&L are ADMIN only", () => {
+    for (const a of adminOnly) { expect(can(admin, a, {}), a).toBe(true); expect(can(teacher, a, { id: "t1", statementStatus: "PAID" }), a).toBe(false); expect(can(student, a, { id: "s1" }), a).toBe(false); }
+  });
+  it("a teacher reads only their OWN statements, and only when APPROVED or PAID (never drafts)", () => {
+    expect(can(teacher, "payroll:readOwn", { id: "t1", statementStatus: "APPROVED" })).toBe(true);
+    expect(can(teacher, "payroll:readOwn", { id: "t1", statementStatus: "PAID" })).toBe(true);
+    expect(can(teacher, "payroll:readOwn", { id: "t1", statementStatus: "DRAFT" })).toBe(false);
+    expect(can(teacher, "payroll:readOwn", { id: "t2", statementStatus: "PAID" })).toBe(false);
+    expect(can(teacher, "payroll:readOwn", { statementStatus: "PAID" })).toBe(false);
+    expect(can({ ...teacher, status: "INACTIVE" }, "payroll:readOwn", { id: "t1", statementStatus: "PAID" })).toBe(false);
+  });
+  it("students get nothing", () => { expect(can(student, "payroll:readOwn", { id: "s1", statementStatus: "PAID" })).toBe(false); });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);

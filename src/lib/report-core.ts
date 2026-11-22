@@ -1,4 +1,5 @@
 /** Report helpers: date ranges (Asia/Tashkent), aggregations, debt aging. Pure (no database), so they are unit-tested on date boundaries. */
+import { attendancePercent } from "./attendance-core";
 import { addDays, diffDays } from "./billing-core";
 import { addDaysToKey, localDateKey } from "./schedule";
 
@@ -48,7 +49,7 @@ export const percentOf = (part: number, total: number) => (total > 0 ? Math.roun
 export interface AttRec { studentId: string; groupId: string; status: string; lateMinutes: number; lessonDate: string; scheduleId: string }
 export function attendanceTally(recs: Pick<AttRec, "status">[]) {
   const present = recs.filter((r) => r.status === "PRESENT").length, absent = recs.filter((r) => r.status === "ABSENT").length, excused = recs.filter((r) => r.status === "EXCUSED").length;
-  return { present, absent, excused, total: recs.length, rate: percentOf(present, recs.length) };
+  return { present, absent, excused, total: recs.length, rate: attendancePercent(recs) }; // the one shared rule: present / (present + absent), excused excluded
 }
 /** Longest run of consecutive ABSENT lessons (records ordered by lesson date and time). Any other status ends the run. */
 export function maxAbsentRun(statuses: readonly string[]): number {

@@ -1,5 +1,6 @@
 "use client";
 
+import { RateNote } from "@/components/attendance/RateNote";
 import { ChevronLeft, ChevronRight, Flame, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { EmptyState, StatusBadge } from "@/components/admin/common";
@@ -46,6 +47,7 @@ export function StudentAttendanceView({ data, baseHref }: { data: StudentAttenda
 
   return (
     <div className="space-y-5" data-testid="student-attendance">
+      <RateNote />
       <Stagger gap={0.06} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Item><TiltCard className="card flex h-full flex-wrap items-center gap-x-4 gap-y-2 p-5">
           <ProgressRing value={data.percent ?? 0} size={84} stroke={10} color="rgb(var(--mint))"><span className="font-display text-xl font-bold" data-testid="percent">{data.percent === null ? "—" : <><AnimatedNumber value={data.percent} />%</>}</span></ProgressRing>

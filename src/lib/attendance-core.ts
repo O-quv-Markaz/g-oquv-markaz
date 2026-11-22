@@ -195,14 +195,20 @@ export function planFinalization(lesson: LessonCtx, enrolled: EnrolledPeriod[], 
 
 export interface ResultRow { status: string; lateMinutes?: number }
 
-/** present / (present + absent). EXCUSED lessons do not count either way. null when there is nothing to measure. */
-export function attendancePercent(rows: ResultRow[]): number | null {
+/**
+ * THE attendance rate, used by the sheet, student pages, group views, dashboards and reports:
+ * PRESENT / (PRESENT + ABSENT) as a whole percent. EXCUSED lessons and cancelled / holiday lessons (which have no record) are not in the
+ * denominator. null when there is nothing to measure.
+ */
+export function attendancePercent(rows: { status: string }[]): number | null {
   const present = rows.filter((r) => r.status === "PRESENT").length;
   const absent = rows.filter((r) => r.status === "ABSENT").length;
   return present + absent === 0 ? null : Math.round((present / (present + absent)) * 100);
 }
 
 /** Consecutive PRESENT lessons ending with the most recent finished one (rows newest first). EXCUSED is skipped, ABSENT ends it. */
+export const attendanceRate = attendancePercent;
+
 export function attendanceStreak(rowsNewestFirst: ResultRow[]): number {
   let n = 0;
   for (const r of rowsNewestFirst) {
