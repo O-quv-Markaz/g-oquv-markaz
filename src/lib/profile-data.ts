@@ -8,6 +8,7 @@ export function toProfileData(u: CurrentUser): ProfileData {
     id: u.id,
     role: u.role as ProfileData["role"],
     fullName: u.fullName,
+    leaderboardVisible: u.leaderboardVisible,
     bio: u.bio ?? "",
     phone: u.phone,
     email: u.email ?? "",

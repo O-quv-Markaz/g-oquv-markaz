@@ -8,6 +8,7 @@ import { ComingSoon } from "@/components/ui/ComingSoon";
 import type { Answers } from "@/lib/onboarding";
 import { DetailsForm } from "./DetailsForm";
 import { GoalsSection } from "./GoalsSection";
+import { LeaderboardPrivacy } from "./LeaderboardPrivacy";
 import { ProfileHeader } from "./ProfileHeader";
 import { SecurityForm } from "./SecurityForm";
 import type { ProfileData } from "./types";
@@ -55,6 +56,7 @@ export function ProfileView({ initial, answers, level }: { initial: ProfileData;
         <Item><DetailsForm data={data} onSaved={(d) => setData((s) => ({ ...s, ...d, avatarUrl: s.avatarUrl, coverUrl: s.coverUrl }))} /></Item>
         <div className="space-y-5">
           {student && answers && <Item><GoalsSection answers={answers} userName={data.fullName} /></Item>}
+          {student && <Item><LeaderboardPrivacy initial={data.leaderboardVisible} /></Item>}
           <Item><SecurityForm /></Item>
           <Item>
             <div className="grid gap-3">

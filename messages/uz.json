@@ -171,13 +171,20 @@
     "skills": "Koʻnikmalaringiz",
     "leaderboard": "Reyting",
     "you": "Siz",
-    "week": "Haftalik ball",
+    "week": "Shu haftadagi XP",
     "streak": "kunlik seriya",
     "gems": "olmos",
     "points": "ball",
     "level": "Daraja",
     "path": "Maqsad sari yoʻl",
-    "pathText": "{from} dan {to} gacha"
+    "pathText": "{from} dan {to} gacha",
+    "buildSkills": "Koʻnikmalaringizni oshiring",
+    "openLibrary": "Kutubxonada ochish",
+    "wordsDue": "Bugungi soʻzlar: {n} ta",
+    "wordsDueText": "Bir necha daqiqalik kartochkalar ularni xotirada saqlaydi.",
+    "wordsDoneText": "Hammasi bajarildi. Mashq boʻlimida yangi soʻzlar qoʻshing.",
+    "startReview": "Takrorlashni boshlash",
+    "openPractice": "Mashqni ochish"
   },
   "notFound": {
     "title": "Bunday sahifa yoʻq",
@@ -566,6 +573,15 @@
         "rateLimited": "Juda koʻp yuklash. Bir necha daqiqadan soʻng urining.",
         "generic": "Yuklab boʻlmadi. Qayta urining."
       }
+    },
+    "privacy": {
+      "title": "Maxfiylik",
+      "label": "Meni reytinglarda koʻrsat",
+      "onText": "Boshqa oʻquvchilar reytingda ismingiz, familiyangizning bosh harfi, rasmingiz va darajangizni koʻradi.",
+      "offText": "Boshqa oʻquvchilar sizni koʻrmaydi. Oʻz yopiq oʻrningizni esa koʻrasiz.",
+      "savedOn": "Siz reytinglarda koʻrinasiz",
+      "savedOff": "Siz reytinglardan yashirindingiz",
+      "error": "Saqlab boʻlmadi. Qayta urinib koʻring."
     }
   },
   "setPassword": {
@@ -1520,7 +1536,9 @@
       "progress": "Natijalarim",
       "materials": "Materiallar",
       "courses": "Kurslar",
-      "more": "Yana"
+      "more": "Yana",
+      "practice": "Mashq",
+      "challenges": "Musobaqalar"
     },
     "st": {
       "DRAFT": "Qoralama",
@@ -1646,7 +1664,24 @@
       "added": "{date} da qoʻshilgan",
       "by": "Muallif: {name}",
       "preview": "Bu fayl turini oldindan koʻrib boʻlmaydi. Yuklab oling.",
-      "clear": "Filtrlarni tozalash"
+      "clear": "Filtrlarni tozalash",
+      "abLoop": "A-B takrorlash",
+      "setA": "A ni belgilash",
+      "setB": "B ni belgilash",
+      "loopOn": "Takror yoniq",
+      "loopOff": "Takror oʻchiq",
+      "clearLoop": "Tozalash",
+      "recordTitle": "Oʻzingizni yozing",
+      "recordPrivacy": "Yozuvingiz faqat shu brauzer oynasida qoladi. U hech qachon yuklanmaydi va sahifani yopganingizda yoʻqoladi.",
+      "recStart": "Yozish",
+      "recAgain": "Qayta yozish",
+      "recStop": "Toʻxtatish",
+      "recPlayMine": "Mening yozuvim",
+      "recCompare": "Avval asl, keyin meniki",
+      "recDelete": "Oʻchirish",
+      "recUnsupported": "Bu brauzerda yozib olish qoʻllab-quvvatlanmaydi. Telefon yoki kompyuterda soʻnggi Chrome, Edge, Safari yoki Firefox dan HTTPS orqali foydalaning.",
+      "recDenied": "Mikrofonga ruxsat berilmadi. Brauzer sozlamalarida mikrofonga ruxsat bering va qayta urinib koʻring.",
+      "recNoMic": "Bu qurilmada mikrofon topilmadi."
     },
     "prog": {
       "title": "Natijalarim",
@@ -1871,7 +1906,8 @@
         },
         "linkPrompt": "Havola manzili (https://…)",
         "imageFail": "Rasmni yuklab boʻlmadi.",
-        "empty": "Darsni boshlash uchun blok qoʻshing."
+        "empty": "Darsni boshlash uchun blok qoʻshing.",
+        "emptyWarning": "Baʼzi matn yoki “Muhim fikrlar” bloklari boʻsh. Oʻquvchilar ularni koʻrmaydi. Matn yozing yoki ularni olib tashlang."
       },
       "soon": {
         "homework": "Topshiriqlar va baholash bilan uy vazifasi",
@@ -1912,6 +1948,256 @@
       "practice": "Bu soʻzlarni mashq qilish",
       "xp": "XP va darajalar",
       "challenges": "Musobaqalar"
+    }
+  },
+  "xp": {
+    "chip": "+{n} XP",
+    "level": "Daraja",
+    "progress": "Keyingi darajagacha",
+    "toNext": "{next}-darajagacha {n} XP",
+    "levelUpTitle": "{level}-daraja!",
+    "levelUpText": "Yangi darajaga chiqdingiz. Davom eting, har bir dars muhim!",
+    "continue": "Davom etish"
+  },
+  "notif": {
+    "title": "Bildirishnomalar",
+    "bell": "Bildirishnomalar",
+    "bellUnread": "Bildirishnomalar, {n} ta oʻqilmagan",
+    "markAll": "Hammasini oʻqilgan qilish",
+    "empty": "Hozircha bildirishnoma yoʻq. Yangi darajalar va yangiliklar shu yerda chiqadi.",
+    "viewAll": "Barcha bildirishnomalar",
+    "pageTitle": "Bildirishnomalar",
+    "pageSub": "Hisobingizdagi barcha yangiliklar.",
+    "unread": "Yangi",
+    "push": "Push, SMS va Telegram eslatmalari"
+  },
+  "lb": {
+    "title": "Reyting",
+    "subtitle": "Dars qilib, darsga qatnashib va mashq qilib XP toʻplang. Har dushanba hammasi yangidan boshlanadi.",
+    "staffSubtitle": "Oʻquvchilaringizning XP si. Toʻliq ismlar faqat xodimlarga koʻrinadi.",
+    "period": "Davr",
+    "period_week": "Shu hafta",
+    "period_month": "Shu oy",
+    "period_all": "Butun vaqt",
+    "scope_group": "Mening guruhim",
+    "scope_center": "Butun markaz",
+    "groups": "Guruhlar",
+    "level": "Daraja",
+    "you": "Siz",
+    "leading": "Siz yetakchisiz. Davom eting!",
+    "gap": "{name} dan oʻtish uchun {n} XP",
+    "count": "Reytingda {n} oʻquvchi",
+    "staffNames": "toʻliq ismlar",
+    "empty": "Reytingda hali hech kim yoʻq",
+    "emptyText": "Birinchi XP ni olish uchun dars tugating yoki soʻzlarni mashq qiling.",
+    "noGroup": "Siz hali faol guruhda emassiz",
+    "privateNote": "Siz boshqalarga koʻrinmaysiz. Oʻrningizni faqat oʻzingiz koʻrasiz. Buni profilingizda oʻzgartirishingiz mumkin."
+  },
+  "practice": {
+    "hub": {
+      "title": "Mashq",
+      "subtitle": "Soʻzlar esda qolishi uchun qisqa va aqlli mashqlar.",
+      "due": "Bugungi soʻzlar",
+      "bestStreak": "Eng uzun seriya (kun)",
+      "minutesToday": "Bugungi oʻqish daqiqalari",
+      "open": "Ochish",
+      "flashcards": {
+        "title": "Kartochkalar",
+        "text": "Soʻzlarni oraliq takrorlash bilan takrorlang. Qiyin soʻzlar tezroq, oson soʻzlar keyinroq qaytadi."
+      },
+      "drills": {
+        "title": "Lugʻat mashqlari",
+        "text": "Tanlang, yozing, tinglang va juftlang. Soʻzlarni eslab qolishning besh yoʻli."
+      },
+      "methods": {
+        "title": "Oʻrganish usullari",
+        "text": "Haqiqatan ishlaydigan oddiy usullar, har biri qisqa qoʻllanma bilan."
+      },
+      "shadowing": {
+        "title": "Shadowing",
+        "text": "Istalgan audioni oching, iborani takrorlang va asl nusxa yoniga oʻz ovozingizni yozing."
+      },
+      "focus": {
+        "title": "Diqqat taymeri",
+        "text": "Tinch va diqqat bilan oʻqish uchun Pomodoro taymeri."
+      },
+      "challenges": {
+        "title": "Musobaqalar",
+        "text": "Oʻqituvchingizdan viktorinalar va sinfdoshlar bilan bellashuvlar."
+      },
+      "soonTitle": "Tez kunda",
+      "soon": {
+        "ai": "AI repetitor bilan suhbat",
+        "speaking": "AI orqali nutq va talaffuz tahlili",
+        "grammar": "Grammatika mashqlari",
+        "dictation": "Diktant",
+        "games": "Qoʻshimcha soʻz oʻyinlari",
+        "wotd": "Kun soʻzi",
+        "badges": "Yutuq nishonlari",
+        "reminders": "Telegram va push eslatmalar"
+      }
+    },
+    "fc": {
+      "title": "Kartochkalar",
+      "subtitle": "Agʻdaring, oʻylang, baholang. Har turda 20 tagacha kartochka.",
+      "backToHub": "Mashqqa qaytish",
+      "deckDue": "Bugungi takrorlar",
+      "deckNew": "Yangi soʻzlar",
+      "byCourse": "Kurslar boʻyicha",
+      "lessons": "Darslar",
+      "deckCounts": "{due} ta takror · {fresh} ta yangi",
+      "start": "Boshlash",
+      "emptyTitle": "Mashq qilish uchun soʻz yoʻq",
+      "emptyText": "Darslarda lugʻat boʻlsa, soʻzlar shu yerda paydo boʻladi. Boshlash uchun darsni oching.",
+      "goLearn": "Darslarga oʻtish",
+      "nothingHere": "Bu toʻplamda hozir takrorlanadigan narsa yoʻq.",
+      "startError": "Boshlab boʻlmadi. Qayta urinib koʻring.",
+      "reviewError": "Javobni saqlab boʻlmadi. Qayta urinib koʻring.",
+      "slowDown": "Sal sekinroq, keyin qayta urinib koʻring.",
+      "quit": "Toʻplamlarga qaytish",
+      "flip": "Kartochkani agʻdarish",
+      "flipHint": "Agʻdarish uchun kartochkani bosing yoki Probel tugmasini bosing",
+      "rateHint": "Qanchalik bilar edingiz? 1, 2, 3 tugmalari",
+      "new": "Yangi",
+      "listen": "Tinglash",
+      "rate_again": "Bilmadim",
+      "rate_almost": "Deyarli",
+      "rate_good": "Bilardim",
+      "doneTitle": "Tur tugadi!",
+      "doneText": "Siz {n} ta kartochkani takrorladingiz.",
+      "xpEarned": "+{n} XP oldingiz",
+      "again": "Yana bir tur"
+    },
+    "drill": {
+      "title": "Lugʻat mashqlari",
+      "subtitle": "Rejimni tanlang. Har turda 10 tadan 15 tagacha savol.",
+      "backToHub": "Mashqqa qaytish",
+      "mode_translation": "Tarjimani tanlang",
+      "mode_translation_text": "Inglizcha soʻzni koʻring, tarjimasini tanlang.",
+      "mode_english": "Inglizcha soʻzni tanlang",
+      "mode_english_text": "Tarjimani koʻring, inglizcha soʻzni tanlang.",
+      "mode_type": "Soʻzni yozing",
+      "mode_type_text": "Inglizcha soʻzni yozing. Uzun soʻzlardagi bitta kichik xato kechiriladi.",
+      "mode_listening": "Tinglash",
+      "mode_listening_text": "Soʻzni eshiting, soʻng tanlang yoki yozing.",
+      "mode_match": "Juftlarni topish",
+      "mode_match_text": "Soʻzni, keyin uning tarjimasini bosing. Vaqtga ulguring.",
+      "emptyTitle": "Soʻzlar hali yetarli emas",
+      "emptyText": "Mashq uchun kamida 4 ta soʻz kerak. Lugʻati bor darslarni oching va qaytib keling.",
+      "goLearn": "Darslarga oʻtish",
+      "notEnough": "Mashqni boshlash uchun kamida 4 ta soʻz kerak.",
+      "slowDown": "Sal sekinroq, keyin qayta urinib koʻring.",
+      "startError": "Boshlab boʻlmadi. Qayta urinib koʻring.",
+      "answerError": "Javobni tekshirib boʻlmadi. Qayta urinib koʻring.",
+      "finishError": "Yakunlab boʻlmadi. Qayta urinib koʻring.",
+      "qTranslation": "Bu soʻz nimani anglatadi?",
+      "qEnglish": "Bu qaysi inglizcha soʻz?",
+      "qType": "Inglizcha soʻzni yozing",
+      "qListening": "Eshiting va javob bering",
+      "play": "Soʻzni ijro etish",
+      "noSpeech": "Brauzeringiz soʻzlarni ovoz chiqarib oʻqiy olmaydi.",
+      "typeHere": "Shu yerga yozing",
+      "check": "Tekshirish",
+      "correct": "Toʻgʻri!",
+      "almost": "Deyarli toʻgʻri, bitta kichik xato",
+      "wrong": "Toʻgʻri emas",
+      "answerWas": "Toʻgʻri javob",
+      "next": "Keyingisi",
+      "finish": "Natijalarni koʻrish",
+      "matchHint": "Soʻzni, keyin juftini bosing",
+      "doneGood": "Ajoyib tur!",
+      "doneTry": "Mashq qilishda davom eting!",
+      "score": "{n} tadan {c} tasi toʻgʻri",
+      "xpEarned": "+{n} XP oldingiz",
+      "xpLimit": "Kunlik mashq XP chegarasiga yetdingiz. Ertaga qaytib keling.",
+      "xpNeed": "XP olish uchun 10 va undan koʻp savolda kamida 70% natija kerak.",
+      "mistakes": "Xatolaringizni koʻrib chiqing",
+      "mistakesNote": "Bu soʻzlar 1-qutiga qaytadi va ertaga yana chiqadi.",
+      "yourAnswer": "Sizning javobingiz",
+      "again": "Yana bir tur"
+    },
+    "focus": {
+      "title": "Diqqat taymeri",
+      "subtitle": "Diqqat bilan oʻqing, keyin dam oling.",
+      "backToHub": "Mashqqa qaytish",
+      "focus": "Diqqat",
+      "break": "Tanaffus",
+      "length": "Davomiyligi",
+      "min": "daq",
+      "focusNow": "Diqqatni jamlang",
+      "breakNow": "Dam oling",
+      "start": "Boshlash",
+      "resume": "Davom etish",
+      "pause": "Pauza",
+      "reset": "Boshidan",
+      "chime": "Oxirida ovoz",
+      "noXp": "Diqqat taymeri XP bermaydi va oʻqish vaqtiga qoʻshilmaydi. Bu shunchaki yordamchi.",
+      "endFocus": "Diqqat turi tugadi. Dam olish vaqti!",
+      "endBreak": "Tanaffus tugadi. Diqqatni jamlaymizmi?",
+      "startBreak": "Tanaffusni boshlash",
+      "startFocus": "Diqqatni boshlash"
+    },
+    "methods": {
+      "title": "Oʻrganish usullari",
+      "subtitle": "Oʻrganishni tezroq va osonroq qiladigan usullar. Bittasini tanlang va bugunoq sinab koʻring.",
+      "backToHub": "Mashqqa qaytish",
+      "tryIt": "Sinab koʻrish",
+      "spaced": {
+        "title": "Oraliq takrorlash",
+        "intro": "Soʻzni unutishdan sal oldin takrorlang. Har bir toʻgʻri takror keyingisini uzoqroqqa suradi.",
+        "s1": "Kartochkalarni oching va bugungi soʻzlar turini boshlang.",
+        "s2": "Kartochkani agʻdaring va rostgoʻylik bilan baholang: bilmadim, deyarli, bilardim.",
+        "s3": "Har kuni qaytib keling. Kartochkalar 1, 2, 4, 8 va 16 kunlik oraliqda qaytadi."
+      },
+      "recall": {
+        "title": "Faol eslash",
+        "intro": "Soʻzni xotiradan chiqarish uni yana oʻqishdan koʻra koʻproq oʻrgatadi.",
+        "s1": "Tarjimani yoping va avval soʻzni oʻzingiz aytishga urining.",
+        "s2": "Roʻyxatga qarab turish oʻrniga “Soʻzni yozing” mashqidan foydalaning.",
+        "s3": "Javobingizni tekshiring, xato qilgan soʻzlarni keyinroq qayta sinang."
+      },
+      "shadowing": {
+        "title": "Shadowing",
+        "intro": "Ritm va talaffuzni olish uchun ona tilida soʻzlovchi yozuvi bilan birga, yarim soniya ortda qolib gapiring.",
+        "s1": "Dars yoki kutubxonadagi audioni oching, kerak boʻlsa sekinlashtiring.",
+        "s2": "A-B takrorlash tugmalari bilan bitta qisqa iborani aylantiring.",
+        "s3": "Oʻz ovozingizni yozing va asl nusxa bilan solishtiring."
+      },
+      "pomodoro": {
+        "title": "Pomodoro diqqat seanslari",
+        "intro": "Qisqa, diqqatli turlar va haqiqiy tanaffuslar miyani tetik tutadi.",
+        "s1": "25 daqiqani tanlang va telefonni chetga qoʻying.",
+        "s2": "Halqa toʻlguncha bitta ish bilan shugʻullaning.",
+        "s3": "5 daqiqa dam oling va yana boshlang."
+      },
+      "chunks": {
+        "title": "Boʻlaklab oʻrganish",
+        "intro": "Kichik boʻlaklar uzun roʻyxatlardan koʻra osonroq eslab qolinadi.",
+        "s1": "Bir vaqtda 30 ta emas, 5–7 ta yangi soʻz oʻrganing.",
+        "s2": "Yakka soʻzlarni emas, “look forward to” kabi butun iboralarni oʻrganing.",
+        "s3": "Yangisini qoʻshishdan oldin ertasi kuni har bir boʻlakni takrorlang."
+      },
+      "mnemonics": {
+        "title": "Mnemonika va soʻz assotsiatsiyalari",
+        "intro": "Yangi soʻzni siz allaqachon biladigan rasm, tovush yoki hikoyaga bogʻlang.",
+        "s1": "Oʻzbek yoki rus tilidagi oʻxshash eshitiladigan soʻzni toping.",
+        "s2": "Ikkalasini birlashtiradigan kulgili rasmni tasavvur qiling.",
+        "s3": "Rasmni ovoz chiqarib ayting, keyin kartochkani agʻdarib tekshiring."
+      },
+      "input": {
+        "title": "Har kuni tinglash va oʻqish",
+        "intro": "Asosan tushunadigan narsalarni tinglash va oʻqish ingliz tilini tabiiy oʻstiradi.",
+        "s1": "Kutubxonadan biroz oson materialni tanlang.",
+        "s2": "Har kuni 10–15 daqiqa oʻqing yoki tinglang.",
+        "s3": "Har bir notanish soʻzda toʻxtamang. Mazmundan taxmin qiling."
+      },
+      "aloud": {
+        "title": "Ovoz chiqarib gapiring",
+        "intro": "Faqat koʻzga emas, ogʻizga ham mashq kerak.",
+        "s1": "Dars gaplarini sekin va aniq ovoz chiqarib oʻqing.",
+        "s2": "Kuningizni inglizcha oʻzingizga yoki doʻstingizga aytib bering.",
+        "s3": "Qisqa xabar yozib oling va qayta eshiting."
+      }
     }
   }
 }

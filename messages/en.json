@@ -171,13 +171,20 @@
     "skills": "Your skills",
     "leaderboard": "Leaderboard",
     "you": "You",
-    "week": "Points this week",
+    "week": "XP this week",
     "streak": "day streak",
     "gems": "gems",
     "points": "points",
     "level": "Level",
     "path": "Path to your target",
-    "pathText": "{from} to {to}"
+    "pathText": "{from} to {to}",
+    "buildSkills": "Build your skills",
+    "openLibrary": "Open in Library",
+    "wordsDue": "Words due today: {n}",
+    "wordsDueText": "A few minutes of flashcards keeps them in your memory.",
+    "wordsDoneText": "All caught up. Add new words in Practice.",
+    "startReview": "Start review",
+    "openPractice": "Open Practice"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -566,6 +573,15 @@
         "rateLimited": "Too many uploads. Try again in a few minutes.",
         "generic": "The upload failed. Try again."
       }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "label": "Show me on leaderboards",
+      "onText": "Other students can see your first name, last initial, avatar and level on the leaderboard.",
+      "offText": "Other students cannot see you. You still see your own private rank.",
+      "savedOn": "You are visible on leaderboards",
+      "savedOff": "You are hidden from leaderboards",
+      "error": "Could not save. Please try again."
     }
   },
   "setPassword": {
@@ -1520,7 +1536,9 @@
       "progress": "Progress",
       "materials": "Materials",
       "courses": "Courses",
-      "more": "More"
+      "more": "More",
+      "practice": "Practice",
+      "challenges": "Challenges"
     },
     "st": {
       "DRAFT": "Draft",
@@ -1646,7 +1664,24 @@
       "added": "Added {date}",
       "by": "By {name}",
       "preview": "Preview not available for this file type. Use Download.",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "abLoop": "A-B repeat",
+      "setA": "Set A",
+      "setB": "Set B",
+      "loopOn": "Loop on",
+      "loopOff": "Loop off",
+      "clearLoop": "Clear",
+      "recordTitle": "Record yourself",
+      "recordPrivacy": "Your recording stays in this browser tab only. It is never uploaded and disappears when you close the page.",
+      "recStart": "Record",
+      "recAgain": "Record again",
+      "recStop": "Stop",
+      "recPlayMine": "My recording",
+      "recCompare": "Original, then mine",
+      "recDelete": "Delete",
+      "recUnsupported": "Recording is not supported in this browser. On a phone or computer, use a recent Chrome, Edge, Safari or Firefox, over HTTPS.",
+      "recDenied": "Microphone access was blocked. Allow the microphone in your browser settings and try again.",
+      "recNoMic": "No microphone was found on this device."
     },
     "prog": {
       "title": "My progress",
@@ -1871,7 +1906,8 @@
         },
         "linkPrompt": "Link address (https://…)",
         "imageFail": "The image could not be uploaded.",
-        "empty": "Add a block to start this lesson."
+        "empty": "Add a block to start this lesson.",
+        "emptyWarning": "Some text or key-points blocks are empty. Students will not see them. Write something or remove them."
       },
       "soon": {
         "homework": "Homework with submissions and grading",
@@ -1912,6 +1948,256 @@
       "practice": "Practice these words",
       "xp": "XP and levels",
       "challenges": "Challenges"
+    }
+  },
+  "xp": {
+    "chip": "+{n} XP",
+    "level": "Level",
+    "progress": "Progress to the next level",
+    "toNext": "{n} XP to Level {next}",
+    "levelUpTitle": "Level {level}!",
+    "levelUpText": "You levelled up. Keep going, every lesson counts!",
+    "continue": "Keep going"
+  },
+  "notif": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {n} unread",
+    "markAll": "Mark all read",
+    "empty": "No notifications yet. Level-ups and news will show up here.",
+    "viewAll": "See all notifications",
+    "pageTitle": "Notifications",
+    "pageSub": "Everything that happened in your account.",
+    "unread": "New",
+    "push": "Push, SMS and Telegram reminders"
+  },
+  "lb": {
+    "title": "Leaderboard",
+    "subtitle": "Earn XP by learning, attending class and practising. Everyone starts fresh every Monday.",
+    "staffSubtitle": "XP of your students. Full names are shown to staff only.",
+    "period": "Time period",
+    "period_week": "This week",
+    "period_month": "This month",
+    "period_all": "All time",
+    "scope_group": "My group",
+    "scope_center": "Whole center",
+    "groups": "Groups",
+    "level": "Level",
+    "you": "You",
+    "leading": "You are in the lead. Keep it up!",
+    "gap": "{n} XP to pass {name}",
+    "count": "{n} students on this board",
+    "staffNames": "full names",
+    "empty": "No one is on the board yet",
+    "emptyText": "Complete a lesson or practise words to earn your first XP.",
+    "noGroup": "You are not in an active group yet",
+    "privateNote": "You are hidden from others. Only you can see your rank. You can change this in your profile."
+  },
+  "practice": {
+    "hub": {
+      "title": "Practice",
+      "subtitle": "Short, smart exercises that make words stay in your head.",
+      "due": "Words due today",
+      "bestStreak": "Best streak (days)",
+      "minutesToday": "Study minutes today",
+      "open": "Open",
+      "flashcards": {
+        "title": "Flashcards",
+        "text": "Review your words with spaced repetition. Hard words come back sooner, easy ones later."
+      },
+      "drills": {
+        "title": "Vocabulary drills",
+        "text": "Choose, type, listen and match. Five ways to make words stick."
+      },
+      "methods": {
+        "title": "Learning methods",
+        "text": "Simple study techniques that really work, each with a quick how-to."
+      },
+      "shadowing": {
+        "title": "Shadowing",
+        "text": "Open any audio, loop a phrase and record yourself next to the original."
+      },
+      "focus": {
+        "title": "Focus timer",
+        "text": "A Pomodoro timer to study in calm, focused rounds."
+      },
+      "challenges": {
+        "title": "Challenges",
+        "text": "Quizzes from your teacher and duels with classmates."
+      },
+      "soonTitle": "Coming soon",
+      "soon": {
+        "ai": "AI tutor chat",
+        "speaking": "AI speaking and pronunciation feedback",
+        "grammar": "Grammar exercises",
+        "dictation": "Dictation",
+        "games": "More word games",
+        "wotd": "Word of the day",
+        "badges": "Achievement badges",
+        "reminders": "Telegram and push reminders"
+      }
+    },
+    "fc": {
+      "title": "Flashcards",
+      "subtitle": "Flip, think, rate. Up to 20 cards per round.",
+      "backToHub": "Back to Practice",
+      "deckDue": "Due today",
+      "deckNew": "New words",
+      "byCourse": "By course",
+      "lessons": "Lessons",
+      "deckCounts": "{due} due · {fresh} new",
+      "start": "Start",
+      "emptyTitle": "No words to practise yet",
+      "emptyText": "Words appear here when your lessons have vocabulary. Open a lesson to get started.",
+      "goLearn": "Go to lessons",
+      "nothingHere": "Nothing to review in this deck right now.",
+      "startError": "Could not start. Please try again.",
+      "reviewError": "Could not save that answer. Please try again.",
+      "slowDown": "Slow down a little and try again.",
+      "quit": "Back to decks",
+      "flip": "Flip the card",
+      "flipHint": "Tap the card or press Space to flip",
+      "rateHint": "How well did you know it? Keys 1, 2, 3",
+      "new": "New",
+      "listen": "Listen",
+      "rate_again": "Didn't know",
+      "rate_almost": "Almost",
+      "rate_good": "Knew it",
+      "doneTitle": "Round complete!",
+      "doneText": "You reviewed {n} cards.",
+      "xpEarned": "+{n} XP earned",
+      "again": "Another round"
+    },
+    "drill": {
+      "title": "Vocabulary drills",
+      "subtitle": "Pick a mode. Each round has 10 to 15 questions.",
+      "backToHub": "Back to Practice",
+      "mode_translation": "Choose the translation",
+      "mode_translation_text": "See an English word, pick its translation.",
+      "mode_english": "Choose the English word",
+      "mode_english_text": "See the translation, pick the English word.",
+      "mode_type": "Type the word",
+      "mode_type_text": "Write the English word. One small typo is forgiven in longer words.",
+      "mode_listening": "Listening",
+      "mode_listening_text": "Hear a word, then choose or type it.",
+      "mode_match": "Match pairs",
+      "mode_match_text": "Tap a word, then its translation. Beat the clock.",
+      "emptyTitle": "Not enough words yet",
+      "emptyText": "Drills need at least 4 words. Open lessons that have vocabulary and come back.",
+      "goLearn": "Go to lessons",
+      "notEnough": "You need at least 4 words to start a drill.",
+      "slowDown": "Slow down a little and try again.",
+      "startError": "Could not start. Please try again.",
+      "answerError": "Could not check that answer. Please try again.",
+      "finishError": "Could not finish. Please try again.",
+      "qTranslation": "What does this word mean?",
+      "qEnglish": "Which English word is this?",
+      "qType": "Type the English word",
+      "qListening": "Listen and answer",
+      "play": "Play the word",
+      "noSpeech": "Your browser cannot read words aloud.",
+      "typeHere": "Type here",
+      "check": "Check",
+      "correct": "Correct!",
+      "almost": "Almost correct, one small typo",
+      "wrong": "Not quite",
+      "answerWas": "Right answer",
+      "next": "Next",
+      "finish": "See results",
+      "matchHint": "Tap a word, then its pair",
+      "doneGood": "Great round!",
+      "doneTry": "Keep practising!",
+      "score": "{c} of {n} correct",
+      "xpEarned": "+{n} XP earned",
+      "xpLimit": "Daily drill XP limit reached. Come back tomorrow.",
+      "xpNeed": "Get at least 70% in 10 or more questions to earn XP.",
+      "mistakes": "Review your mistakes",
+      "mistakesNote": "These words go back to box 1 and return tomorrow.",
+      "yourAnswer": "Your answer",
+      "again": "Another round"
+    },
+    "focus": {
+      "title": "Focus timer",
+      "subtitle": "Study in focused rounds, then rest.",
+      "backToHub": "Back to Practice",
+      "focus": "Focus",
+      "break": "Break",
+      "length": "Length",
+      "min": "min",
+      "focusNow": "Stay focused",
+      "breakNow": "Take a break",
+      "start": "Start",
+      "resume": "Resume",
+      "pause": "Pause",
+      "reset": "Reset",
+      "chime": "Sound at the end",
+      "noXp": "The focus timer gives no XP and does not count as study time. It is just a helper.",
+      "endFocus": "Focus round done. Time for a break!",
+      "endBreak": "Break is over. Ready to focus?",
+      "startBreak": "Start a break",
+      "startFocus": "Start focusing"
+    },
+    "methods": {
+      "title": "Learning methods",
+      "subtitle": "Techniques that make learning faster and easier. Pick one and try it today.",
+      "backToHub": "Back to Practice",
+      "tryIt": "Try it",
+      "spaced": {
+        "title": "Spaced repetition",
+        "intro": "Review a word just before you would forget it. Each correct review pushes the next one further away.",
+        "s1": "Open Flashcards and start a round of due words.",
+        "s2": "Flip the card and rate honestly: didn't know, almost, knew it.",
+        "s3": "Come back every day. Cards return at 1, 2, 4, 8 and 16 day intervals."
+      },
+      "recall": {
+        "title": "Active recall",
+        "intro": "Pulling a word out of your memory teaches you more than reading it again.",
+        "s1": "Cover the translation and try to say the word first.",
+        "s2": "Use the Type the word drill instead of just looking at lists.",
+        "s3": "Check your answer, then try the missed words again later."
+      },
+      "shadowing": {
+        "title": "Shadowing",
+        "intro": "Speak along with a native recording, a half second behind, to copy rhythm and sound.",
+        "s1": "Open a lesson or library audio and slow it down if needed.",
+        "s2": "Loop one short phrase with the A-B repeat buttons.",
+        "s3": "Record yourself and compare it with the original."
+      },
+      "pomodoro": {
+        "title": "Pomodoro focus sessions",
+        "intro": "Short, focused rounds with real breaks keep your mind fresh.",
+        "s1": "Pick 25 minutes and put your phone away.",
+        "s2": "Study one thing until the ring is full.",
+        "s3": "Take a 5 minute break, then start again."
+      },
+      "chunks": {
+        "title": "Learning in chunks",
+        "intro": "Small pieces are easier to remember than long lists.",
+        "s1": "Learn 5 to 7 new words at a time, not 30.",
+        "s2": "Learn whole phrases like “look forward to”, not single words.",
+        "s3": "Repeat each chunk the next day before adding new ones."
+      },
+      "mnemonics": {
+        "title": "Mnemonics and word associations",
+        "intro": "Connect a new word to a picture, a sound or a story you already know.",
+        "s1": "Find a word in Uzbek or Russian that sounds similar.",
+        "s2": "Imagine a funny picture that joins the two.",
+        "s3": "Say the picture out loud, then flip the flashcard to test it."
+      },
+      "input": {
+        "title": "Daily listening and reading",
+        "intro": "Listening and reading things you mostly understand builds your English naturally.",
+        "s1": "Pick something slightly easy from the library.",
+        "s2": "Read or listen for 10 to 15 minutes every day.",
+        "s3": "Do not stop for every unknown word. Guess from the context."
+      },
+      "aloud": {
+        "title": "Speak out loud",
+        "intro": "Your mouth needs practice too, not only your eyes.",
+        "s1": "Read your lesson sentences out loud, slowly and clearly.",
+        "s2": "Describe your day in English to yourself or a friend.",
+        "s3": "Record a short message and listen to it again."
+      }
     }
   }
 }

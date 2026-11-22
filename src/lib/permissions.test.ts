@@ -184,6 +184,35 @@ describe("learning content (Step 6)", () => {
   });
 });
 
+describe("XP, leaderboards, notifications, practice (Step 7A)", () => {
+  it("students touch only their own xp, cards, notifications and privacy switch", () => {
+    for (const a of ["xp:readOwn", "practice:use", "notification:own", "leaderboard:privacy"] as Action[]) {
+      expect(can(student, a, { id: "s1" }), a).toBe(true);
+      expect(can(student, a, { id: "s2" }), a).toBe(false);
+      expect(can(student, a, {}), a).toBe(false);
+    }
+  });
+  it("leaderboards: student own group only, teacher own groups only, admin all; full names only for staff", () => {
+    expect(can(student, "leaderboard:group", { memberIds: ["s1", "s2"] })).toBe(true);
+    expect(can(student, "leaderboard:group", { memberIds: ["s2"] })).toBe(false);
+    expect(can(student, "leaderboard:center")).toBe(true);
+    expect(can(student, "leaderboard:fullNames")).toBe(false);
+    expect(can(teacher, "leaderboard:group", { teacherId: "t1" })).toBe(true);
+    expect(can(teacher, "leaderboard:group", { teacherId: "t2" })).toBe(false);
+    expect(can(teacher, "leaderboard:center")).toBe(false);
+    expect(can(teacher, "leaderboard:fullNames")).toBe(true);
+    expect(can(admin, "leaderboard:center")).toBe(true);
+    expect(can(admin, "leaderboard:group", { teacherId: "anyone" })).toBe(true);
+  });
+  it("teachers cannot practice or change student privacy; notifications are own-only", () => {
+    expect(can(teacher, "practice:use", { id: "t1" })).toBe(false);
+    expect(can(teacher, "leaderboard:privacy", { id: "t1" })).toBe(false);
+    expect(can(teacher, "notification:own", { id: "t1" })).toBe(true);
+    expect(can(teacher, "notification:own", { id: "t2" })).toBe(false);
+    expect(can({ ...student, status: "INACTIVE" }, "practice:use", { id: "s1" })).toBe(false);
+  });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);

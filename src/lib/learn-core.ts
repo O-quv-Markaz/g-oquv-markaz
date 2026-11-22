@@ -44,6 +44,8 @@ export function parseBlocks(raw: string | null | undefined): LessonBlocks {
   try { const r = lessonBlocksSchema.safeParse(JSON.parse(raw ?? "")); return r.success ? r.data : EMPTY_BLOCKS; } catch { return EMPTY_BLOCKS; }
 }
 export const stringifyBlocks = (b: LessonBlocks) => JSON.stringify(lessonBlocksSchema.parse(b));
+/** Text and "Key points" blocks with no real text: hidden from students, flagged to the teacher. */
+export const isEmptyTextBlock = (b: Block) => (b.type === "text" || b.type === "callout") && b.markdown.trim() === "";
 /** Ids of library materials referenced by a lesson (audio + attachments). */
 export function materialRefs(b: LessonBlocks): string[] {
   const ids = new Set<string>();

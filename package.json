@@ -21,6 +21,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy",
     "create-admin": "tsx --env-file=.env scripts/create-admin.ts",
+    "xp:backfill": "tsx --conditions=react-server --env-file=.env scripts/xp-backfill.ts",
     "db:seed:demo": "tsx --env-file=.env scripts/seed-demo.ts",
     "db:seed:demo:reset": "tsx --env-file=.env scripts/seed-demo.ts --reset",
     "e2e:landing": "cross-env BASE=http://localhost:3000 node scripts/e2e-step5-landing.cjs",

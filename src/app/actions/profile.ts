@@ -2,7 +2,10 @@
 
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/db";
+import { clearLeaderboardCache } from "@/lib/leaderboard";
+import { can } from "@/lib/permissions";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { normalizeSearch } from "@/lib/search";
 import { userForAction } from "@/lib/session";
@@ -64,4 +67,15 @@ export async function setPreferenceAction(pref: { locale?: string; theme?: strin
   if (pref.locale && ["en", "uz", "ru"].includes(pref.locale)) data.preferredLocale = pref.locale;
   if (pref.theme && ["light", "dark"].includes(pref.theme)) data.preferredTheme = pref.theme;
   if (Object.keys(data).length) await db.user.update({ where: { id: user.id }, data });
+}
+
+/** "Show me on leaderboards": a student changes ONLY their own switch. */
+export async function setLeaderboardVisibleAction(visible: unknown): Promise<{ ok: boolean }> {
+  const user = await userForAction(["STUDENT"]);
+  const v = z.boolean().safeParse(visible);
+  if (!user || !v.success || !can(user, "leaderboard:privacy", { id: user.id })) return { ok: false };
+  await db.user.update({ where: { id: user.id }, data: { leaderboardVisible: v.data } });
+  clearLeaderboardCache();
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

@@ -9,7 +9,7 @@ import { Field, TextInput, useErrorText } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Link, useRouter } from "@/i18n/navigation";
-import { toEmbedUrl, type Block } from "@/lib/learn-core";
+import { isEmptyTextBlock, toEmbedUrl, type Block } from "@/lib/learn-core";
 import { parseVocabPaste } from "@/lib/learn-validation";
 import { ACCEPT } from "@/lib/upload-client";
 import { cn } from "@/lib/utils";
@@ -129,6 +129,7 @@ export function LessonEditor({ courseId, lesson, initialBlocks, initialVocab, ma
             <Field label={t("minutes")} error={err(errors.estimatedMinutes)} htmlFor="l-min"><TextInput id="l-min" type="number" min={1} max={600} value={minutes} onChange={(e) => { setMinutes(Number(e.target.value)); touch(); }} invalid={!!errors.estimatedMinutes} data-testid="l-minutes" /></Field>
           </div>
           {errors.blocks && <p role="alert" className="rounded-2xl bg-pink/10 px-4 py-3 font-semibold text-pink">{err(errors.blocks)}</p>}
+          {blocks.some(isEmptyTextBlock) && <p role="status" data-testid="empty-block-warning" className="rounded-2xl bg-sun/20 px-4 py-3 text-sm font-semibold text-[#8a6100] ring-1 ring-sun/50 dark:text-sun">{t("emptyWarning")}</p>}
           {blocks.length === 0 && <p className="rounded-2xl bg-surface-2 px-4 py-6 text-center text-muted ring-1 ring-line">{t("empty")}</p>}
           <ol className="space-y-4">
             {blocks.map((b, i) => (

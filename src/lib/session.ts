@@ -12,7 +12,7 @@ export const safeUserSelect = {
   bio: true, dateOfBirth: true, gender: true, region: true, district: true, address: true,
   guardianPhone: true, interests: true, preferredLocale: true, preferredTheme: true,
   points: true, streakDays: true, onboardingCompletedAt: true, createdAt: true,
-  status: true, mustChangePassword: true,
+  status: true, mustChangePassword: true, leaderboardVisible: true,
 } as const;
 
 export async function getCurrentUser() {

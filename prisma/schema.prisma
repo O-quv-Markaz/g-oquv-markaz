@@ -47,6 +47,12 @@ model User {
   taughtGroups     Group[]            @relation("GroupTeacher")
   attendance       Attendance[]
   xpEvents         XpEvent[]
+  stats            UserStats?
+  notifications    Notification[]
+  cardStates       CardState[]
+  reviewLogs       ReviewLog[]
+  drillSessions    DrillSession[]
+  leaderboardVisible Boolean         @default(true)
   announcements    Announcement[]
   auditLogs        AuditLog[]
   invoices         Invoice[]          @relation("StudentInvoices")
@@ -140,14 +146,102 @@ model GroupSchedule {
 // ---------- Attendance (Step 4) ----------
 // ---------- Learning & gamification (Steps 6-7) ----------
 model XpEvent {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  points    Int
-  reason    String
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points     Int
+  reason     String
+  /// LESSON | DAILY_GOAL | ATTENDANCE | FLASHCARD | DRILL (Step 7B adds QUIZ, DUEL). Plain string, no enum.
+  source     String   @default("LEGACY")
+  entityType String?
+  entityId   String?
+  /// source + entity + date where relevant; unique so an award can never be given twice
+  dedupeKey  String?  @unique
+  /// Asia/Tashkent calendar day (YYYY-MM-DD), used for daily caps
+  dayKey     String   @default("")
+  createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+  @@index([createdAt, userId, points])
+  @@index([userId, source, dayKey])
+}
+
+model UserStats {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalXp   Int      @default(0)
+  level     Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@index([totalXp])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  /// JSON string with the values the translated template needs
+  payload   String    @default("{}")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model CardState {
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyItemId String
+  vocabularyItem   VocabularyItem  @relation(fields: [vocabularyItemId], references: [id], onDelete: Cascade)
+  box              Int             @default(1)
+  dueAt            DateTime
+  reps             Int             @default(0)
+  lapses           Int             @default(0)
+  lastReviewedAt   DateTime?
+
+  @@unique([userId, vocabularyItemId])
+  @@index([userId, dueAt])
+}
+
+/// One vocabulary drill. The questions (WITH the correct answers) live only here on the server; the client gets them without answers.
+model DrillSession {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// translation | english | type | listening | match
+  mode        String
+  /// JSON array of questions incl. correct answers
+  questions   String
+  /// JSON object: question index -> {ok, at}
+  answers     String    @default("{}")
+  total       Int
+  correct     Int       @default(0)
+  xpAwarded   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([userId, createdAt])
+}
+
+model ReviewLog {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyItemId String
+  /// FLASHCARD | DRILL
+  kind             String   @default("FLASHCARD")
+  /// again | almost | good (flashcards) or wrong | right (drills)
+  rating           String
+  boxBefore        Int
+  boxAfter         Int
+  dayKey           String
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, dayKey])
 }
 
 model Quiz {
@@ -387,6 +481,7 @@ model VocabularyItem {
   translationUz String @default("")
   translationRu String @default("")
   example       String @default("")
+  cardStates    CardState[]
 
   @@index([lessonId, order])
 }

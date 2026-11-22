@@ -15,7 +15,9 @@ export type Action =
   | "payment:read" | "payment:record" | "payment:void" | "invoice:adjust" | "billing:manage" | "settings:billing"
   | "billing:list" | "billing:readGroup" | "billing:readCenter"
   // Step 6: learning area and materials library (payment status never affects any of these)
-  | "content:create" | "content:edit" | "content:view" | "content:visibilityAll" | "content:assign" | "learning:progress" | "progress:record" | "settings:learning";
+  | "content:create" | "content:edit" | "content:view" | "content:visibilityAll" | "content:assign" | "learning:progress" | "progress:record" | "settings:learning"
+  // Step 7A: XP, leaderboards, notifications, practice. Students only ever touch their OWN xp / cards / notifications / settings.
+  | "xp:readOwn" | "notification:own" | "practice:use" | "leaderboard:group" | "leaderboard:center" | "leaderboard:fullNames" | "leaderboard:privacy";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -99,6 +101,13 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return (res.targetTeacherIds ?? []).every((t) => t === actor.id);
       case "learning:progress":
         return owns;
+      // Step 7A: a teacher sees leaderboards of their OWN groups (with full names), never the whole center; notifications are their own
+      case "leaderboard:group":
+        return owns;
+      case "leaderboard:fullNames":
+        return true;
+      case "notification:own":
+        return res.id === actor.id;
       default:
         return false; // teacher:* management, student writes, override conflicts, all money actions
     }
@@ -119,7 +128,15 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "content:view":
         return res.entitled === true && res.published === true; // PUBLISHED and visible to ALL or one of their ACTIVE groups
       case "progress:record":
+      case "xp:readOwn":
+      case "practice:use":
+      case "notification:own":
+      case "leaderboard:privacy":
         return res.id === actor.id;
+      case "leaderboard:group":
+        return !!res.memberIds?.includes(actor.id); // only their own ACTIVE group
+      case "leaderboard:center":
+        return true; // students see the whole-center board (privacy-limited fields only)
       default:
         return false;
     }

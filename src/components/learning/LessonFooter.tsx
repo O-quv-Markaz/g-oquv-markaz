@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { emitXp } from "@/lib/xp-client";
 import { completeLessonAction } from "@/app/actions/learning";
 import { Button } from "@/components/ui/Button";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -21,6 +22,7 @@ export function LessonFooter({ lessonId, courseId, completed, prev, next }: { le
       if (!r.ok) return void toast.error(t("fileHidden"));
       setDone(true); setInfo(t("doneProgress", { done: r.done, total: r.total })); toast.success(t("doneToast"));
       void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.75 }, colors: ["#F04770", "#FFD167", "#06D7A0", "#108AB1"], disableForReducedMotion: true }));
+      emitXp({ awarded: r.xp, level: r.level, leveledUp: r.leveledUp });
       router.refresh();
     });
   }

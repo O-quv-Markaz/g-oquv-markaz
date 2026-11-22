@@ -6,7 +6,8 @@ import { useEffect } from "react";
 import { ClayIcon, type ClayKind } from "@/components/ui/ClayIcon";
 import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Link } from "@/i18n/navigation";
-import type { Block } from "@/lib/learn-core";
+import { emitXp } from "@/lib/xp-client";
+import { isEmptyTextBlock, type Block } from "@/lib/learn-core";
 import { mediaUrl } from "@/lib/upload-client";
 import { cn } from "@/lib/utils";
 import { AudioPlayer } from "./AudioPlayer";
@@ -34,7 +35,8 @@ export function LessonBlocksView({ blocks, vocabulary, materials, links = true }
   const tl = useTranslations("lrn.learn");
   const tt = useTranslations("lrn.type");
   let hidden = false;
-  const parts = blocks.map((b) => {
+  const shown = blocks.filter((b) => !isEmptyTextBlock(b)); // empty text / key-points blocks are never shown to students
+  const parts = shown.map((b) => {
     if (b.type === "text") return <MarkdownView key={b.id}>{b.markdown}</MarkdownView>;
     if (b.type === "callout") return (
       <aside key={b.id} className="rounded-3xl bg-sun/20 p-5 ring-1 ring-sun/50" data-testid="callout"><p className="mb-1 font-display text-sm font-bold uppercase tracking-wide text-[#8a6100] dark:text-sun">{tl("keyPoints")}</p><MarkdownView>{b.markdown}</MarkdownView></aside>
@@ -63,7 +65,7 @@ export function LessonBlocksView({ blocks, vocabulary, materials, links = true }
     <div className="space-y-6" data-testid="lesson-blocks">
       {parts}
       {hidden && <p className="text-sm text-muted">{tl("fileHidden")}</p>}
-      {blocks.length === 0 && <p className="text-muted">{tl("lessonEmpty")}</p>}
+      {shown.length === 0 && <p className="text-muted">{tl("lessonEmpty")}</p>}
     </div>
   );
 }
@@ -99,7 +101,8 @@ export function StudyTracker({ kind, id }: { kind: "lesson" | "material"; id: st
     evs.forEach((e) => window.addEventListener(e, touch, { passive: true }));
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible" || Date.now() - last > 60_000) return; // hidden tab or idle student: nothing counts
-      void fetch("/api/learning/heartbeat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, id, seconds: 30, visible: true }), keepalive: true }).catch(() => undefined);
+      void fetch("/api/learning/heartbeat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, id, seconds: 30, visible: true }), keepalive: true })
+        .then((r) => r.json()).then((j: { xp?: { awarded: number; level: number; leveledUp: boolean } | null }) => emitXp(j.xp)).catch(() => undefined); // daily goal reached: +10 XP chip
     }, 30_000);
     return () => { window.clearInterval(timer); evs.forEach((e) => window.removeEventListener(e, touch)); };
   }, [kind, id]);

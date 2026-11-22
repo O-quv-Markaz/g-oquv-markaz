@@ -196,7 +196,7 @@ Both are ignored when `NODE_ENV=production`; the route does not exist there.
 ## Scripts
 
 `pnpm dev` (Turbopack) · `pnpm dev:webpack` · `pnpm dev:https` · `pnpm dev:fake-clock` · `pnpm build` · `pnpm start` · `pnpm lint` ·
-`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm gen:secrets` · `pnpm db:migrate` · `pnpm create-admin` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
+`pnpm typecheck` · `pnpm test` · `pnpm check:routes` · `pnpm smoke` · `pnpm clean` · `pnpm gen:secrets` · `pnpm db:migrate` · `pnpm create-admin` · `pnpm xp:backfill` · `pnpm db:seed:demo` · `pnpm db:seed:demo:reset`
 
 All scripts are cross-platform: Node scripts use `path.join` and `os.tmpdir()`, environment variables go through `cross-env`, nothing needs bash.
 
@@ -292,3 +292,28 @@ curl -X POST -H "x-cron-secret: $CRON_SECRET" https://your-site/api/cron/billing
   5 minutes of study or one completed lesson (`STREAK_RULE` in `src/lib/learn-core.ts`).
 - Not built (TEZ KUNDA): homework with grading, favorites, bulk upload, direct video upload, per-student view history, lesson comments, practice with the vocabulary, XP and levels.
 - Tests: `pnpm test` (rules, visibility on a throw-away database), `node scripts/e2e-step6-learning.cjs` (the whole flow on a production build: `pnpm build && pnpm start`).
+
+## XP, leaderboard, notifications and Practice (Step 7A)
+
+**XP.** Every number lives in `src/lib/xp-core.ts`: lesson completed +20 (once per lesson), daily goal reached +10 (once per day, the moment
+studied minutes first reach the survey goal), PRESENT attendance +5 (QR or manual, once per lesson occurrence; ABSENT, EXCUSED and
+finalization never give XP), flashcard "Knew it" +1 per card (cap 40 a day), a drill session with 10+ questions and 70%+ accuracy +10
+(cap 30 a day). The level is `floor(sqrt(totalXp / 50)) + 1` (one function, with "XP to next level"). XP is given on the server only, through
+`awardXp()` in `src/lib/xp.ts`: idempotent through a unique `dedupeKey`, daily caps on the Asia/Tashkent day, never negative, and the cached
+`UserStats` row and the level-up notification are written in the same transaction. Step 7B plugs in at the marked extension points
+(`XpSource`, `XP_AMOUNTS`, `XP_DAILY_CAPS`, notification templates).
+`pnpm xp:backfill` gives the XP for lessons already completed and PRESENT attendance already recorded before this step. It can be run any number of times.
+
+**Leaderboard** (`/leaderboard`, staff: `/admin/leaderboard`). This week (Monday 00:00 Tashkent) / month / all time, my group or the whole center.
+Ties: the student who reached that XP earlier ranks higher. Only ACTIVE students; in group scope only ACTIVE enrollments. Students see
+"First name + last initial", avatar and level; staff see full names. Profile switch "Show me on leaderboards" (default on): hidden students are not listed
+for others but still see their own private rank. Teachers see the boards of their own groups, admins everything. Results are cached for 60 s and the cache is cleared whenever XP is awarded or the switch changes.
+
+**Notifications.** `Notification` model, `notify(userId, type, payload)` with EN/UZ/RU templates (`src/lib/notifications-core.ts`), bell with unread badge and
+dropdown (polls every 60 s while the tab is visible), full page `/notifications` (staff: `/admin/notifications`). Used now for level-ups. Push / SMS / Telegram are marked "Coming soon".
+
+**Practice** (`/practice`): Flashcards (Leitner boxes 1, 2, 4, 8, 16 days), Vocabulary drills (five modes, questions and answers kept on the server until you answer),
+Learning methods, Shadowing tools in the audio player (A-B loop, "Record yourself" with MediaRecorder, max 60 s, kept only in browser memory and never uploaded) and a Focus timer (no XP).
+The microphone needs HTTPS or localhost: use `pnpm dev:https` to test it from a phone on the same network.
+
+Test: `pnpm build && pnpm start`, then `node scripts/e2e-step7a-practice.cjs` (creates and removes its own users, no environment variables needed).

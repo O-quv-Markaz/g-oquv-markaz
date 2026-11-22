@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -14,6 +14,8 @@ import { SCROLL_ROOT_ATTR } from "@/lib/scroll";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { NotificationBell } from "./NotificationBell";
+import { XpFeedback } from "./XpFeedback";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserAvatar } from "./UserAvatar";
 
@@ -24,6 +26,9 @@ export interface ShellUser {
   level: string; // "A2", "—"
   streak: number;
   points: number;
+  /** XP level (students): progress inside the current level, from UserStats */
+  xp: { level: number; percent: number; intoLevel: number; levelSize: number; toNext: number; totalXp: number };
+  unread: number;
 }
 
 type NavItem = { key: string; label: string; Icon: typeof Home; href?: string };
@@ -49,8 +54,9 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "learn", label: tn("learn"), Icon: GraduationCap, href: "/learn" },
         { key: "library", label: tn("library"), Icon: BookOpen, href: "/library" },
         { key: "progress", label: tn("progress"), Icon: LineChart, href: "/progress" },
-        { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy },
-        { key: "quizzes", label: t("nav.quizzes"), Icon: Swords },
+        { key: "practice", label: tn("practice"), Icon: Dumbbell, href: "/practice" },
+        { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/leaderboard" },
+        { key: "quizzes", label: tn("challenges"), Icon: Swords },
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/profile" },
       ]
     : [
@@ -64,6 +70,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
         { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
         { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
+        { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/admin/leaderboard" },
         ...(user.role === "ADMIN" ? [{ key: "settings", label: ta("settings"), Icon: Settings, href: "/admin/settings" }] : []),
         { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/admin/profile" },
       ];
@@ -113,10 +120,11 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
           </label>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {student && <Pill kind="flame" value={user.streak} label={t("streak")} />}
-            {student && <Pill kind="trophy" value={user.points} label={t("points")} />}
-            <span className="hidden rounded-2xl bg-surface px-3 py-2 font-display text-sm font-semibold shadow-soft sm:block" title={t("level")}>
-              {student ? `${t("level")} ${user.level}` : ta("title")}
-            </span>
+            {student && <Pill kind="trophy" value={user.xp.totalXp} label="XP" />}
+            {student ? <LevelBadge xp={user.xp} /> : (
+              <span className="hidden rounded-2xl bg-surface px-3 py-2 font-display text-sm font-semibold shadow-soft sm:block">{ta("title")}</span>
+            )}
+            <NotificationBell initialUnread={user.unread} role={user.role} />
             <LocaleSwitcher />
             <ThemeToggle />
             <UserMenu user={user} />
@@ -158,6 +166,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
           );
         })()}
       </nav>
+      {student && <XpFeedback />}
       {more && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={tn("more")} data-testid="more-sheet" onKeyDown={(e) => e.key === "Escape" && setMore(false)}>
           <button type="button" aria-label="Close" className="absolute inset-0 bg-deep/45 backdrop-blur-sm" onClick={() => setMore(false)} />
@@ -177,6 +186,19 @@ function Pill({ kind, value, label }: { kind: "flame" | "trophy"; value: number;
     <span className="flex items-center gap-2 rounded-2xl bg-surface py-1.5 pl-1.5 pr-3.5 shadow-soft" title={label} aria-label={`${value} ${label}`}>
       <span className={kind === "flame" ? "animate-flame" : ""}><ClayIcon kind={kind} size={32} /></span>
       <AnimatedNumber value={value} className="font-display text-lg font-bold" />
+    </span>
+  );
+}
+
+/** "Level N" with a thin XP progress bar (top bar and user menu). */
+function LevelBadge({ xp, wide = false }: { xp: ShellUser["xp"]; wide?: boolean }) {
+  const t = useTranslations("xp");
+  return (
+    <span className={cn("rounded-2xl bg-surface px-3 py-1.5 shadow-soft", wide ? "block" : "hidden sm:block")} data-testid="level-badge" title={t("toNext", { n: xp.toNext, next: xp.level + 1 })}>
+      <span className="flex items-baseline justify-between gap-3 font-display text-sm font-semibold"><span data-testid="level-label">{t("level")} {xp.level}</span><span className="text-xs text-muted">{xp.intoLevel}/{xp.levelSize}</span></span>
+      <span className="mt-1 block h-1.5 w-24 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={xp.percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("progress")}>
+        <span className="block h-full rounded-full bg-gradient-to-r from-[#06D7A0] to-primary transition-[width] duration-700" style={{ width: `${Math.max(xp.percent, 3)}%` }} data-testid="level-bar" />
+      </span>
     </span>
   );
 }
@@ -212,9 +234,10 @@ function UserMenu({ user }: { user: ShellUser }) {
             <UserAvatar name={user.name} url={user.avatarUrl} size={46} />
             <div className="min-w-0">
               <p className="truncate font-display font-semibold">{user.name}</p>
-              <p className="text-sm text-muted">{t(`profile.roles.${user.role}`)}{user.role === "STUDENT" && ` · ${t("userMenu.level")} ${user.level}`}</p>
+              <p className="text-sm text-muted">{t(`profile.roles.${user.role}`)}{user.role === "STUDENT" && ` · ${t("xp.level")} ${user.xp.level}`}</p>
             </div>
           </div>
+          {user.role === "STUDENT" && <div className="mb-1 px-1"><LevelBadge xp={user.xp} wide /></div>}
           <Link role="menuitem" href={profileHref} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-3 rounded-2xl px-3 py-2.5 font-display font-semibold hover:bg-surface-2">
             <UserRound className="h-5 w-5 text-primary" /> {t("userMenu.profile")}
           </Link>

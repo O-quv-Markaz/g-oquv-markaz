@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { groupPermissionFacts } from "@/lib/queries";
 import { localDateKey, weekdayOfKey } from "@/lib/schedule";
+import { awardAttendance } from "@/lib/xp";
 
 const refresh = () => { resetFinalizeThrottle(); revalidatePath("/", "layout"); };
 type Result = { ok: true } | { ok: false; errors: Record<string, string> };
@@ -59,6 +60,8 @@ export async function overrideAttendanceAction(input: unknown): Promise<Result> 
     });
     await audit({ actorId: actor.id, action: "attendance.override", entityType: "Attendance", entityId: `${d.groupId}:${d.lessonDate}:${d.studentId}`, metadata: { ...where, from: before?.status ?? null, to: d.status, reason: d.reason } }, tx);
   });
+  // PRESENT (manual) gives the student +5 XP once per lesson occurrence; ABSENT / EXCUSED never do
+  if (d.status === "PRESENT") await awardAttendance(d.studentId, d.groupId, d.scheduleId, d.lessonDate, getNow());
   refresh();
   return { ok: true };
 }

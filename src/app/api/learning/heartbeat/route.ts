@@ -8,6 +8,8 @@ import { can } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { localDateKey } from "@/lib/schedule";
 import { userForAction } from "@/lib/session";
+import { loadAnswers } from "@/lib/onboarding-db";
+import { awardDailyGoal } from "@/lib/xp";
 
 export const dynamic = "force-dynamic";
 const body = z.object({ kind: z.enum(["lesson", "material"]), id: z.string().min(1).max(40), seconds: z.number().min(0).max(600), visible: z.boolean() });
@@ -43,5 +45,15 @@ export async function POST(req: Request) {
       if (lesson) await tx.lessonProgress.upsert({ where: { studentId_lessonId: { studentId: user.id, lessonId: lesson.id } }, create: { studentId: user.id, lessonId: lesson.id, secondsSpent: add, lastOpenedAt: now }, update: { secondsSpent: { increment: add }, lastOpenedAt: now } });
     });
   }
-  return NextResponse.json({ ok: true, added: add, secondsToday: (act?.seconds ?? 0) + add, interval: HEARTBEAT.intervalSec });
+  // the moment today's studied minutes first reach the onboarding daily goal: +10 XP (once a day, deduped inside awardXp)
+  let xp: { awarded: number; level: number; leveledUp: boolean } | null = null;
+  const total = (act?.seconds ?? 0) + add;
+  if (add > 0) {
+    const goalSec = Number((await loadAnswers(user.id)).dailyGoal ?? 15) * 60;
+    if ((act?.seconds ?? 0) < goalSec && total >= goalSec) {
+      const r = await awardDailyGoal(user.id, now);
+      if (r.awarded > 0) xp = { awarded: r.awarded, level: r.level, leveledUp: r.leveledUp };
+    }
+  }
+  return NextResponse.json({ ok: true, added: add, secondsToday: total, interval: HEARTBEAT.intervalSec, xp });
 }

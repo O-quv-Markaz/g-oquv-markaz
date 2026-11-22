@@ -5,6 +5,7 @@ import {
   type EnrolledPeriod, type FinalRecord, type GroupForAttendance, type LessonCtx, type RecordState, type ScanAction,
 } from "./attendance-core";
 import { db } from "./db";
+import { awardAttendance } from "./xp";
 import { evaluateLocation, type GeoInput } from "./geo";
 import { addDaysToKey, getLessonsForDate, localDateKey } from "./schedule";
 import type { AttendanceSettings } from "./settings";
@@ -113,6 +114,7 @@ export async function processScan(
         data: { status: "PRESENT", source: "QR", checkInAt: now, lateMinutes: late, startTime: lesson.startTime, endTime: lesson.endTime, ...evidence("In") },
       });
       if (upgraded.count === 0) await db.attendance.create({ data: { ...base, status: "PRESENT", checkInAt: now, lateMinutes: late, ...evidence("In") } });
+      await awardAttendance(studentId, lesson.groupId, lesson.scheduleId ?? "", lesson.dateKey, now); // +5 XP once per lesson occurrence
       return { ok: true, kind: "checkin", at: now.toISOString(), lesson: info(lesson), lateMinutes: late, warning };
     }
     // check-out (with or without a check-in): only fills a still-empty checkOutAt
