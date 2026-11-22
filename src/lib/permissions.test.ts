@@ -146,6 +146,44 @@ describe("money (Step 5)", () => {
   it("deactivated admins cannot touch money", () => { expect(can({ ...admin, status: "INACTIVE" }, "payment:record")).toBe(false); });
 });
 
+describe("learning content (Step 6)", () => {
+  it("admin: everything, including visibility for ALL students", () => {
+    for (const a of ["content:create", "content:edit", "content:view", "content:visibilityAll", "content:assign", "learning:progress", "settings:learning"] as Action[]) expect(can(admin, a, { createdById: "t9", teacherId: "t9", targetTeacherIds: ["t9"] }), a).toBe(true);
+  });
+  it("teacher: creates, edits only own, never sets ALL, assigns only to own groups", () => {
+    expect(can(teacher, "content:create")).toBe(true);
+    expect(can(teacher, "content:edit", { createdById: "t1" })).toBe(true);
+    expect(can(teacher, "content:edit", { createdById: "t2" })).toBe(false);
+    expect(can(teacher, "content:edit", {})).toBe(false);
+    expect(can(teacher, "content:visibilityAll")).toBe(false);
+    expect(can(teacher, "content:assign", { targetTeacherIds: ["t1", "t1"] })).toBe(true);
+    expect(can(teacher, "content:assign", { targetTeacherIds: ["t1", "t2"] })).toBe(false);
+    expect(can(teacher, "content:assign", { targetTeacherIds: ["t1", null] })).toBe(false);
+    expect(can(teacher, "settings:learning")).toBe(false);
+  });
+  it("teacher sees published content of others, drafts only their own, progress of own groups only", () => {
+    expect(can(teacher, "content:view", { createdById: "t2", published: true })).toBe(true);
+    expect(can(teacher, "content:view", { createdById: "t2", published: false })).toBe(false);
+    expect(can(teacher, "content:view", { createdById: "t1", published: false })).toBe(true);
+    expect(can(teacher, "learning:progress", { teacherId: "t1" })).toBe(true);
+    expect(can(teacher, "learning:progress", { teacherId: "t2" })).toBe(false);
+  });
+  it("student: read-only, only published + entitled content, only own progress", () => {
+    expect(can(student, "content:view", { published: true, entitled: true })).toBe(true);
+    expect(can(student, "content:view", { published: true, entitled: false })).toBe(false);
+    expect(can(student, "content:view", { published: false, entitled: true })).toBe(false); // draft / archived
+    expect(can(student, "content:view", { createdById: "s1", published: true })).toBe(false);
+    for (const a of ["content:create", "content:edit", "content:assign", "content:visibilityAll", "learning:progress", "settings:learning"] as Action[]) expect(can(student, a, { createdById: "s1", teacherId: "s1", targetTeacherIds: [] }), a).toBe(false);
+    expect(can(student, "progress:record", { id: "s1" })).toBe(true);
+    expect(can(student, "progress:record", { id: "s2" })).toBe(false);
+    expect(can(teacher, "progress:record", { id: "t1" })).toBe(false);
+  });
+  it("deactivated actors and anonymous can do nothing", () => {
+    expect(can({ ...teacher, status: "INACTIVE" }, "content:create")).toBe(false);
+    expect(can(null, "content:view", { published: true, entitled: true })).toBe(false);
+  });
+});
+
 describe("edge cases", () => {
   it("denies anonymous and deactivated actors", () => {
     expect(can(null, "schedule:read")).toBe(false);
