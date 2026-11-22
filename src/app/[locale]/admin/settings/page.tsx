@@ -2,6 +2,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireCan } from "@/components/admin/guard";
 import { PageHeader } from "@/components/admin/common";
 import { SectionTabs } from "@/components/attendance/SectionTabs";
+import { LearningSettingsForm } from "@/components/learning/LearningSettingsForm";
+import { getUploadSettings } from "@/lib/learn-settings";
 import { BillingSettingsForm } from "@/components/admin/BillingSettingsForm";
 import { SettingsForm, SoonLists } from "@/components/attendance/SettingsForm";
 import { getBillingSettings, getTeachersCanRecord } from "@/lib/billing-db";
@@ -32,6 +34,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           defaultCheckOutPolicy: s.defaultCheckOutPolicy,
         }} />
         <BillingSettingsForm initial={billing} />
+        <LearningSettingsForm initial={await getUploadSettings()} />
         <SoonLists />
       </div>
     </>

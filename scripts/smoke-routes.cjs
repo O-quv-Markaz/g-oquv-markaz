@@ -24,7 +24,7 @@ const USERS = {
 for (const [r, u] of Object.entries(USERS)) if (!u.phone || !u.pw) { console.error(`smoke: missing credentials for ${r} (see the header of this script)`); process.exit(2); }
 
 const HOME = { student: "/dashboard", teacher: "/admin", admin: "/admin" };
-const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments"];
+const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress"];
 const is = (p, base) => p === base || p.startsWith(base + "/");
 
 /** What should `role` (null = anonymous) get for the locale-less path p?  200 | 403 | "redirect:<to>" | "any" (2xx/3xx, never 5xx) */
@@ -44,8 +44,8 @@ async function ids() {
   const { PrismaClient } = require("@prisma/client");
   const db = new PrismaClient();
   try {
-    const [g, s, t] = await Promise.all([db.group.findFirst({ select: { id: true } }), db.user.findFirst({ where: { role: "STUDENT" }, select: { id: true } }), db.user.findFirst({ where: { role: "TEACHER" }, select: { id: true } })]);
-    return { group: g?.id ?? "none", student: s?.id ?? "none", teacher: t?.id ?? "none" };
+    const [g, s, t, m, c] = await Promise.all([db.group.findFirst({ select: { id: true } }), db.user.findFirst({ where: { role: "STUDENT" }, select: { id: true } }), db.user.findFirst({ where: { role: "TEACHER" }, select: { id: true } }), db.material.findFirst({ select: { id: true } }), db.lesson.findFirst({ select: { id: true, unit: { select: { courseId: true } } } })]);
+    return { group: g?.id ?? "none", student: s?.id ?? "none", teacher: t?.id ?? "none", material: m?.id ?? null, course: c?.unit.courseId ?? null, lesson: c?.id ?? null };
   } finally { await db.$disconnect(); }
 }
 
@@ -56,8 +56,12 @@ async function ids() {
     .map((x) => x.url.replace("/[locale]", ""));  // "" is the locale root (/en, not /en/)
   const fill = (p) => p
     .replace("/admin/groups/[id]", `/admin/groups/${known.group}`).replace("/admin/students/[id]", `/admin/students/${known.student}`)
-    .replace("/admin/teachers/[id]", `/admin/teachers/${known.teacher}`);
-  const targets = pages.filter((p) => !p.includes("[...")).map(fill).concat(["/this-page-does-not-exist"]);
+    .replace("/admin/teachers/[id]", `/admin/teachers/${known.teacher}`)
+    .replace("/admin/materials/[id]", `/admin/materials/${known.material}`).replace("/library/[id]", `/library/${known.material}`)
+    .replace("/admin/courses/[id]/lessons/[lessonId]", `/admin/courses/${known.course}/lessons/${known.lesson}`).replace("/admin/courses/[id]", `/admin/courses/${known.course}`)
+    .replace("/learn/[courseId]/[lessonId]", `/learn/${known.course}/${known.lesson}`).replace("/learn/[courseId]", `/learn/${known.course}`);
+  // routes that need a course / lesson / material only run when the database has one (the Step 6 e2e script covers them with its own data)
+  const targets = pages.filter((p) => !p.includes("[...")).map(fill).filter((p) => !/\[|\/null(\/|$)/.test(p)).concat(["/this-page-does-not-exist"]);
 
   const browser = await chromium.launch();
   const ctxs = { anonymous: await browser.newContext() };

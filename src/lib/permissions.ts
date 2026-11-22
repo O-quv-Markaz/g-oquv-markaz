@@ -13,7 +13,9 @@ export type Action =
   | "lesson:cancel" | "lesson:uncancel" | "qr:view" | "qr:manage" | "settings:attendance"
   // Step 5: payments and debtors. Money is the admin's; a student may read only their own.
   | "payment:read" | "payment:record" | "payment:void" | "invoice:adjust" | "billing:manage" | "settings:billing"
-  | "billing:list" | "billing:readGroup" | "billing:readCenter";
+  | "billing:list" | "billing:readGroup" | "billing:readCenter"
+  // Step 6: learning area and materials library (payment status never affects any of these)
+  | "content:create" | "content:edit" | "content:view" | "content:visibilityAll" | "content:assign" | "learning:progress" | "progress:record" | "settings:learning";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -28,6 +30,12 @@ export interface Resource {
   studentIds?: string[];
   /** payments: the Setting "teachersCanRecordPayments" (default true) */
   teachersCanRecord?: boolean;
+  /** content: who created the course / material, the owners of the groups it is being assigned to, whether it is published,
+   *  and (students) whether visibility + an ACTIVE group entitle them to it (computed by src/lib/content-access.ts) */
+  createdById?: string;
+  targetTeacherIds?: (string | null)[];
+  published?: boolean;
+  entitled?: boolean;
 }
 
 /**
@@ -79,6 +87,18 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return res.teachersCanRecord !== false && !!res.groupTeacherIds?.includes(actor.id);
       case "billing:readGroup":
         return owns;
+      // Learning: a teacher creates content, edits only their OWN, assigns only to their OWN groups, never makes it visible to
+      // everybody, sees published content of others (to attach it) and progress of students in their own groups.
+      case "content:create":
+        return true;
+      case "content:edit":
+        return !!res.createdById && res.createdById === actor.id;
+      case "content:view":
+        return res.published === true || res.createdById === actor.id;
+      case "content:assign":
+        return (res.targetTeacherIds ?? []).every((t) => t === actor.id);
+      case "learning:progress":
+        return owns;
       default:
         return false; // teacher:* management, student writes, override conflicts, all money actions
     }
@@ -96,6 +116,10 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "attendance:readStudent":
       case "payment:read":
         return res.id === actor.id; // own invoices and payments only
+      case "content:view":
+        return res.entitled === true && res.published === true; // PUBLISHED and visible to ALL or one of their ACTIVE groups
+      case "progress:record":
+        return res.id === actor.id;
       default:
         return false;
     }

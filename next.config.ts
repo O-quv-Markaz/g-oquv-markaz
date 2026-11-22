@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
     config.ignoreWarnings = [...(config.ignoreWarnings ?? []), { module: /node_modules[\\/].*jose[\\/]dist[\\/]webapi[\\/]lib[\\/]deflate\.js/ }];
     return config;
   },
+  // Content-Security-Policy additions for the embeds: video frames only from YouTube (no-cookie) and Vimeo, no plugins, no foreign framing.
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" }] }];
+  },
   experimental: {
     // import only the icons / chart parts / motion features that are used instead of whole packages
     optimizePackageImports: ["lucide-react", "recharts", "framer-motion", "sonner", "@zxing/browser", "clsx"],

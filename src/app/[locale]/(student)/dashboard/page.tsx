@@ -16,6 +16,8 @@ import { getStudentCard } from "@/lib/attendance-views";
 import { getNow } from "@/lib/now";
 import { PaymentBanner, PaymentCard } from "@/components/billing/MyPaymentBits";
 import { getStudentBilling } from "@/lib/billing-views";
+import { goalProgress } from "@/lib/learn-core";
+import { continueLearning, secondsToday } from "@/lib/learn-views";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -38,16 +40,18 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
   setRequestLocale(locale);
   const user = await requireUser(["STUDENT"]);
   const now = getNow();
-  const [answers, groups, card, billing] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now), getStudentBilling(user.id, now)]);
+  const [answers, groups, card, billing, cont, studiedToday] = await Promise.all([loadAnswers(user.id), myGroupsView(user.id), getStudentCard(user.id, now), getStudentBilling(user.id, now), continueLearning(user), secondsToday(user.id, now)]);
   const nowIso = now.toISOString();
   const tm = await getTranslations("my");
   const [t, ts, tc, to] = await Promise.all([
     getTranslations("dashboard"), getTranslations("landing.skills"), getTranslations("common"), getTranslations("onboarding.q"),
   ]);
 
-  // Real: daily goal and target level come from the survey. Everything else below is demo data.
+  // Real: daily goal (survey) vs minutes studied today, continue learning, streak. The skills / leaderboard blocks stay demo until Step 7.
   const goal = Number(answers.dailyGoal ?? 15);
-  const done = Math.round(goal * 0.6); // demo progress
+  const gp = goalProgress(studiedToday, goal); // REAL minutes studied today (lessons and materials) against the goal from the survey
+  const done = gp.minutes;
+  const tdash = await getTranslations("lrn.dash");
   const from = String(answers.currentLevel ?? "beginner");
   const to2 = String(answers.targetLevel ?? "B1");
   const label = (k: "currentLevel" | "targetLevel", v: string) => (v === "beginner" ? "A0" : v === "unknown" ? "?" : /^[ABC]\d$/.test(v) ? v : to(`${k}.options.${v}` as never));
@@ -68,7 +72,7 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
               <div>
                 <h1 className="text-balance text-4xl font-bold sm:text-5xl">{t("greeting", { name: first })}</h1>
                 <p className="mt-2 max-w-md text-white/85">{t("greetingText", { minutes: goal })}</p>
-                <Button variant="sun" className="mt-6">{t("start")}</Button>
+                <Link href={cont ? `/learn/${cont.courseId}/${cont.lessonId}` : "/learn"} className="mt-6 inline-block" data-testid="hero-start"><Button variant="sun" type="button">{t("start")}</Button></Link>
               </div>
               <Floaty className="hidden sm:block"><Mascot size={190} /></Floaty>
             </div>
@@ -98,16 +102,15 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
         <div className="grid gap-5 md:grid-cols-2">
           <Item>
             <TiltCard className="card flex h-full items-center gap-5 p-6">
-              <ProgressRing value={Math.round((done / goal) * 100)} color="rgb(var(--mint))">
+              <ProgressRing value={gp.percent} color="rgb(var(--mint))">
                 <div>
-                  <AnimatedNumber value={Math.round((done / goal) * 100)} className="font-display text-3xl font-bold" />
+                  <AnimatedNumber value={gp.percent} className="font-display text-3xl font-bold" />
                   <span className="font-display text-lg font-bold">%</span>
                 </div>
               </ProgressRing>
               <div>
                 <h2 className="text-xl font-semibold">{t("goal")}</h2>
-                <p className="text-muted">{t("goalText", { done, total: goal })}</p>
-                <span className="mt-2 inline-block rounded-full bg-sun/30 px-2.5 py-0.5 text-xs font-bold">{tc("demo")}</span>
+                <p className="text-muted" data-testid="goal-text">{t("goalText", { done, total: goal })}</p>
               </div>
             </TiltCard>
           </Item>
@@ -123,16 +126,24 @@ export default async function Dashboard({ params }: { params: Promise<{ locale: 
 
         <Item>
           <TiltCard className="card p-6">
-            <h2 className="text-xl font-semibold">{t("continue")}</h2>
-            <div className="mt-4 flex items-center gap-4">
-              <ClayIcon kind="vocab" size={64} />
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-lg font-semibold">{t("continueTitle")}</p>
-                <p className="text-sm text-muted">{t("continueText")}</p>
-                <ProgressBar value={60} className="mt-3" />
+            <h2 className="text-xl font-semibold">{tdash("continueTitle")}</h2>
+            {cont ? (
+              <div className="mt-4 flex items-center gap-4" data-testid="continue-card">
+                <ClayIcon kind="vocab" size={64} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-lg font-semibold" data-testid="continue-title">{cont.lessonTitle}</p>
+                  <p className="text-sm text-muted">{tdash("continueText", { course: cont.courseTitle, percent: cont.percent })}</p>
+                  <ProgressBar value={cont.percent} className="mt-3" />
+                </div>
+                <Link href={`/learn/${cont.courseId}/${cont.lessonId}`} data-testid="continue-resume"><Button variant="ghost" type="button" className="hidden sm:inline-flex">{tdash("resume")} <ArrowRight className="h-4 w-4" /></Button></Link>
               </div>
-              <Button variant="ghost" className="hidden sm:inline-flex">{t("resume")} <ArrowRight className="h-4 w-4" /></Button>
-            </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center gap-4" data-testid="continue-empty">
+                <ClayIcon kind="vocab" size={64} />
+                <p className="min-w-0 flex-1 text-muted">{tdash("allDone")}</p>
+                <Link href="/learn"><Button variant="ghost" type="button">{tdash("start")} <ArrowRight className="h-4 w-4" /></Button></Link>
+              </div>
+            )}
           </TiltCard>
         </Item>
 

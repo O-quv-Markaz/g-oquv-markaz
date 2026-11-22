@@ -275,3 +275,20 @@ curl -X POST -H "x-cron-secret: $CRON_SECRET" https://your-site/api/cron/billing
 - **Stored columns**: `Invoice.paidAmount` and base `status` (PAID / PARTIAL / UNPAID) are kept in sync by `reallocate()` so debtor queries stay cheap; `DUE_SOON` / `OVERDUE` are derived from dates. `Payment.status` is `ACTIVE` or `VOIDED`.
 - **Not built (marked TEZ KUNDA)**: online payments (Click, Payme, Uzum), receipt PDF/printing, Excel/CSV export, discounts and refunds, expenses / salaries / profit reports, freezing a student's billing, SMS and Telegram reminders.
 - **Tests**: `pnpm test` builds a throw-away SQLite database from the migrations for the money tests; `node scripts/e2e-step5-payments.cjs` drives the whole flow in a browser (dev server: it uses the fake clock and its own fixtures).
+
+## Learning area and materials library (Step 6)
+
+- **Staff** (Admin / Teacher): *Materials* (upload PDF, Word, PowerPoint, Excel, MP3 / M4A / WAV / OGG, JPG / PNG / WebP, or add a YouTube / Vimeo / web link; cover, "students may download" switch,
+  status, visibility, groups) and *Courses* (units and lessons with drag-and-drop or up / down reordering, duplicate, publish; a lesson is built from blocks: Markdown text, key points, video link, audio,
+  attachments from the library, vocabulary table with paste). Group → *Learning* tab shows students x units progress; Settings → *Learning* sets upload limits and allowed file types.
+- **Students**: *Learn* (courses of their ACTIVE groups, lessons, "Mark as complete"), *Library* (search, filters, PDF viewer, audio player, image / video / link pages) and *Progress*. The dashboard's
+  "Continue learning", daily-goal ring and streak use real data.
+- **Who sees what**: a student sees PUBLISHED content that is visible to ALL or assigned to one of their ACTIVE groups (leaving a group removes access at once); a file linked from a published lesson the student may see
+  is openable too; a teacher edits only their own content and assigns only to their own groups, "all students" is admin only. Payment status never matters. The rules live in `src/lib/content-access.ts` and `src/lib/permissions.ts`.
+- **Files**: `POST /api/materials/upload` streams the raw body to disk (no full-file buffering), checks the REAL type from the first bytes (magic bytes), enforces the size limit while streaming, removes partial files on failure
+  and stores under `m/<userId>/<random>.<ext>` (images are re-encoded to WebP). Files are read only through `GET /api/materials/<id>/file`, which authorizes every request, supports HTTP Range and never reveals the storage path;
+  "no download" material is inline only. Videos are YouTube (no-cookie) and Vimeo embeds only; a CSP header limits frames to those hosts.
+- **Study time**: a heartbeat every 30 s while a lesson / material page is open, the tab is visible and the student is active; the server measures the gap itself, caps one beat and the day (6 h). A day counts for the streak with
+  5 minutes of study or one completed lesson (`STREAK_RULE` in `src/lib/learn-core.ts`).
+- Not built (TEZ KUNDA): homework with grading, favorites, bulk upload, direct video upload, per-student view history, lesson comments, practice with the vocabulary, XP and levels.
+- Tests: `pnpm test` (rules, visibility on a throw-away database), `node scripts/e2e-step6-learning.cjs` (the whole flow on a production build: `pnpm build && pnpm start`).

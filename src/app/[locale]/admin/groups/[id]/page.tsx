@@ -13,6 +13,8 @@ import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { formatUzs } from "@/lib/format";
+import { GroupLearning } from "@/components/learning/GroupLearning";
+import { groupLearning } from "@/lib/learn-views";
 import { GroupPaymentsTab } from "@/components/billing/GroupPaymentsTab";
 import { getTeachersCanRecord } from "@/lib/billing-db";
 import { getGroupPayments } from "@/lib/billing-views";
@@ -37,8 +39,9 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
   if (!g) notFound();
 
   const t = await getTranslations("admin.groupDetail");
+  const lt = await getTranslations("lrn.grp");
   const tf = await getTranslations("admin.groupForm");
-  const tab = ["students", "schedule", "settings", "activity", "attendance", "payments"].includes(rawTab ?? "") ? rawTab! : "students";
+  const tab = ["students", "schedule", "settings", "activity", "attendance", "payments", "learning"].includes(rawTab ?? "") ? rawTab! : "students";
   const base = `/admin/groups/${id}`;
   const archived = g.status === "ARCHIVED";
   const isAdmin = user.role === "ADMIN";
@@ -53,6 +56,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
   const nowD = getNow();
   const sheet = tab === "attendance" ? await getSheet(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
   const payments = tab === "payments" && can(user, "billing:readGroup", { teacherId: facts.teacherId }) ? await getGroupPayments(id, nowD) : null;
+  const learning = tab === "learning" && can(user, "learning:progress", { teacherId: facts.teacherId }) ? await groupLearning(id) : null;
   const canRecordHere = isAdmin || (await getTeachersCanRecord());
   const first = g.schedule[0];
   const preview = first ? attendanceWindowPreview(first.startTime, first.endTime, g) : null;
@@ -84,7 +88,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
 
       <Tabs base={base} current={tab} items={[
         { key: "students", label: t("tabs.students") }, { key: "schedule", label: t("tabs.schedule") }, { key: "settings", label: t("tabs.settings") },
-        { key: "activity", label: t("tabs.activity"), soon: <ComingSoon /> }, { key: "attendance", label: t("tabs.attendance") }, { key: "payments", label: t("tabs.payments") },
+        { key: "activity", label: t("tabs.activity"), soon: <ComingSoon /> }, { key: "attendance", label: t("tabs.attendance") }, { key: "payments", label: t("tabs.payments") }, { key: "learning", label: lt("title") },
       ]} />
 
       {tab === "students" && <GroupStudents groupId={id} members={members} capacity={g.capacity} targets={targets} archived={archived} />}
@@ -111,6 +115,7 @@ export default async function GroupDetail({ params, searchParams }: { params: Pr
       )}
       {tab === "activity" && <EmptyState title={t("activityTitle")} text={t("activityText")} action={<ComingSoon />} />}
       {tab === "attendance" && (sheet ? <AttendanceSheet sheet={sheet} baseHref={`${base}?tab=attendance`} isAdmin={isAdmin} /> : <EmptyState title={t("tabs.attendance")} text={t("soonAttendance")} />)}
+      {tab === "learning" && learning && <GroupLearning data={learning} locale={locale} />}
       {tab === "payments" && payments && <GroupPaymentsTab data={payments} canRecord={canRecordHere} today={localDateKey(nowD)} />}
     </div>
   );

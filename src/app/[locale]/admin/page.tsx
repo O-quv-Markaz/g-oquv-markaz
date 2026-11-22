@@ -8,6 +8,7 @@ import { ComingSoon } from "@/components/ui/ComingSoon";
 import { AnimatedNumber, Floaty, Item, Stagger, TiltCard } from "@/components/ui/motion";
 import { Link } from "@/i18n/navigation";
 import { getSummary } from "@/lib/attendance-views";
+import { teacherLearning } from "@/lib/learn-views";
 import { BillingCards } from "@/components/billing/BillingCards";
 import { getBillingSummary, scopeOf } from "@/lib/billing-views";
 import { getNow } from "@/lib/now";
@@ -27,7 +28,8 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
 
   const now = getNow();
   const ta = await getTranslations("att.dash");
-  const [groups, counts, summary, billing] = await Promise.all([scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now), getBillingSummary(scopeOf(user), now)]);
+  const tg = await getTranslations("lrn.grp");
+  const [learningRows, groups, counts, summary, billing] = await Promise.all([isAdmin ? Promise.resolve([]) : teacherLearning(user.id), scheduleGroups(user), isAdmin ? adminCounts() : teacherCounts(user.id), getSummary(user, now), getBillingSummary(scopeOf(user), now)]);
   const active = groups.filter((g) => g.status === "ACTIVE");
   const likes: GroupLike[] = active.map((g) => ({ id: g.id, status: g.status, startDate: new Date(g.startDate), endDate: g.endDate ? new Date(g.endDate) : null, schedule: g.schedule }));
   const lessons = getLessonsForDate(likes, now);
@@ -123,6 +125,13 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
         </TiltCard>
       </div>
 
+      {!isAdmin && (
+        <Section title={tg("card")} action={<Link href="/admin/courses" className="font-display text-sm font-semibold text-primary hover:underline">{td("viewAll")}</Link>}>
+          {learningRows.length === 0 || learningRows.every((r) => r.courses === 0) ? <p className="text-muted" data-testid="learning-card-empty">{tg("cardEmpty")}</p> : (
+            <ul className="space-y-2" data-testid="learning-card">{learningRows.filter((r) => r.courses > 0).map((r) => <li key={r.id}><Link href={`/admin/groups/${r.id}?tab=learning`} className="flex items-center justify-between gap-2 rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line hover:bg-primary/5"><span className="truncate font-display font-semibold">{tg("cardGroup", { name: r.name, percent: r.percent ?? 0, n: r.students })}</span></Link></li>)}</ul>
+          )}
+        </Section>
+      )}
       <BillingCards summary={billing} locale={locale} />
     </div>
   );

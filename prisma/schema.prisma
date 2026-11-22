@@ -52,6 +52,11 @@ model User {
   invoices         Invoice[]          @relation("StudentInvoices")
   payments         Payment[]          @relation("StudentPayments")
   paymentsReceived Payment[]          @relation("PaymentsReceived")
+  coursesCreated   Course[]           @relation("CourseCreator")
+  materialsCreated Material[]         @relation("MaterialCreator")
+  lessonProgress   LessonProgress[]
+  studyActivity    StudyActivity[]
+  materialViews    MaterialView[]
 
   @@index([role, status])
   @@index([nameSearch])
@@ -92,10 +97,12 @@ model Group {
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
 
-  enrollments Enrollment[]
-  attendance  Attendance[]
-  exceptions  LessonException[]
-  schedule    GroupSchedule[]
+  enrollments    Enrollment[]
+  attendance     Attendance[]
+  exceptions     LessonException[]
+  schedule       GroupSchedule[]
+  courseGroups   CourseGroup[]
+  materialGroups MaterialGroup[]
 
   @@index([teacherId, status])
   @@index([status])
@@ -132,15 +139,6 @@ model GroupSchedule {
 
 // ---------- Attendance (Step 4) ----------
 // ---------- Learning & gamification (Steps 6-7) ----------
-model Material {
-  id        String   @id @default(cuid())
-  title     String
-  kind      String // TEXTBOOK | GUIDE | METHOD
-  level     String?
-  url       String
-  createdAt DateTime @default(now())
-}
-
 model XpEvent {
   id        String   @id @default(cuid())
   userId    String
@@ -309,4 +307,186 @@ model PaymentAllocation {
 
   @@index([paymentId])
   @@index([invoiceId])
+}
+
+// ---------- Learning area and materials library (Step 6) ----------
+// searchText = normalizeSearch(title + description ...), the same portable search key as User.nameSearch.
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  level       String? // A1 | A2 | B1 | B2 | C1
+  language    String   @default("EN") // language of instruction: EN | UZ | RU
+  coverPath   String?
+  status      String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  visibility  String   @default("GROUPS") // ALL | GROUPS
+  createdById String
+  createdBy   User     @relation("CourseCreator", fields: [createdById], references: [id])
+  searchText  String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  units  CourseUnit[]
+  groups CourseGroup[]
+
+  @@index([status, visibility])
+  @@index([createdById])
+  @@index([level])
+}
+
+model CourseUnit {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title    String
+  order    Int      @default(0)
+  lessons  Lesson[]
+
+  @@index([courseId, order])
+}
+
+model Lesson {
+  id               String     @id @default(cuid())
+  unitId           String
+  unit             CourseUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  title            String
+  order            Int        @default(0)
+  estimatedMinutes Int        @default(10)
+  status           String     @default("DRAFT") // DRAFT | PUBLISHED
+  blocks           String     @default("{\"v\":1,\"blocks\":[]}") // JSON string, validated by lessonBlocksSchema (versioned)
+  searchText       String     @default("")
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  vocabulary VocabularyItem[]
+  progress   LessonProgress[]
+  materials  LessonMaterial[]
+
+  @@index([unitId, order])
+  @@index([status])
+}
+
+model CourseGroup {
+  id       String @id @default(cuid())
+  courseId String
+  groupId  String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group    Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, groupId])
+  @@index([groupId])
+}
+
+/// Step 7 flashcards will reuse this table.
+model VocabularyItem {
+  id            String @id @default(cuid())
+  lessonId      String
+  lesson        Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  order         Int    @default(0)
+  word          String
+  translationUz String @default("")
+  translationRu String @default("")
+  example       String @default("")
+
+  @@index([lessonId, order])
+}
+
+model LessonProgress {
+  id           String    @id @default(cuid())
+  studentId    String
+  lessonId     String
+  student      User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt  DateTime?
+  lastOpenedAt DateTime  @default(now())
+  secondsSpent Int       @default(0)
+
+  @@unique([studentId, lessonId])
+  @@index([studentId, lastOpenedAt])
+  @@index([lessonId])
+}
+
+/// Files linked from a lesson (attachments, audio): a student who may see the lesson may open them.
+model LessonMaterial {
+  id         String   @id @default(cuid())
+  lessonId   String
+  materialId String
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, materialId])
+  @@index([materialId])
+}
+
+model Material {
+  id            String   @id @default(cuid())
+  title         String
+  description   String   @default("")
+  type          String // PDF | DOCUMENT | AUDIO | IMAGE | VIDEO_LINK | LINK
+  category      String   @default("OTHER") // TEXTBOOK | GUIDE | WORKSHEET | AUDIO | VIDEO | OTHER
+  skill         String   @default("GENERAL") // GRAMMAR | VOCABULARY | LISTENING | SPEAKING | READING | WRITING | EXAM_PREP | GENERAL
+  level         String?
+  language      String   @default("EN") // EN | UZ | RU
+  storagePath   String? // never sent to clients
+  url           String? // VIDEO_LINK / LINK
+  mimeType      String?
+  originalName  String?
+  sizeBytes     Int      @default(0)
+  coverPath     String?
+  allowDownload Boolean  @default(true)
+  status        String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  visibility    String   @default("GROUPS") // ALL | GROUPS
+  viewCount     Int      @default(0)
+  downloadCount Int      @default(0)
+  createdById   String
+  createdBy     User     @relation("MaterialCreator", fields: [createdById], references: [id])
+  searchText    String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  groups      MaterialGroup[]
+  views       MaterialView[]
+  lessonLinks LessonMaterial[]
+
+  @@index([status, visibility, category])
+  @@index([skill])
+  @@index([level])
+  @@index([createdAt])
+  @@index([viewCount])
+  @@index([createdById])
+}
+
+model MaterialGroup {
+  id         String   @id @default(cuid())
+  materialId String
+  groupId    String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([materialId, groupId])
+  @@index([groupId])
+}
+
+/// One row per student, material and local day: a view is counted once per student per day.
+model MaterialView {
+  id         String   @id @default(cuid())
+  materialId String
+  userId     String
+  date       String // center-local YYYY-MM-DD
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([materialId, userId, date])
+}
+
+/// Seconds studied per user and center-local day (lessons and materials).
+model StudyActivity {
+  id      String @id @default(cuid())
+  userId  String
+  date    String // YYYY-MM-DD, Asia/Tashkent
+  seconds Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([date])
 }
