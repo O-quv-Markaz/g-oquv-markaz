@@ -4,7 +4,7 @@
 
 /* ---------- Design tokens (RGB triplets so Tailwind alpha works) ---------- */
 :root {
-  --font-display: "Fredoka Variable", "Nunito Variable", ui-rounded, system-ui, sans-serif;
+  --font-display: "Rubik Variable", "Nunito Variable", ui-rounded, system-ui, sans-serif;
   --font-body: "Nunito Variable", ui-rounded, system-ui, sans-serif;
 
   /* palette */

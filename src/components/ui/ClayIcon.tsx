@@ -37,6 +37,27 @@ const glyphs: Record<ClayKind, React.ReactNode> = {
   trophy: <path d="M14 10h20v10a10 10 0 0 1-20 0V10Zm-6 3h6v6a4 4 0 0 1-6-4v-2Zm34 0h-6v6a4 4 0 0 0 6-4v-2ZM21 32h6v5h5v4H16v-4h5v-5Z" />,
 };
 
+/** Generic glossy clay tile: any child (lucide icon, text) sits on a soft 3D surface. */
+export function ClayTile({
+  tone = 0, size = 64, className, children,
+}: { tone?: number; size?: number; className?: string; children: React.ReactNode }) {
+  const [a, b] = tiles[tone % tiles.length]!;
+  return (
+    <span
+      aria-hidden
+      className={cn("relative inline-grid shrink-0 place-items-center rounded-[30%] text-white shadow-clay", className)}
+      style={{ width: size, height: size, background: `linear-gradient(160deg, ${a}, ${b})` }}
+    >
+      <span className="absolute left-[14%] top-[10%] h-[22%] w-[38%] rotate-[-18deg] rounded-full bg-white/45 blur-[2px]" />
+      <span className="relative grid place-items-center drop-shadow-[0_2px_2px_rgb(0_0_0/0.25)]">{children}</span>
+    </span>
+  );
+}
+
+const tiles: [string, string][] = [
+  ["#ff7a9c", "#F04770"], ["#ffa98c", "#F78C6A"], ["#ffe08f", "#e8b53f"], ["#3fe6b9", "#06b98a"], ["#3fb2d6", "#108AB1"], ["#2a7f98", "#073A4B"],
+];
+
 /** Soft clay/glossy tile icon. */
 export function ClayIcon({ kind, size = 64, className }: { kind: ClayKind; size?: number; className?: string }) {
   const [a, b] = palette[kind];

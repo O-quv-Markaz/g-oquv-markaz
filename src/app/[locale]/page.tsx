@@ -51,7 +51,7 @@ export default function Home({ params }: { params: Promise<{ locale: string }> }
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{t("hero.subtitle")}</p>
             </Item>
             <Item className="mt-8 flex flex-wrap gap-3">
-              <Link href="/login">
+              <Link href="/register">
                 <Button variant="primary">{t("hero.cta")}</Button>
               </Link>
               <a href="#skills">
