@@ -1,6 +1,6 @@
 export interface ProfileData {
   id: string;
-  role: "STUDENT" | "TEACHER" | "ADMIN";
+  role: "STUDENT" | "TEACHER" | "ADMIN" | "PARENT";
   fullName: string;
   leaderboardVisible: boolean;
   bio: string;

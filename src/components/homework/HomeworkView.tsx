@@ -22,7 +22,7 @@ export interface ViewData {
 }
 
 /** One task for the student: description + teacher's files, their own work, the grade and feedback, and the submit form while sending is allowed. */
-export function HomeworkView({ d }: { d: ViewData }) {
+export function HomeworkView({ d, readOnly = false, backHref = "/homework" }: { d: ViewData; readOnly?: boolean; backHref?: string }) {
   const t = useTranslations("hw");
   const te = useTranslations("hw.err");
   const locale = useLocale();
@@ -54,7 +54,7 @@ export function HomeworkView({ d }: { d: ViewData }) {
   const status = w ? w.status : d.blocked === "closed" ? "MISSED" : ds === "overdue" ? "OVERDUE" : "TODO";
   return (
     <div className="mx-auto max-w-3xl space-y-5" data-testid="hw-view">
-      <PageHeader back={<Link href="/homework" className="mb-2 inline-block text-sm font-semibold text-primary hover:underline">← {t("view.back")}</Link>} title={d.title} actions={<HwBadge kind="status" value={status} />} />
+      <PageHeader back={<Link href={backHref as never} className="mb-2 inline-block text-sm font-semibold text-primary hover:underline">← {t("view.back")}</Link>} title={d.title} actions={<HwBadge kind="status" value={status} />} />
 
       <section className="card space-y-3 p-5">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -65,7 +65,7 @@ export function HomeworkView({ d }: { d: ViewData }) {
         </dl>
         <h2 className="pt-2 text-lg font-semibold">{t("view.description")}</h2>
         {d.description ? <p className="whitespace-pre-wrap break-words">{d.description}</p> : <p className="text-muted">{t("view.noDescription")}</p>}
-        {(d.lesson || d.material) && (
+        {!readOnly && (d.lesson || d.material) && (
           <div className="flex flex-wrap gap-2 pt-1">
             {d.lesson && <Link href={`/learn/${d.lesson.courseId}/${d.lesson.id}`} className="rounded-2xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/20">{t("view.lesson")}: {d.lesson.title}</Link>}
             {d.material && <Link href={`/library/${d.material.id}`} className="rounded-2xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/20">{t("view.material")}: {d.material.title}</Link>}
@@ -100,7 +100,7 @@ export function HomeworkView({ d }: { d: ViewData }) {
         </section>
       )}
 
-      {d.canSend ? (
+      {readOnly ? null : d.canSend ? (
         <form onSubmit={send} className="card space-y-4 p-5" data-testid="hw-form" noValidate>
           <h2 className="text-lg font-semibold">{t("view.yourWork")}</h2>
           {d.wouldBeLate && <p role="status" className="rounded-2xl bg-coral/15 p-3 text-sm font-semibold text-[#b24a22] dark:text-coral">{t("view.lateWarn")}</p>}

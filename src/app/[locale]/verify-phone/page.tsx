@@ -11,7 +11,7 @@ import { botAvailable, isSimulated } from "@/lib/telegram";
 export default async function VerifyPhonePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const user = await requireUser(["STUDENT", "TEACHER", "ADMIN"]);
+  const user = await requireUser(["STUDENT", "TEACHER", "ADMIN", "PARENT"]);
   const s = await getNotifySettings();
   const next = user.role === "STUDENT" && !user.onboardingCompletedAt ? "/onboarding" : homeForRole(user.role as Role);
   if (s.phoneVerification === "OFF" || user.phoneVerifiedAt) redirect({ href: next, locale });

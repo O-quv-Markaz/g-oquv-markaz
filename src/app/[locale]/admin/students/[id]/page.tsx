@@ -25,6 +25,8 @@ import { StudentPaymentsTab } from "@/components/billing/StudentPaymentsTab";
 import { getStudentBilling } from "@/lib/billing-views";
 import { moneyFacts } from "@/lib/billing-db";
 import { can } from "@/lib/permissions";
+import { ParentsSection } from "@/components/admin/ParentsSection";
+import { parentsOfStudent } from "@/lib/parent-db";
 
 export default async function StudentDetail({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ tab?: string; month?: string }> }) {
   const { locale, id } = await params;
@@ -43,6 +45,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   const nowD = getNow();
   const attendance = tab === "attendance" ? await getStudentAttendance(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
   const hwProgress = tab === "overview" ? await homeworkProgressOf(id) : null;
+  const parents = tab === "overview" ? await parentsOfStudent(user, id) : null; // admin: all links; teacher: only if the setting allows; null = hidden
   const money = await moneyFacts(id);
   const canSeeMoney = can(user, "payment:read", money);
   const billing = tab === "payments" && canSeeMoney ? await getStudentBilling(id, nowD) : null;
@@ -99,6 +102,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
             {Object.keys(answers).length ? <LearningSummary answers={answers} /> : <p className="text-muted">{t("overview.noAnswers")}</p>}
           </Section>
           {hwProgress && <HomeworkProgressCard p={hwProgress} />}
+          {parents && <div className="xl:col-span-2"><ParentsSection studentId={id} rows={parents} canManage={isAdmin} guardianPhone={s.guardianPhone} /></div>}
           <TelegramSection user={user} studentId={id} self={false} />
         </div>
       )}

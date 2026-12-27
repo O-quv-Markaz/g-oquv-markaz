@@ -94,6 +94,21 @@ async function seedHomework(open: { id: string; name: string; teacherId: string 
   console.log(`Demo homework created: ${tasks} tasks, ${works} submissions.`);
 }
 
+/** Parents: one father with TWO children (siblings), and the first of those children also has a MOTHER (a student with two parents). Active links, no password change needed. */
+async function seedParents(base: { passwordHash: string; onboardingCompletedAt: Date }, students: { id: string; fullName: string }[]) {
+  const mk = (i: number, name: string, phone: string) => db.user.create({ data: { ...base, role: "PARENT", fullName: name, nameSearch: normalizeSearch(name), phone, email: `parent${i}${DOMAIN}`, preferredLocale: "uz" } });
+  const [a, b] = students;
+  if (!a || !b) return 0;
+  const father = await mk(1, `${a.fullName.split(" ")[1] ?? "Karimov"} Akbar`, "+998777900001");
+  const mother = await mk(2, `${a.fullName.split(" ")[1] ?? "Karimov"} Dilfuza`, "+998777900002");
+  await db.parentStudent.createMany({ data: [
+    { parentId: father.id, studentId: a.id, relation: "FATHER" }, { parentId: father.id, studentId: b.id, relation: "FATHER" },
+    { parentId: mother.id, studentId: a.id, relation: "MOTHER" },
+  ] });
+  await db.user.updateMany({ where: { id: { in: [a.id, b.id] }, guardianPhone: null }, data: { guardianPhone: "+998777900001" } });
+  return 2;
+}
+
 async function main() {
   if (process.argv.includes("--reset")) await reset();
   if (await db.user.findFirst({ where: { email: { endsWith: DOMAIN } }, select: { id: true } })) {
@@ -141,6 +156,8 @@ async function main() {
     enrolled++;
   }
   await seedHomework(open, teachers, students);
+  const parents = await seedParents(base, students);
+  console.log(`Demo parents: ${parents}. `);
   console.log(`Demo data created: ${teachers.length} teachers, ${groups.length} groups, ${students.length} students (${enrolled} enrolled). All demo accounts use DEMO_SEED_PASSWORD.`);
 }
 

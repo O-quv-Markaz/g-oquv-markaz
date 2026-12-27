@@ -9,6 +9,7 @@ import { getNotifySettings } from "./notify-settings";
 import { notify } from "./notifications";
 import type { NotificationType } from "./notifications-core";
 import { enqueue, enqueueForGuardians } from "./outbox";
+import { notifyParentsOf } from "./parent-notify";
 import { addDaysToKey, localDateKey } from "./schedule";
 import { dueSoonNow, lowAttendanceReason, overdueStep, weekKey } from "./telegram-core";
 
@@ -35,7 +36,7 @@ export async function runWarnings(now: Date): Promise<WarningCounts> {
   const today = localDateKey(now), nowHm = new Date(now.getTime() + 5 * 3600_000).toISOString().slice(11, 16);
 
   // ---- (a) absence: finalized ABSENT lessons of the last 3 days; never EXCUSED (different status), never cancelled / holiday lessons
-  if (s.absenceEnabled && (s.absenceToGuardian || s.absenceToStudent)) {
+  if (s.absenceEnabled && (s.absenceToGuardian || s.absenceToStudent || s.parentNotices)) {
     const from = addDaysToKey(today, -3);
     const rows = await db.attendance.findMany({ where: { status: "ABSENT", lessonDate: { gte: from, lte: today }, student: { status: "ACTIVE" } }, include: { student: { select: { id: true, fullName: true } }, group: { select: { name: true } } } });
     const cancelled = new Set((await loadCancelled([...new Set(rows.map((r) => r.groupId))], from, today)).keys());
@@ -45,6 +46,7 @@ export async function runWarnings(now: Date): Promise<WarningCounts> {
       const payload: P = { student: r.student.fullName, group: r.group.name, date: r.lessonDate };
       if (s.absenceToGuardian) out.absence += await enqueueForGuardians(r.studentId, "ABSENCE_NOTICE", payload, `absence:${r.id}`);
       if (s.absenceToStudent) out.absence += await sendTo(r.studentId, `absence:${r.id}:s`, "ABSENCE_NOTICE", { ...payload, self: 1 }, now);
+      if (s.parentNotices) out.absence += await notifyParentsOf(r.studentId, "ABSENCE_NOTICE", payload, `absence:${r.id}`, { now }); // parents with an account
     }
   }
 
@@ -84,11 +86,13 @@ export async function runWarnings(now: Date): Promise<WarningCounts> {
       if (s.dueEnabled && dueSoonNow(inv.dueDate, today, s.dueDays)) {
         out.due += await sendTo(inv.studentId, `due:${inv.id}`, "PAYMENT_DUE_SOON", payload, now);
         if (s.payToGuardian) out.due += await enqueueForGuardians(inv.studentId, "PAYMENT_DUE_SOON", payload, `due:${inv.id}`);
+        if (s.parentNotices) out.due += await notifyParentsOf(inv.studentId, "PAYMENT_DUE_SOON", payload, `due:${inv.id}`, { now });
       }
       const step = s.overdueEnabled ? overdueStep(inv.dueDate, graceDays, today, s.overdueEvery, s.overdueMax) : 0;
       if (step > 0) {
         out.overdue += await sendTo(inv.studentId, `over:${inv.id}:${step}`, "PAYMENT_OVERDUE", payload, now);
         if (s.payToGuardian) out.overdue += await enqueueForGuardians(inv.studentId, "PAYMENT_OVERDUE", payload, `over:${inv.id}:${step}`);
+        if (s.parentNotices) out.overdue += await notifyParentsOf(inv.studentId, "PAYMENT_OVERDUE", payload, `over:${inv.id}:${step}`, { now });
       }
     }
   }

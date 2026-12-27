@@ -9,6 +9,8 @@ import {
 } from "./homework-core";
 import { kindOfExt, mimeOfExt, sanitizeFileName } from "./learn-core";
 import { notify, notifyMany } from "./notifications";
+import { activeChildIds } from "./parent-db";
+import { notifyParentsOf } from "./parent-notify";
 import { can } from "./permissions";
 import { addDaysToKey, localDateKey, localToUtc, weekdayOfKey } from "./schedule";
 import { normalizeSearch } from "./search";
@@ -281,6 +283,13 @@ export async function submissionForReview(user: U, assignmentId: string, student
 }
 
 // ================================================================ staff: grading
+/** The same news for the child's parents (in-app and their own Telegram). A failure here never blocks the teacher. */
+async function tellParents(studentId: string, type: "CHILD_HOMEWORK_GRADED" | "CHILD_HOMEWORK_RETURNED", payload: Record<string, string | number>, key: string, now: Date) {
+  try {
+    const st = await db.user.findUnique({ where: { id: studentId }, select: { fullName: true } });
+    await notifyParentsOf(studentId, type, { ...payload, student: st?.fullName ?? "" }, key, { now });
+  } catch { /* parents are told on a best-effort basis */ }
+}
 export async function gradeSubmission(user: U, assignmentId: string, studentId: string, input: { score: unknown; feedback: unknown }, now: Date): Promise<{ ok: true; xp: number; regraded: boolean } | HwErr> {
   const a = await db.assignment.findUnique({ where: { id: assignmentId }, select: { id: true, title: true, maxScore: true, group: { select: { teacherId: true } } } });
   if (!a || !can(user, "homework:review", { teacherId: a.group.teacherId })) return no("notFound");
@@ -296,6 +305,7 @@ export async function gradeSubmission(user: U, assignmentId: string, studentId: 
     await audit({ actorId: user.id, action: regraded ? "homework.regrade" : "homework.grade", entityType: "Submission", entityId: sub.id, metadata: { assignmentId, studentId, score: v.score, maxScore: a.maxScore, ...(regraded ? { previousScore: sub.score, feedbackChanged: feedback !== sub.feedback } : {}) } }, tx);
   });
   if (!regraded || sub.score !== v.score || feedback !== sub.feedback) await notify(studentId, "HOMEWORK_GRADED", { id: assignmentId, title: a.title, score: v.score, max: a.maxScore, feedback: feedback ? 1 : 0 }).catch(() => undefined);
+  if (!regraded || sub.score !== v.score || feedback !== sub.feedback) await tellParents(studentId, "CHILD_HOMEWORK_GRADED", { id: assignmentId, title: a.title, score: v.score, max: a.maxScore, feedback: feedback ? 1 : 0 }, `hwg:${sub.id}:${sub.revisionNo}:${v.score}`, now);
   // XP: once per assignment (the dedupe key), and only for work that was sent on time
   let xp = 0;
   if (!sub.isLate) xp = (await awardXp(studentId, "HOMEWORK", homeworkXp(v.score, a.maxScore), "Assignment", assignmentId, now)).awarded;
@@ -317,6 +327,7 @@ export async function returnSubmission(user: U, assignmentId: string, studentId:
     await audit({ actorId: user.id, action: "homework.return", entityType: "Submission", entityId: sub.id, metadata: { assignmentId, studentId, previousStatus: sub.status, ...(sub.score !== null ? { previousScore: sub.score } : {}) } }, tx);
   });
   await notify(studentId, "HOMEWORK_RETURNED", { id: assignmentId, title: a.title }).catch(() => undefined);
+  await tellParents(studentId, "CHILD_HOMEWORK_RETURNED", { id: assignmentId, title: a.title }, `hwr:${sub.id}:${sub.revisionNo}`, now);
   return { ok: true };
 }
 
@@ -417,12 +428,20 @@ export async function homeworkFile(user: U, kind: string, id: string) {
       const fa = await groupFacts(f.assignment.groupId);
       return fa && can(user, "homework:read", { memberIds: fa.memberIds, published: isPublishedOrClosed(f.assignment.status) }) ? f : null;
     }
+    if (user.role === "PARENT") { // read-only: the task files of a group one of their ACTIVE children is in, once published
+      const [fa, linked] = await Promise.all([groupFacts(f.assignment.groupId), activeChildIds(user.id)]);
+      return fa && isPublishedOrClosed(f.assignment.status) && linked.some((c) => fa.memberIds.includes(c) && can(user, "child:read", { id: c, linkedChildIds: linked })) ? f : null;
+    }
     return can(user, "homework:read", { teacherId: f.assignment.group.teacherId }) ? f : null;
   }
   if (kind === "s") {
     const f = await db.submissionAttachment.findUnique({ where: { id }, include: { submission: { select: { studentId: true, assignment: { select: { group: { select: { teacherId: true } } } } } } } });
     if (!f) return null;
     if (user.role === "STUDENT") return can(user, "homework:readOwn", { id: f.submission.studentId }) ? f : null; // only their own work
+    if (user.role === "PARENT") { // only their own child's CURRENT files
+      const linked = await activeChildIds(user.id);
+      return !f.removedAt && can(user, "child:read", { id: f.submission.studentId, linkedChildIds: linked }) ? f : null;
+    }
     return can(user, "homework:review", { teacherId: f.submission.assignment.group.teacherId }) ? f : null;
   }
   return null;

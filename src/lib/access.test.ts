@@ -6,6 +6,19 @@ describe("homeForRole", () => {
     expect(homeForRole("STUDENT")).toBe("/dashboard");
     expect(homeForRole("ADMIN")).toBe("/admin");
     expect(homeForRole("TEACHER")).toBe("/admin");
+    expect(homeForRole("PARENT")).toBe("/parent");
+  });
+});
+
+describe("parent area", () => {
+  it("is for parents only, and a parent can open nothing else", () => {
+    expect(decideAccess("/parent", "PARENT")).toEqual({ type: "allow" });
+    expect(decideAccess("/parent/abc/homework/x", "PARENT")).toEqual({ type: "allow" });
+    expect(decideAccess("/parent", null)).toEqual({ type: "redirect", to: "/login" });
+    for (const r of ["STUDENT", "TEACHER", "ADMIN"] as const) expect(decideAccess("/parent/abc", r)).toEqual({ type: "forbidden" });
+    for (const p of ["/homework", "/payments", "/attendance", "/admin", "/admin/students", "/learn"]) expect(decideAccess(p, "PARENT")).toEqual({ type: "forbidden" });
+    expect(decideAccess("/dashboard", "PARENT")).toEqual({ type: "redirect", to: "/parent" });
+    expect(decideAccess("/login", "PARENT")).toEqual({ type: "redirect", to: "/parent" });
   });
 });
 

@@ -528,7 +528,8 @@
     "roles": {
       "STUDENT": "Oʻquvchi",
       "TEACHER": "Ustoz",
-      "ADMIN": "Admin"
+      "ADMIN": "Admin",
+      "PARENT": "Ota-ona"
     },
     "stats": {
       "level": "Daraja",
@@ -3316,7 +3317,23 @@
       "overdueEvery": "Har (kun) takrorlash",
       "overdueMax": "Ko‘pi bilan shuncha marta",
       "invalid": "Raqam va vaqtlarni tekshiring.",
-      "save": "Saqlash"
+      "save": "Saqlash",
+      "parents": "Ota-onalar",
+      "parentNotices": "Ota-onalarga xabar yuborish",
+      "teacherSeesParentPhone": "Oʻqituvchi oʻz guruhlaridagi oʻquvchilarning ota-ona telefonini koʻradi",
+      "reminderOn": "Dars oldidan eslatma",
+      "reminderMinutes": "Darsdan necha daqiqa oldin",
+      "weeklyOn": "Haftalik hisobot",
+      "weeklyDay": "Hisobot kuni",
+      "weeklyTime": "Hisobot vaqti",
+      "day0": "Yakshanba",
+      "day1": "Dushanba",
+      "day2": "Seshanba",
+      "day3": "Chorshanba",
+      "day4": "Payshanba",
+      "day5": "Juma",
+      "day6": "Shanba",
+      "parentsHint": "Xabarlar jim vaqt qoidasiga boʻysunadi: jim vaqtda yuborilmaydi, tugagach joʻnatiladi."
     },
     "log": {
       "title": "Xabarlar jurnali",
@@ -3470,7 +3487,11 @@
         "CHALLENGE_DECLINED": "Bellashuv rad etildi",
         "HOMEWORK_ASSIGNED": "Yangi uy vazifalari",
         "HOMEWORK_GRADED": "Uy vazifasi baholandi",
-        "HOMEWORK_RETURNED": "Uy vazifasi qaytarildi"
+        "HOMEWORK_RETURNED": "Uy vazifasi qaytarildi",
+        "CHILD_HOMEWORK_GRADED": "Farzandning vazifasi baholandi",
+        "CHILD_HOMEWORK_RETURNED": "Farzandning vazifasi qaytarildi",
+        "LESSON_REMINDER": "Dars haqida eslatma",
+        "PARENT_WEEKLY": "Haftalik hisobot"
       }
     },
     "profile": {
@@ -3733,6 +3754,118 @@
       "submitRate": "Topshirgan: {done} / {total}",
       "average": "Oʻrtacha ball",
       "graded": "Baholangan"
+    }
+  },
+  "par": {
+    "nav": {
+      "children": "Farzandlarim",
+      "notifications": "Xabarlar",
+      "role": "Ota-ona kabineti"
+    },
+    "home": {
+      "title": "Farzandlarim",
+      "subtitle": "Farzandingizni tanlang",
+      "empty": "Hozircha farzand ulanmagan",
+      "emptyText": "Farzandingizni markaz maʼmuriyati sizning hisobingizga ulaydi.",
+      "noGroup": "Guruh yoʻq",
+      "relation": {
+        "FATHER": "Ota",
+        "MOTHER": "Ona",
+        "GUARDIAN": "Vasiy"
+      }
+    },
+    "child": {
+      "readOnly": "Faqat koʻrish: bu yerda hech narsani oʻzgartirib boʻlmaydi",
+      "noGroup": "Farzandingiz hozircha guruhga qoʻshilmagan",
+      "noAnnouncements": "Eʼlonlar yoʻq"
+    },
+    "tabs": {
+      "overview": "Umumiy",
+      "schedule": "Dars jadvali",
+      "attendance": "Davomat",
+      "homework": "Uy vazifasi",
+      "progress": "Natijalar",
+      "payments": "Toʻlovlar",
+      "announcements": "Eʼlonlar"
+    },
+    "overview": {
+      "attendance": "Shu oy davomati",
+      "absentLate": "kelmagan (kechikkan: {late})",
+      "hwTodo": "Topshirilmagan vazifa",
+      "payment": "Toʻlov",
+      "debtYes": "Qarz bor",
+      "debtNo": "Qarz yoʻq",
+      "hwWaiting": "{n} ta vazifa oʻqituvchi tekshiruvini kutmoqda.",
+      "nextDue": "Keyingi toʻlov: {amount}, muddati {date}"
+    },
+    "att": {
+      "issues": "Kelmagan va kechikkan kunlar",
+      "none": "Bu oyda kelmagan yoki kechikkan kun yoʻq",
+      "absent": "Kelmagan",
+      "late": "{n} daqiqa kechikkan"
+    },
+    "hw": {
+      "readOnly": "Vazifalarni faqat koʻrish mumkin; topshirishni oʻquvchining oʻzi bajaradi.",
+      "empty": "Hozircha vazifa yoʻq"
+    },
+    "progress": {
+      "level": "Daraja",
+      "quizAvg": "Testlar oʻrtachasi",
+      "tests": "Test natijalari",
+      "noTests": "Hozircha yakunlangan test yoʻq"
+    },
+    "pay": {
+      "debtYes": "Toʻlanmagan qarz bor",
+      "debtNo": "Qarz yoʻq",
+      "overdue": "shundan muddati oʻtgan: {amount}",
+      "nextDue": "Keyingi toʻlov: {amount}, muddati {date}",
+      "invoices": "Hisob-fakturalar",
+      "last": "Oxirgi toʻlovlar"
+    },
+    "admin": {
+      "title": "Ota-onalar",
+      "add": "Ota-ona qoʻshish",
+      "hint": "Ota-ona oʻzi roʻyxatdan oʻta olmaydi va farzand tanlay olmaydi: uni faqat administrator ulaydi. Ota-ona faqat koʻra oladi.",
+      "none": "Hozircha ota-ona ulanmagan",
+      "disconnected": "Uzilgan",
+      "children": "farzandlari: {n}",
+      "linked": "Ulagan: {by}, {date}",
+      "unlinked": "Uzgan: {by}, {date}",
+      "notYet": "hali kirmagan (vaqtincha parol)",
+      "resetPw": "Yangi parol",
+      "disconnect": "Uzish",
+      "reconnect": "Qayta ulash",
+      "name": "Ism-familiya",
+      "phone": "Telefon raqami",
+      "relation": "Kim boʻladi",
+      "save": "Saqlash",
+      "addHint": "Telefon raqami boshqa farzandga allaqachon ulangan boʻlsa, shu hisobning oʻziga ulanadi (yangi hisob ochilmaydi).",
+      "disconnectText": "{name} bu farzandni koʻra olmaydi. Tarix saqlanadi, istalgan payt qayta ulash mumkin.",
+      "resetText": "{name} uchun yangi vaqtincha parol yaratiladi; eskisi ishlamay qoladi.",
+      "rel": {
+        "FATHER": "Ota",
+        "MOTHER": "Ona",
+        "GUARDIAN": "Vasiy"
+      },
+      "err": {
+        "forbidden": "Ruxsat yoʻq",
+        "invalid": "Maʼlumotlar notoʻgʻri",
+        "notFound": "Topilmadi",
+        "notParent": "Bu raqam ota-ona emas, boshqa foydalanuvchiga tegishli",
+        "inactive": "Bu ota-ona hisobi faol emas",
+        "already": "Bu ota-ona allaqachon ulangan",
+        "tooMany": "Ulanishlar chegarasiga yetildi"
+      },
+      "toast": {
+        "created": "Ota-ona hisobi yaratildi",
+        "attached": "Mavjud hisobga ulandi",
+        "reconnected": "Qayta ulandi",
+        "disconnected": "Uzildi"
+      },
+      "temp": {
+        "title": "Ota-onaning vaqtincha paroli",
+        "text": "{name} uchun hisob tayyor. Parol faqat hozir koʻrsatiladi."
+      }
     }
   }
 }

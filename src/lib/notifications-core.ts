@@ -1,5 +1,5 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID" | "ABSENCE_NOTICE" | "LOW_ATTENDANCE" | "PAYMENT_DUE_SOON" | "PAYMENT_OVERDUE" | "HOMEWORK_ASSIGNED" | "HOMEWORK_GRADED" | "HOMEWORK_RETURNED";
+export type NotificationType = "CHILD_HOMEWORK_GRADED" | "CHILD_HOMEWORK_RETURNED" | "LESSON_REMINDER" | "PARENT_WEEKLY" | "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID" | "ABSENCE_NOTICE" | "LOW_ATTENDANCE" | "PAYMENT_DUE_SOON" | "PAYMENT_OVERDUE" | "HOMEWORK_ASSIGNED" | "HOMEWORK_GRADED" | "HOMEWORK_RETURNED";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
@@ -52,9 +52,9 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     ru: { title: (p) => `${p.name} отклонил вашу дуэль`, body: () => "Попробуйте другого одноклассника.", href: "/challenges?tab=duels" },
   },
   ABSENCE_NOTICE: {
-    en: { title: (p) => (p.self ? "You were absent from a lesson" : `${p.student} was absent from a lesson`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
-    uz: { title: (p) => (p.self ? "Siz darsda qatnashmadingiz" : `${p.student} darsda qatnashmadi`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
-    ru: { title: (p) => (p.self ? "Вы отсутствовали на уроке" : `${p.student} отсутствовал(а) на уроке`), body: (p) => `${p.group}, ${p.date}.`, href: "/attendance" },
+    en: { title: (p) => (p.self ? "You were absent from a lesson" : `${p.student} was absent from a lesson`), body: (p) => `${p.group}, ${p.date}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=attendance` : "/attendance") },
+    uz: { title: (p) => (p.self ? "Siz darsda qatnashmadingiz" : `${p.student} darsda qatnashmadi`), body: (p) => `${p.group}, ${p.date}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=attendance` : "/attendance") },
+    ru: { title: (p) => (p.self ? "Вы отсутствовали на уроке" : `${p.student} отсутствовал(а) на уроке`), body: (p) => `${p.group}, ${p.date}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=attendance` : "/attendance") },
   },
   LOW_ATTENDANCE: {
     en: { title: (p) => `Low attendance: ${p.student}`, body: (p) => (p.reason === "streak" ? `${p.run} absences in a row.` : `Attendance is ${p.rate}% over the last ${p.days} days.`), href: "/admin/reports?tab=attendance" },
@@ -62,14 +62,14 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     ru: { title: (p) => `Низкая посещаемость: ${p.student}`, body: (p) => (p.reason === "streak" ? `Пропусков подряд: ${p.run}.` : `Посещаемость ${p.rate}% за последние ${p.days} дн.`), href: "/admin/reports?tab=attendance" },
   },
   PAYMENT_DUE_SOON: {
-    en: { title: (p) => `Payment due soon: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: due ${p.due}.`, href: "/payments" },
-    uz: { title: (p) => `Toʻlov muddati yaqin: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due}.`, href: "/payments" },
-    ru: { title: (p) => `Скоро срок оплаты: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок ${p.due}.`, href: "/payments" },
+    en: { title: (p) => `Payment due soon: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: due ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    uz: { title: (p) => `Toʻlov muddati yaqin: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    ru: { title: (p) => `Скоро срок оплаты: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
   },
   PAYMENT_OVERDUE: {
-    en: { title: (p) => `Payment overdue: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: was due ${p.due}.`, href: "/payments" },
-    uz: { title: (p) => `Toʻlov muddati oʻtdi: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due} edi.`, href: "/payments" },
-    ru: { title: (p) => `Оплата просрочена: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок был ${p.due}.`, href: "/payments" },
+    en: { title: (p) => `Payment overdue: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.group}: was due ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    uz: { title: (p) => `Toʻlov muddati oʻtdi: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due} edi.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    ru: { title: (p) => `Оплата просрочена: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок был ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
   },
   HOMEWORK_ASSIGNED: {
     en: { title: (p) => `New homework: ${p.title}`, body: (p) => (p.due ? `${p.group}. Due ${p.due}.` : `${p.group}. No deadline.`), href: (p) => `/homework/${p.id}` },
@@ -85,6 +85,26 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     en: { title: (p) => `Homework returned: ${p.title}`, body: () => "Your teacher asked you to improve it and send it again.", href: (p) => `/homework/${p.id}` },
     uz: { title: (p) => `Uy vazifasi qaytarildi: ${p.title}`, body: () => "Oʻqituvchi uni tuzatib, qayta topshirishingizni soʻradi.", href: (p) => `/homework/${p.id}` },
     ru: { title: (p) => `Задание возвращено: ${p.title}`, body: () => "Учитель просит исправить работу и отправить её снова.", href: (p) => `/homework/${p.id}` },
+  },
+  CHILD_HOMEWORK_GRADED: {
+    en: { title: (p) => `${p.student}: homework graded`, body: (p) => `${p.title}. Score ${p.score} / ${p.max}.${p.feedback ? " The teacher left a comment." : ""}`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+    uz: { title: (p) => `${p.student}: uy vazifasi baholandi`, body: (p) => `${p.title}. Ball: ${p.score} / ${p.max}.${p.feedback ? " Oʻqituvchi izoh qoldirdi." : ""}`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+    ru: { title: (p) => `${p.student}: задание проверено`, body: (p) => `${p.title}. Оценка: ${p.score} / ${p.max}.${p.feedback ? " Учитель оставил комментарий." : ""}`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+  },
+  CHILD_HOMEWORK_RETURNED: {
+    en: { title: (p) => `${p.student}: homework returned`, body: (p) => `${p.title}. The teacher asked to improve it and send it again.`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+    uz: { title: (p) => `${p.student}: uy vazifasi qaytarildi`, body: (p) => `${p.title}. Oʻqituvchi uni tuzatib, qayta topshirishni soʻradi.`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+    ru: { title: (p) => `${p.student}: задание возвращено`, body: (p) => `${p.title}. Учитель просит исправить работу и сдать снова.`, href: (p) => `/parent/${p.child}/homework/${p.id}` },
+  },
+  LESSON_REMINDER: {
+    en: { title: (p) => `${p.student} has a lesson at ${p.time}`, body: (p) => `${p.group}${p.room ? `, room ${p.room}` : ""}. Starts in ${p.minutes} min.`, href: (p) => `/parent/${p.child}?tab=schedule` },
+    uz: { title: (p) => `${p.student}ning soat ${p.time} da darsi bor`, body: (p) => `${p.group}${p.room ? `, xona ${p.room}` : ""}. ${p.minutes} daqiqadan keyin boshlanadi.`, href: (p) => `/parent/${p.child}?tab=schedule` },
+    ru: { title: (p) => `У ${p.student} урок в ${p.time}`, body: (p) => `${p.group}${p.room ? `, кабинет ${p.room}` : ""}. Начнётся через ${p.minutes} мин.`, href: (p) => `/parent/${p.child}?tab=schedule` },
+  },
+  PARENT_WEEKLY: {
+    en: { title: (p) => `Weekly report: ${p.student}`, body: (p) => `Attendance: ${p.rate} (absent ${p.absent}, late ${p.late}).\nHomework: ${p.hwDone} of ${p.hwTotal} handed in; average ${p.hwAvg}.\nTests: ${p.quizAvg}.\nPayment: ${Number(String(p.owed).replace(/\s/g, "")) > 0 ? `${p.owed} UZS to pay${p.overdue ? " (overdue)" : ""}` : "no debt"}.`, href: (p) => `/parent/${p.child}` },
+    uz: { title: (p) => `Haftalik hisobot: ${p.student}`, body: (p) => `Davomat: ${p.rate} (kelmagan ${p.absent}, kechikkan ${p.late}).\nUy vazifasi: ${p.hwTotal} tadan ${p.hwDone} tasi topshirilgan; oʻrtacha ${p.hwAvg}.\nTestlar: ${p.quizAvg}.\nToʻlov: ${Number(String(p.owed).replace(/\s/g, "")) > 0 ? `${p.owed} soʻm toʻlash kerak${p.overdue ? " (muddati oʻtgan)" : ""}` : "qarz yoʻq"}.`, href: (p) => `/parent/${p.child}` },
+    ru: { title: (p) => `Недельный отчёт: ${p.student}`, body: (p) => `Посещаемость: ${p.rate} (пропуски ${p.absent}, опоздания ${p.late}).\nДомашние задания: сдано ${p.hwDone} из ${p.hwTotal}; средний балл ${p.hwAvg}.\nТесты: ${p.quizAvg}.\nОплата: ${Number(String(p.owed).replace(/\s/g, "")) > 0 ? `к оплате ${p.owed} сум${p.overdue ? " (просрочено)" : ""}` : "долга нет"}.`, href: (p) => `/parent/${p.child}` },
   },
 };
 
@@ -108,6 +128,7 @@ export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TEMPLATES) as Notific
 /** Which types a person can switch on or off on "My notifications". */
 export function prefTypesFor(role: string): NotificationType[] {
   if (role === "STUDENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "HOMEWORK_ASSIGNED", "HOMEWORK_GRADED", "HOMEWORK_RETURNED", "QUIZ_ASSIGNED", "CHALLENGE_RECEIVED", "CHALLENGE_RESULT", "LEVEL_UP"];
+  if (role === "PARENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "CHILD_HOMEWORK_GRADED", "CHILD_HOMEWORK_RETURNED", "LESSON_REMINDER", "PARENT_WEEKLY"];
   if (role === "TEACHER") return ["ANNOUNCEMENT", "LOW_ATTENDANCE", "PAYROLL_APPROVED", "PAYROLL_PAID"];
   return ["ANNOUNCEMENT", "LOW_ATTENDANCE"];
 }

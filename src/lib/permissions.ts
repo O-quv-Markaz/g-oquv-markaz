@@ -30,7 +30,10 @@ export type Action =
   | "telegram:linkSelf" | "telegram:linkStudent" | "settings:notifications" | "settings:payments" | "messages:read" | "users:manage" | "telegram:simulate"
   // Step 3 (homework): access always follows the GROUP. The group's current teacher and the admin create / edit / publish / review; a student with an
   // ACTIVE enrollment in the group reads PUBLISHED or CLOSED assignments and sends and reads only their OWN work.
-  | "homework:create" | "homework:assign" | "homework:manage" | "homework:review" | "homework:read" | "homework:submit" | "homework:readOwn";
+  | "homework:create" | "homework:assign" | "homework:manage" | "homework:review" | "homework:read" | "homework:submit" | "homework:readOwn"
+  // Stage 4 (parents): the admin creates, connects and disconnects parents; a teacher sees the parents of students of their own groups when the
+  // setting allows it; a PARENT reads ONLY children with an ACTIVE link and can do nothing else (every write action falls through to false).
+  | "parent:manage" | "parent:list" | "child:read";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -55,6 +58,10 @@ export interface Resource {
   audience?: string;
   /** payroll: DRAFT | APPROVED | PAID */
   statementStatus?: string;
+  /** parents: the student ids this PARENT has an ACTIVE link to (loaded from ParentStudent, never from the client); `id` is the child asked for */
+  linkedChildIds?: string[];
+  /** parents: the Setting "teacher sees parent phone" (default true) */
+  teacherSeesParents?: boolean;
 }
 
 /**
@@ -62,6 +69,7 @@ export interface Resource {
  *  ADMIN   everything.
  *  TEACHER own groups, students of own groups (read), may add/remove/transfer students inside own groups.
  *  STUDENT read-only: own group, own schedule, own teachers.
+ *  PARENT  read-only: only the children linked (ACTIVE) to them; nothing else, no write of any kind.
  * Deactivated actors can do nothing.
  */
 export function can(actor: Actor | null | undefined, action: Action, res: Resource = {}): boolean {
@@ -96,6 +104,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return !!res.groupTeacherIds?.includes(actor.id);
       case "teacher:read":
         return res.id === actor.id; // only their own record
+      case "parent:list":
+        return res.teacherSeesParents !== false && !!res.groupTeacherIds?.includes(actor.id); // contact: students of their own groups, unless the admin switched it off
       // Money: a teacher sees payment status of students of their own groups, records payments for them only while the
       // admin allows it, and never voids or adjusts. Group totals only for their own groups; never center-wide totals.
       case "billing:list":
@@ -210,6 +220,17 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return res.entitled === true; // computed by the loader: addressed to this student and published, not expired
       default:
         return false;
+    }
+  }
+  if (actor.role === "PARENT") {
+    switch (action) {
+      case "child:read":
+        return !!res.id && !!res.linkedChildIds?.includes(res.id);
+      case "notification:own":
+      case "telegram:linkSelf":
+        return res.id === actor.id;
+      default:
+        return false; // read-only role: every create / update / delete / grade / submit / pay action is refused here
     }
   }
   return false;

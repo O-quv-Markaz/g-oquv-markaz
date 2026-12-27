@@ -528,7 +528,8 @@
     "roles": {
       "STUDENT": "Student",
       "TEACHER": "Teacher",
-      "ADMIN": "Admin"
+      "ADMIN": "Admin",
+      "PARENT": "Parent"
     },
     "stats": {
       "level": "Level",
@@ -3316,7 +3317,23 @@
       "overdueEvery": "Repeat every (days)",
       "overdueMax": "At most this many times",
       "invalid": "Please check the numbers and times.",
-      "save": "Save"
+      "save": "Save",
+      "parents": "Parents",
+      "parentNotices": "Send messages to parents",
+      "teacherSeesParentPhone": "Teachers see parents' phone numbers for students of their own groups",
+      "reminderOn": "Reminder before a lesson",
+      "reminderMinutes": "Minutes before the lesson",
+      "weeklyOn": "Weekly report",
+      "weeklyDay": "Report day",
+      "weeklyTime": "Report time",
+      "day0": "Sunday",
+      "day1": "Monday",
+      "day2": "Tuesday",
+      "day3": "Wednesday",
+      "day4": "Thursday",
+      "day5": "Friday",
+      "day6": "Saturday",
+      "parentsHint": "Messages follow the quiet hours: nothing is sent during them, held messages go out afterwards."
     },
     "log": {
       "title": "Message log",
@@ -3470,7 +3487,11 @@
         "CHALLENGE_DECLINED": "Duel declined",
         "HOMEWORK_ASSIGNED": "New homework",
         "HOMEWORK_GRADED": "Homework graded",
-        "HOMEWORK_RETURNED": "Homework returned"
+        "HOMEWORK_RETURNED": "Homework returned",
+        "CHILD_HOMEWORK_GRADED": "Child's homework graded",
+        "CHILD_HOMEWORK_RETURNED": "Child's homework returned",
+        "LESSON_REMINDER": "Lesson reminder",
+        "PARENT_WEEKLY": "Weekly report"
       }
     },
     "profile": {
@@ -3733,6 +3754,118 @@
       "submitRate": "Handed in: {done} of {total}",
       "average": "Average score",
       "graded": "Graded"
+    }
+  },
+  "par": {
+    "nav": {
+      "children": "My children",
+      "notifications": "Notifications",
+      "role": "Parent area"
+    },
+    "home": {
+      "title": "My children",
+      "subtitle": "Choose a child",
+      "empty": "No child connected yet",
+      "emptyText": "The center's staff will connect your child to your account.",
+      "noGroup": "No group",
+      "relation": {
+        "FATHER": "Father",
+        "MOTHER": "Mother",
+        "GUARDIAN": "Guardian"
+      }
+    },
+    "child": {
+      "readOnly": "View only: nothing can be changed here",
+      "noGroup": "Your child is not in a group yet",
+      "noAnnouncements": "No announcements"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "schedule": "Schedule",
+      "attendance": "Attendance",
+      "homework": "Homework",
+      "progress": "Progress",
+      "payments": "Payments",
+      "announcements": "Announcements"
+    },
+    "overview": {
+      "attendance": "Attendance this month",
+      "absentLate": "absences (late: {late})",
+      "hwTodo": "Homework not handed in",
+      "payment": "Payment",
+      "debtYes": "Debt",
+      "debtNo": "No debt",
+      "hwWaiting": "{n} homework waiting for the teacher to check.",
+      "nextDue": "Next payment: {amount}, due {date}"
+    },
+    "att": {
+      "issues": "Absent and late days",
+      "none": "No absences or late arrivals this month",
+      "absent": "Absent",
+      "late": "Late {n} min"
+    },
+    "hw": {
+      "readOnly": "You can only view homework; the student hands it in.",
+      "empty": "No homework yet"
+    },
+    "progress": {
+      "level": "Level",
+      "quizAvg": "Test average",
+      "tests": "Test results",
+      "noTests": "No finished tests yet"
+    },
+    "pay": {
+      "debtYes": "There is an unpaid balance",
+      "debtNo": "No debt",
+      "overdue": "of which overdue: {amount}",
+      "nextDue": "Next payment: {amount}, due {date}",
+      "invoices": "Invoices",
+      "last": "Latest payments"
+    },
+    "admin": {
+      "title": "Parents",
+      "add": "Add a parent",
+      "hint": "A parent cannot register or pick a child themselves: only an admin connects them. A parent can only view.",
+      "none": "No parent connected yet",
+      "disconnected": "Disconnected",
+      "children": "children: {n}",
+      "linked": "Connected by {by}, {date}",
+      "unlinked": "Disconnected by {by}, {date}",
+      "notYet": "has not signed in yet (temporary password)",
+      "resetPw": "New password",
+      "disconnect": "Disconnect",
+      "reconnect": "Reconnect",
+      "name": "Full name",
+      "phone": "Phone number",
+      "relation": "Relation",
+      "save": "Save",
+      "addHint": "If this number is already connected to another child, the child is added to that same account (no new account).",
+      "disconnectText": "{name} will no longer see this child. The history is kept and you can reconnect at any time.",
+      "resetText": "A new temporary password is created for {name}; the old one stops working.",
+      "rel": {
+        "FATHER": "Father",
+        "MOTHER": "Mother",
+        "GUARDIAN": "Guardian"
+      },
+      "err": {
+        "forbidden": "Not allowed",
+        "invalid": "Invalid data",
+        "notFound": "Not found",
+        "notParent": "This number belongs to a user who is not a parent",
+        "inactive": "This parent account is not active",
+        "already": "This parent is already connected",
+        "tooMany": "Connection limit reached"
+      },
+      "toast": {
+        "created": "Parent account created",
+        "attached": "Connected to the existing account",
+        "reconnected": "Reconnected",
+        "disconnected": "Disconnected"
+      },
+      "temp": {
+        "title": "Parent's temporary password",
+        "text": "The account for {name} is ready. The password is shown only now."
+      }
     }
   }
 }

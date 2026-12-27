@@ -53,6 +53,18 @@ export function NotifySettingsForm({ initial, bot }: { initial: NotifySettings; 
         <div className="grid gap-4 sm:grid-cols-2"><Num id="n-over-every" label={t("overdueEvery")} value={v.overdueEvery} min={1} max={30} onChange={(x) => set("overdueEvery", x)} /><Num id="n-over-max" label={t("overdueMax")} value={v.overdueMax} min={1} max={10} onChange={(x) => set("overdueMax", x)} /></div>
         <Check id="n-pay-g" label={t("toGuardian")} checked={v.payToGuardian} onChange={(x) => set("payToGuardian", x)} />
       </Group>
+      <Group title={t("parents")}>
+        <Check id="n-par-on" label={t("parentNotices")} checked={v.parentNotices} onChange={(x) => set("parentNotices", x)} />
+        <Check id="n-par-phone" label={t("teacherSeesParentPhone")} checked={v.teacherSeesParentPhone} onChange={(x) => set("teacherSeesParentPhone", x)} />
+        <Check id="n-rem-on" label={t("reminderOn")} checked={v.lessonReminderEnabled} onChange={(x) => set("lessonReminderEnabled", x)} />
+        <Num id="n-rem-min" label={t("reminderMinutes")} value={v.lessonReminderMinutes} min={15} max={720} onChange={(x) => set("lessonReminderMinutes", x)} />
+        <Check id="n-week-on" label={t("weeklyOn")} checked={v.weeklyEnabled} onChange={(x) => set("weeklyEnabled", x)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("weeklyDay")} htmlFor="n-week-day"><SelectInput id="n-week-day" value={v.weeklyDay} onChange={(e) => set("weeklyDay", Number(e.target.value))} data-testid="n-week-day">{[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{t(`day${d}` as never)}</option>)}</SelectInput></Field>
+          <Field label={t("weeklyTime")} htmlFor="n-week-time"><TextInput id="n-week-time" type="time" value={v.weeklyTime} onChange={(e) => set("weeklyTime", e.target.value)} data-testid="n-week-time" /></Field>
+        </div>
+        <p className="text-sm text-muted">{t("parentsHint")}</p>
+      </Group>
       {err && <p className="text-sm text-pink" role="alert" data-testid="n-error">{t("invalid")}</p>}
       <div className="flex justify-end"><Button type="submit" disabled={pending} data-testid="n-save">{pending && <Loader2 className="h-5 w-5 animate-spin" />}{t("save")}</Button></div>
     </form>

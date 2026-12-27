@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { Bell, NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -22,7 +22,7 @@ import { UserAvatar } from "./UserAvatar";
 export interface ShellUser {
   name: string;
   avatarUrl: string | null;
-  role: "STUDENT" | "TEACHER" | "ADMIN";
+  role: "STUDENT" | "TEACHER" | "ADMIN" | "PARENT";
   level: string; // "A2", "—"
   streak: number;
   points: number;
@@ -38,6 +38,8 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const ta = useTranslations("admin");
   const pathname = usePathname();
   const student = user.role === "STUDENT";
+  const parent = user.role === "PARENT";
+  const tpar = useTranslations("par.nav");
   const tm = useTranslations("my");
   const tat = useTranslations("att");
   const tpay = useTranslations("pay.nav");
@@ -46,7 +48,13 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const tacc = useTranslations("acc.nav");
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
-  const nav: NavItem[] = student
+  const nav: NavItem[] = parent
+    ? [
+        { key: "home", label: tpar("children"), Icon: Home, href: "/parent" },
+        { key: "notifications", label: tpar("notifications"), Icon: Bell, href: "/parent/notifications" },
+        { key: "profile", label: t("nav.profile"), Icon: UserRound, href: "/parent/profile" },
+      ]
+    : student
     ? [
         { key: "home", label: t("nav.home"), Icon: Home, href: "/dashboard" },
         { key: "schedule", label: tm("schedule"), Icon: CalendarDays, href: "/schedule" },
@@ -96,7 +104,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   return (
     <div data-app-shell className="mx-auto flex h-dvh max-w-[1500px] gap-5 px-3 pt-3 sm:px-5 sm:pt-5">
       <aside className="mb-5 hidden h-[calc(100%-1.25rem)] w-64 shrink-0 flex-col rounded-tile bg-surface p-5 shadow-soft lg:flex">
-        <Link href={student ? "/dashboard" : "/admin"} className="shrink-0"><Logo /></Link>
+        <Link href={student ? "/dashboard" : parent ? "/parent" : "/admin"} className="shrink-0"><Logo /></Link>
         <nav className="-mx-2 mt-8 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-2" aria-label="Main">
           {nav.map(({ key, label, Icon, href }) => {
             const active = isActive(href);
@@ -136,7 +144,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
             {student && <Pill kind="flame" value={user.streak} label={t("streak")} />}
             {student && <Pill kind="trophy" value={user.xp.totalXp} label="XP" />}
             {student ? <LevelBadge xp={user.xp} /> : (
-              <span className="hidden rounded-2xl bg-surface px-3 py-2 font-display text-sm font-semibold shadow-soft sm:block">{ta("title")}</span>
+              <span className="hidden rounded-2xl bg-surface px-3 py-2 font-display text-sm font-semibold shadow-soft sm:block">{parent ? tpar("role") : ta("title")}</span>
             )}
             <NotificationBell initialUnread={user.unread} role={user.role} />
             <LocaleSwitcher />
@@ -152,7 +160,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
       <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex items-end justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
         {(() => {
           const all = nav.filter((n) => n.href);
-          const primaryKeys = student ? ["home", "homework", "learn"] : ["home", "students", "groups", "payments"];
+          const primaryKeys = student ? ["home", "homework", "learn"] : parent ? ["home", "notifications", "profile"] : ["home", "students", "groups", "payments"];
           const primary = primaryKeys.map((k) => all.find((n) => n.key === k)).filter(Boolean) as NavItem[];
           const render = ({ key, label, Icon, href }: NavItem) => (
             <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}
@@ -167,6 +175,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
               <MoreHorizontal className="h-5 w-5" /><span className={cn("max-w-full truncate", !(moreActive || more) && "sr-only min-[480px]:not-sr-only")}>{tn("more")}</span>
             </button>
           );
+          if (parent) return <>{primary.map(render)}</>; // three tabs, nothing to put under "More"
           if (!student) return <>{primary.map(render)}{moreBtn}</>;
           return (
             <>
@@ -222,7 +231,7 @@ function UserMenu({ user }: { user: ShellUser }) {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const profileHref = user.role === "STUDENT" ? "/profile" : "/admin/profile";
+  const profileHref = user.role === "STUDENT" ? "/profile" : user.role === "PARENT" ? "/parent/profile" : "/admin/profile";
 
   useEffect(() => {
     if (!open) return;

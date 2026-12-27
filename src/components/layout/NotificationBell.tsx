@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 interface Item { id: string; type: string; title: string; body: string; href: string; read: boolean; createdAt: string }
 const POLL_MS = 60_000;
 
-export function NotificationBell({ initialUnread, role }: { initialUnread: number; role: "STUDENT" | "TEACHER" | "ADMIN" }) {
+export function NotificationBell({ initialUnread, role }: { initialUnread: number; role: "STUDENT" | "TEACHER" | "ADMIN" | "PARENT" }) {
   const t = useTranslations("notif");
   const locale = useLocale();
   const router = useRouter();
@@ -20,7 +20,7 @@ export function NotificationBell({ initialUnread, role }: { initialUnread: numbe
   const [unread, setUnread] = useState(initialUnread);
   const [items, setItems] = useState<Item[] | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const allHref = role === "STUDENT" ? "/notifications" : "/admin/notifications";
+  const allHref = role === "STUDENT" ? "/notifications" : role === "PARENT" ? "/parent/notifications" : "/admin/notifications";
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +52,7 @@ export function NotificationBell({ initialUnread, role }: { initialUnread: numbe
   async function readOne(n: Item) {
     setOpen(false);
     if (!n.read) { setItems((l) => l?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? l); setUnread((u) => Math.max(0, u - 1)); await markNotificationReadAction(n.id); }
-    router.push((role === "STUDENT" ? n.href : `/admin${n.href}`) as never);
+    router.push((role === "STUDENT" || role === "PARENT" ? n.href : `/admin${n.href}`) as never);
   }
   async function readAll() {
     setItems((l) => l?.map((x) => ({ ...x, read: true })) ?? l); setUnread(0);

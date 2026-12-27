@@ -14,12 +14,17 @@ export interface NotifySettings {
   absenceEnabled: boolean; absenceToGuardian: boolean; absenceToStudent: boolean;
   lowEnabled: boolean; lowRate: number; lowDays: number; lowRun: number; lowToTeacher: boolean; lowToAdmin: boolean; lowToGuardian: boolean;
   dueEnabled: boolean; dueDays: number; overdueEnabled: boolean; overdueEvery: number; overdueMax: number; payToGuardian: boolean;
+  /** Stage 4 (parents): notices to PARENT accounts, who may see parent phones, lesson reminder and the weekly report */
+  parentNotices: boolean; teacherSeesParentPhone: boolean;
+  lessonReminderEnabled: boolean; lessonReminderMinutes: number;
+  weeklyEnabled: boolean; weeklyDay: number; weeklyTime: string;
 }
 export const NOTIFY_DEFAULTS: NotifySettings = {
   phoneVerification: "OPTIONAL", quietEnabled: true, quietStart: "21:00", quietEnd: "08:00",
   absenceEnabled: true, absenceToGuardian: true, absenceToStudent: false,
   lowEnabled: true, lowRate: 70, lowDays: 30, lowRun: 3, lowToTeacher: true, lowToAdmin: true, lowToGuardian: false,
   dueEnabled: true, dueDays: 3, overdueEnabled: true, overdueEvery: 3, overdueMax: 3, payToGuardian: false,
+  parentNotices: true, teacherSeesParentPhone: true, lessonReminderEnabled: true, lessonReminderMinutes: 60, weeklyEnabled: true, weeklyDay: 0, weeklyTime: "18:00",
 };
 const hhmm = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/);
 export const notifySchema = z.object({
@@ -27,6 +32,8 @@ export const notifySchema = z.object({
   absenceEnabled: z.boolean(), absenceToGuardian: z.boolean(), absenceToStudent: z.boolean(),
   lowEnabled: z.boolean(), lowRate: z.number().int().min(1).max(100), lowDays: z.number().int().min(7).max(180), lowRun: z.number().int().min(0).max(20), lowToTeacher: z.boolean(), lowToAdmin: z.boolean(), lowToGuardian: z.boolean(),
   dueEnabled: z.boolean(), dueDays: z.number().int().min(0).max(30), overdueEnabled: z.boolean(), overdueEvery: z.number().int().min(1).max(30), overdueMax: z.number().int().min(1).max(10), payToGuardian: z.boolean(),
+  parentNotices: z.boolean(), teacherSeesParentPhone: z.boolean(), lessonReminderEnabled: z.boolean(), lessonReminderMinutes: z.number().int().min(15).max(720),
+  weeklyEnabled: z.boolean(), weeklyDay: z.number().int().min(0).max(6), weeklyTime: hhmm,
 });
 const KEYS = Object.keys(NOTIFY_DEFAULTS) as (keyof NotifySettings)[];
 const k = (key: string) => `n.${key}`;

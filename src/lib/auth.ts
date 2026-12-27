@@ -43,7 +43,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           id: user.id,
           name: user.fullName,
-          role: user.role as "STUDENT" | "TEACHER" | "ADMIN",
+          role: user.role as "STUDENT" | "TEACHER" | "ADMIN" | "PARENT",
           remember,
           locale: user.preferredLocale,
           theme: user.preferredTheme,

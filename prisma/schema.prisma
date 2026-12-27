@@ -14,7 +14,7 @@ datasource db {
 // ---------- Users (Step 2) ----------
 model User {
   id                    String    @id @default(cuid())
-  role                  String    @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  role                  String    @default("STUDENT") // STUDENT | TEACHER | ADMIN | PARENT
   phone                 String    @unique // normalized "+998XXXXXXXXX"
   email                 String?   @unique
   passwordHash          String
@@ -72,6 +72,11 @@ model User {
   payConfigs         TeacherPayConfig[] @relation("TeacherPayConfigs")
   statements         PayrollStatement[] @relation("TeacherStatements")
   auditLogs          AuditLog[]
+  /// Stage 4: a PARENT account lists its children in `childLinks`; a STUDENT lists its parents in `parentLinks`
+  childLinks         ParentStudent[]    @relation("ParentLinks")
+  parentLinks        ParentStudent[]    @relation("StudentLinks")
+  parentLinksMade    ParentStudent[]    @relation("ParentLinkedBy")
+  parentLinksEnded   ParentStudent[]    @relation("ParentUnlinkedBy")
   invoices           Invoice[]          @relation("StudentInvoices")
   payments           Payment[]          @relation("StudentPayments")
   paymentsReceived   Payment[]          @relation("PaymentsReceived")
@@ -1135,4 +1140,30 @@ model SubmissionAttachment {
   createdAt    DateTime   @default(now())
 
   @@index([submissionId])
+}
+
+/// Stage 4: a parent (User.role = PARENT) may read ONE child (User.role = STUDENT) while status = ACTIVE. Links are never deleted: a disconnected
+/// link keeps who/when for the history, and the same pair can be reconnected later (the audit log keeps every connect / disconnect).
+model ParentStudent {
+  id             String    @id @default(cuid())
+  parentId       String
+  parent         User      @relation("ParentLinks", fields: [parentId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        User      @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
+  /// FATHER | MOTHER | GUARDIAN
+  relation       String    @default("GUARDIAN")
+  /// ACTIVE | DISCONNECTED
+  status         String    @default("ACTIVE")
+  linkedById     String?
+  linkedBy       User?     @relation("ParentLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
+  linkedAt       DateTime  @default(now())
+  disconnectedById String?
+  disconnectedBy User?     @relation("ParentUnlinkedBy", fields: [disconnectedById], references: [id], onDelete: SetNull)
+  disconnectedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([parentId, studentId])
+  @@index([studentId, status])
+  @@index([parentId, status])
 }

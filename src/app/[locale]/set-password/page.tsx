@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/session";
 export default async function SetPasswordPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const user = await requireUser(["STUDENT", "TEACHER", "ADMIN"], { allowMustChange: true });
+  const user = await requireUser(["STUDENT", "TEACHER", "ADMIN", "PARENT"], { allowMustChange: true });
   if (!user.mustChangePassword) redirect({ href: homeForRole(user.role as Role), locale });
   const t = await getTranslations("setPassword");
   return (
