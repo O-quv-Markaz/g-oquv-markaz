@@ -8,6 +8,7 @@ import { ChildNav, isChildTab } from "@/components/parent/ChildNav";
 import { AttendanceIssues, Homework, NothingYet, Overview, Payments, Progress } from "@/components/parent/ChildSections";
 import { MyGroupCard } from "@/components/schedule/MyGroupCard";
 import { NextLessonCard } from "@/components/schedule/NextLessonCard";
+import { ReceiptPanel } from "@/components/receipts/ReceiptPanel";
 import { WeeklyTimetable } from "@/components/schedule/WeeklyTimetable";
 import { getStudentAttendance, isMonth } from "@/lib/attendance-views";
 import { loadHolidays } from "@/lib/holiday-db";
@@ -59,7 +60,12 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
   } else if (tab === "progress") {
     body = <Progress p={await childProgress(childId)} />;
   } else if (tab === "payments") {
-    body = <Payments billing={await childBilling(childId, now)} locale={locale} />;
+    body = (
+      <div className="space-y-6">
+        <Payments billing={await childBilling(childId, now)} locale={locale} />
+        <ReceiptPanel viewer={user} students={[{ id: childId, name: child.fullName }]} locale={locale} />
+      </div>
+    );
   } else {
     const items = await childAnnouncements(childId, now);
     body = items.length === 0 ? <NothingYet title={t("noAnnouncements")} /> : <AnnouncementCards items={items} />;

@@ -1,8 +1,11 @@
-/* Step 5 / A2: onboarding finish screen layout at many widths (registers a throwaway student). */
+/* Step 5 / A2: onboarding finish screen layout at many widths (creates a throwaway student directly in the database: open sign-up is closed since Stage 6). */
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+try { process.loadEnvFile(path.join(__dirname, "..", ".env")); } catch { /* optional */ }
+const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 const BASE = process.env.BASE || "http://localhost:3000";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "s5"));
 fs.mkdirSync(OUT, { recursive: true });
@@ -13,12 +16,11 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } 
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1240, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/en/register`, { waitUntil: "networkidle" });
-  await page.fill("#fullName", "Layout Tester");
-  await page.fill("#phone", "9" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"));
-  const pw = page.locator('input[autocomplete="new-password"]');
-  await pw.nth(0).fill(PASSWORD); await pw.nth(1).fill(PASSWORD);
-  await page.fill("#dob", "2005-03-14");
+  const db = new PrismaClient();
+  const phone = "+99871" + String(Math.floor(Math.random() * 1e7)).padStart(7, "0");
+  const user = await db.user.create({ data: { role: "STUDENT", fullName: "Layout Tester", nameSearch: "layout tester", phone, passwordHash: await bcrypt.hash(PASSWORD, 10), mustChangePassword: false, preferredLocale: "en" } });
+  await page.goto(`${BASE}/en/login`, { waitUntil: "networkidle" }); await page.waitForTimeout(1200);
+  await page.fill("#identifier", phone); await page.fill("input[name=password]", PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL("**/en/onboarding", { timeout: 20000 });
   await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500);
@@ -41,6 +43,9 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } 
     await page.screenshot({ path: `${OUT}/onboarding-finish-${w}.png` });
   }
   await browser.close();
+  await db.auditLog.deleteMany({ where: { OR: [{ actorId: user.id }, { entityId: user.id }] } }).catch(() => {});
+  await db.user.delete({ where: { id: user.id } }).catch(() => {});
+  await db.$disconnect();
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();

@@ -98,7 +98,7 @@ export async function getStudentDetail(id: string) {
     where: { id, role: "STUDENT" },
     select: {
       id: true, fullName: true, phone: true, email: true, avatarUrl: true, coverUrl: true, bio: true, dateOfBirth: true, gender: true,
-      region: true, district: true, address: true, guardianPhone: true, interests: true, status: true, createdAt: true,
+      region: true, district: true, address: true, guardianPhone: true, adminNote: true, interests: true, status: true, createdAt: true,
       lastLoginAt: true, points: true, streakDays: true, onboardingCompletedAt: true, mustChangePassword: true,
       enrollments: {
         orderBy: { joinedAt: "desc" },

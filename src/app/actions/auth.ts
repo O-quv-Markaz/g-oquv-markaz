@@ -46,42 +46,10 @@ export async function loginAction(input: unknown, locale: string, callbackUrl?: 
   return { ok: true, redirectTo: `/${loc}${dest}`, theme: user?.preferredTheme, locale: loc };
 }
 
-export async function registerAction(input: unknown): Promise<AuthResult> {
-  const ip = clientIp(await headers());
-  if (!rateLimit(`register:${ip}`, 8, 15 * 60_000).ok) return { ok: false, errors: { form: "rateLimited" } };
-
-  const parsed = registerSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
-  const d = parsed.data;
-
-  const exists = await db.user.findFirst({
-    where: { OR: [{ phone: d.phone }, ...(d.email ? [{ email: d.email }] : [])] },
-    select: { id: true },
-  });
-  // Deliberately vague: does not reveal which identifier is taken.
-  if (exists) return { ok: false, errors: { form: "registerFailed" } };
-
-  await db.user.create({
-    data: {
-      role: "STUDENT", // registration always creates a student
-      fullName: d.fullName,
-      nameSearch: normalizeSearch(d.fullName),
-      phone: d.phone,
-      email: d.email,
-      passwordHash: await bcrypt.hash(d.password, 12),
-      dateOfBirth: new Date(d.dateOfBirth),
-      gender: d.gender || null,
-      region: d.region,
-      district: d.district,
-      guardianPhone: d.guardianPhone,
-      preferredLocale: d.locale,
-    },
-  });
-  const err = await credentialsSignIn(d.phone, d.password, false);
-  if (err) return { ok: false, errors: { form: err } };
-  // Phone verification through Telegram comes first unless it is switched OFF (or no bot exists to talk to).
-  const step = (await getNotifySettings()).phoneVerification !== "OFF" && botAvailable() ? "verify-phone" : "onboarding";
-  return { ok: true, redirectTo: `/${d.locale}/${step}`, locale: d.locale };
+/** Open sign-up is closed (Stage 6): accounts are opened by the admin only. Kept as a refusing endpoint so an old client or a crafted POST can never create an account. */
+export async function registerAction(_input?: unknown): Promise<AuthResult> {
+  void _input;
+  return { ok: false, errors: { form: "registrationClosed" } };
 }
 
 export async function logoutAction(locale: string) {

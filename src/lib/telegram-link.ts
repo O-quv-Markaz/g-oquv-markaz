@@ -1,4 +1,5 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import QRCode from "qrcode";
 import { audit } from "./audit";
 import { db } from "./db";
@@ -56,4 +57,22 @@ export async function guardianStatus(u: U, studentId: string): Promise<{ linked:
   const teacherIds = st.enrollments.map((e) => e.group.teacherId).filter((x): x is string => !!x);
   if (!can(u, "telegram:linkStudent", { id: st.id, groupTeacherIds: teacherIds })) return null;
   return { linked: st.guardianPhone ? await db.telegramGuardian.count({ where: { phone: st.guardianPhone } }) : 0, guardianPhone: st.guardianPhone };
+}
+
+// ---------------------------------------------------------------- admin-issued one-time codes (Stage 6)
+export const LINK_CODE_TTL_MS = 24 * 60 * 60_000;
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0 / O / 1 / I
+export const newLinkCode = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(0, ALPHABET.length)]).join("");
+export const normalizeLinkCode = (s: string) => s.replace(/[\s-]/g, "").toUpperCase();
+export const looksLikeLinkCode = (s: string) => new RegExp(`^[${ALPHABET}]{8}$`).test(normalizeLinkCode(s));
+/** The admin gives a person an 8-character code (valid 24 hours, one use); the person types it into the bot to connect that account. */
+export async function issueLinkCode(admin: U, userId: string, now: Date = getNow()): Promise<{ ok: true; code: string; expiresAt: string } | { ok: false; code: "forbidden" | "notFound" }> {
+  if (!can(admin, "users:manage")) return { ok: false, code: "forbidden" };
+  const target = await db.user.findFirst({ where: { id: userId, status: "ACTIVE" }, select: { id: true, role: true } });
+  if (!target) return { ok: false, code: "notFound" };
+  await db.telegramToken.deleteMany({ where: { userId, purpose: "CODE", usedAt: null } });
+  const raw = newLinkCode(), expiresAt = new Date(now.getTime() + LINK_CODE_TTL_MS);
+  await db.telegramToken.create({ data: { tokenHash: hashToken(raw), purpose: "CODE", userId, expiresAt } });
+  await audit({ actorId: admin.id, action: "telegram.code.issue", entityType: "User", entityId: userId, metadata: { role: target.role } });
+  return { ok: true, code: raw, expiresAt: expiresAt.toISOString() };
 }

@@ -97,7 +97,7 @@ export async function resetTeacherPasswordAction(id: string): Promise<PersonResu
   const tempPassword = generateTempPassword();
   const passwordHash = await bcrypt.hash(tempPassword, 12);
   await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true } });
+    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true, passwordChangedAt: new Date() } });
     await audit({ actorId: actor.id, action: "password.reset", entityType: "User", entityId: id }, tx);
   });
   return { ok: true, id, tempPassword };
@@ -192,7 +192,7 @@ export async function resetStudentPasswordAction(id: string): Promise<PersonResu
   const tempPassword = generateTempPassword();
   const passwordHash = await bcrypt.hash(tempPassword, 12);
   await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true } });
+    await tx.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true, passwordChangedAt: new Date() } });
     await audit({ actorId: actor.id, action: "password.reset", entityType: "User", entityId: id }, tx);
   });
   return { ok: true, id, tempPassword };

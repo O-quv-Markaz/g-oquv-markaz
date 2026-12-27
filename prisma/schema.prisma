@@ -28,6 +28,8 @@ model User {
   district              String    @default("Baxmal")
   address               String?
   guardianPhone         String?
+  /// staff-only note on a student (e.g. from the Excel import); never shown to the student or parents
+  adminNote             String?
   interests             String    @default("[]") // JSON array (portable)
   preferredLocale       String    @default("uz")
   preferredTheme        String    @default("light") // light | dark
@@ -74,6 +76,10 @@ model User {
   auditLogs          AuditLog[]
   /// Stage 4: a PARENT account lists its children in `childLinks`; a STUDENT lists its parents in `parentLinks`
   importsMade        ImportBatch[]      @relation("ImportBy")
+  /// Stage 6: payment receipts (cheks) about this student / sent by this person / reviewed by this admin
+  receiptsAbout      PaymentReceipt[]   @relation("ReceiptStudent")
+  receiptsSent       PaymentReceipt[]   @relation("ReceiptSender")
+  receiptsReviewed   PaymentReceipt[]   @relation("ReceiptReviewer")
   childLinks         ParentStudent[]    @relation("ParentLinks")
   parentLinks        ParentStudent[]    @relation("StudentLinks")
   parentLinksMade    ParentStudent[]    @relation("ParentLinkedBy")
@@ -627,6 +633,7 @@ model Payment {
   student     User                @relation("StudentPayments", fields: [studentId], references: [id], onDelete: Cascade)
   receivedBy  User                @relation("PaymentsReceived", fields: [receivedById], references: [id])
   allocations PaymentAllocation[]
+  receipt     PaymentReceipt?
 
   @@index([studentId, paidAt])
   @@index([status, paidAt])
@@ -945,6 +952,9 @@ model TelegramChat {
   chatId         String   @id
   language       String   @default("uz") // uz | ru | en
   pendingTokenId String?
+  /// Stage 6: where a menu conversation stands (e.g. "receipt.photo") and its small JSON data; empty = idle
+  state          String   @default("")
+  stateData      String   @default("{}")
   updatedAt      DateTime @updatedAt
 }
 
@@ -1204,4 +1214,40 @@ model ImportRow {
   studentId String? // no relation: the student may be deleted later
 
   @@index([batchId, rowNo])
+}
+
+// ---------- Stage 6: payment receipts (cheks) ----------
+/// A student or a parent sends a payment receipt (photo / PDF). An admin approves it (a Payment is recorded, once) or rejects it with a reason.
+/// A decided receipt is never edited; undoing an approved one is done by voiding its payment (the existing rule).
+model PaymentReceipt {
+  id            String    @id @default(cuid())
+  studentId     String
+  submittedById String
+  /// WEB | TELEGRAM
+  source        String    @default("WEB")
+  amount        Int
+  /// the day the money was sent, "YYYY-MM-DD"
+  paidOn        String
+  /// the month it is for, "YYYY-MM"
+  forMonth      String
+  note          String?
+  filePath      String
+  mime          String
+  size          Int
+  /// PENDING | APPROVED | REJECTED
+  status        String    @default("PENDING")
+  reviewedById  String?
+  reviewedAt    DateTime?
+  rejectReason  String?
+  paymentId     String?   @unique
+  createdAt     DateTime  @default(now())
+
+  student     User     @relation("ReceiptStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  submittedBy User     @relation("ReceiptSender", fields: [submittedById], references: [id], onDelete: Cascade)
+  reviewedBy  User?    @relation("ReceiptReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([studentId, createdAt])
+  @@index([submittedById, createdAt])
 }

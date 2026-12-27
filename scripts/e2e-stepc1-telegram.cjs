@@ -72,7 +72,7 @@ async function cleanup() {
     // ============================================================ input focus sweep (all roles)
     const pub = await (await mkCtx(browser)).newPage(); watch(pub, "anon");
     await go(pub, "/en/login"); await focusCheck(pub, "login identifier", pub.locator("#identifier"));
-    await go(pub, "/en/register"); await focusCheck(pub, "register full name", pub.locator("#fullName"));
+    await go(pub, "/en/register"); check("register page is an explanation only (sign-up closed)", (await pub.locator("form").count()) === 0);
     await go(pub, "/en/forgot-password"); check("forgot-password page opens with a phone field", (await pub.locator("#f-phone").count()) === 1);
     await go(a, "/en/admin/settings/holidays"); await T(a, "add-holiday").first().click(); await focusCheck(a, "holiday name modal", a.locator("#h-name"));
     await a.keyboard.press("Escape");
@@ -93,13 +93,6 @@ async function cleanup() {
     // ============================================================ registration -> verify through the (simulated) bot -> onboarding
     const rctx = await mkCtx(browser), r = await rctx.newPage(); watch(r, "register");
     await db.setting.upsert({ where: { key: "n.phoneVerification" }, create: { key: "n.phoneVerification", value: "OPTIONAL" }, update: { value: "OPTIONAL" } });
-    await go(r, "/en/register");
-    const regPhone = "+998 71 100 30 09"; 
-    await r.fill("#fullName", "Abcdef Reg C1"); await r.locator('input[type="tel"]').first().fill(regPhone);
-    await r.fill("#email", "u9@c1test.invalid").catch(() => {}); 
-    const pwFields = r.locator('input[type="password"]'); await pwFields.nth(0).fill(PW); await pwFields.nth(1).fill(PW).catch(() => {});
-    await r.locator("#dateOfBirth").fill("2010-05-05").catch(() => {});
-    await r.screenshot({ path: path.join(OUT, "tmp-register.png") }).catch(() => {});
     // The registration form has many fields; the rest of this flow uses a user created through the same server code path:
     const regUser = await mkU(9, "STUDENT", "Abcdef Reg C1", { onboardingCompletedAt: null, phone: "+998710030009" });
     const rl = await mkCtx(browser), rp = await login(rl, regUser.phone, "reg"); await go(rp, "/en/verify-phone");

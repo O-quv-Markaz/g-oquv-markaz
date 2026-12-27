@@ -204,8 +204,8 @@
     "submit": "Log in",
     "forgot": "Forgot password?",
     "google": "Continue with Google",
-    "noAccount": "New here?",
-    "registerLink": "Create an account",
+    "noAccount": "No account yet?",
+    "registerLink": "How to get an account",
     "haveAccount": "Already have an account?",
     "loginLink": "Log in",
     "showPassword": "Show password",
@@ -241,6 +241,12 @@
       "unauthorized": "Your session has ended. Log in again.",
       "updateFailed": "We couldn't save these details. Check them and try again.",
       "generic": "Something went wrong. Try again."
+    },
+    "closed": {
+      "title": "The center opens your account",
+      "text": "You cannot sign up on your own at {brand}: the center's administrator creates student, teacher and parent accounts and gives a temporary password.",
+      "help": "If you have no account or cannot sign in, contact the administrator:",
+      "login": "Go to sign in"
     }
   },
   "validation": {
@@ -824,7 +830,8 @@
         "dob": "Date of birth",
         "address": "Location",
         "guardian": "Guardian",
-        "none": "Not set"
+        "none": "Not set",
+        "note": "Admin note"
       },
       "groupsTab": {
         "current": "Current",
@@ -3491,7 +3498,9 @@
         "CHILD_HOMEWORK_GRADED": "Child's homework graded",
         "CHILD_HOMEWORK_RETURNED": "Child's homework returned",
         "LESSON_REMINDER": "Lesson reminder",
-        "PARENT_WEEKLY": "Weekly report"
+        "PARENT_WEEKLY": "Weekly report",
+        "RECEIPT_REVIEWED": "Receipt result",
+        "RECEIPT_SUBMITTED": "New receipt"
       }
     },
     "profile": {
@@ -3974,21 +3983,21 @@
       "groupArchived": "The group is archived",
       "groupAmbiguous": "Several groups have this name",
       "relationInvalid": "Invalid relation (Father / Mother / Guardian)",
-      "parentPhoneInvalid": "Invalid parent phone",
-      "parentSamePhone": "The parent phone equals the student phone",
-      "parentPhoneNotParent": "This number belongs to a user who is not a parent",
-      "parentNameRequired": "A name is needed for a new parent",
+      "parentPhoneInvalid": "Parent phone is invalid: the student was added, the parent was not linked",
+      "parentSamePhone": "Parent phone equals the student's phone: parent not linked",
+      "parentPhoneNotParent": "That number belongs to another user: parent not linked",
+      "parentNameRequired": "A new parent needs a name: parent not linked",
       "feeInvalid": "Invalid payment amount",
       "inFile": "Phone repeated in the file",
       "existsStudent": "A student with this phone already exists",
       "phoneTaken": "This phone belongs to another account",
       "overCapacity": "The group capacity is exceeded",
       "feeNoGroup": "The amount was ignored because there is no group",
-      "noteNoGroup": "The note was not saved because there is no group",
       "parentNoPhone": "No parent phone, the parent was not added",
       "parentNotLinked": "The student was added, but the parent could not be connected",
       "statusError": "Error",
-      "statusDuplicate": "Duplicate"
+      "statusDuplicate": "Duplicate",
+      "parentNameLong": "Parent name is too long: parent not linked"
     },
     "file": {
       "sheet": "Students",
@@ -4052,6 +4061,94 @@
       "credParentPassword": "Parent temporary password",
       "credWarnings": "Warnings",
       "existingAccount": "(existing account)"
+    }
+  },
+  "rcp": {
+    "nav": "Receipts",
+    "send": {
+      "title": "Send a payment receipt",
+      "hint": "Send a photo or PDF of the payment receipt. The administrator checks it and tells you the result.",
+      "student": "Which student",
+      "amount": "Amount (UZS)",
+      "month": "Which month",
+      "date": "Payment date",
+      "note": "Note",
+      "file": "Receipt (photo or PDF)",
+      "fileHint": "JPG, PNG, WEBP or PDF, up to 5 MB",
+      "submit": "Send"
+    },
+    "sent": "Receipt sent. The administrator will check it.",
+    "err": {
+      "noFile": "Choose the receipt file",
+      "invalid": "Invalid data: the amount must be at least 1 000 UZS",
+      "tooLarge": "The file is too big (up to 5 MB)",
+      "rateLimited": "Too many tries, please try again later",
+      "failed": "Could not send, please try again",
+      "forbidden": "Not allowed",
+      "notFound": "Not found",
+      "futureDate": "The date cannot be in the future",
+      "tooOld": "The date is too old",
+      "badMonth": "Wrong month",
+      "badFile": "The file is not suitable: only a real photo or PDF",
+      "tooMany": "Too many receipts are waiting, please wait for a decision",
+      "duplicate": "This receipt was already sent",
+      "already": "This receipt was already decided",
+      "methodDisabled": "This payment method is switched off (Settings > Payments)"
+    },
+    "list": {
+      "title": "Sent receipts",
+      "empty": "No receipts sent yet.",
+      "sent": "Date {date} · sent by {by}",
+      "reason": "Reason for rejection: {reason}",
+      "receiptNo": "Receipt no. {no}",
+      "voided": "payment voided",
+      "open": "Open the receipt"
+    },
+    "status": {
+      "PENDING": "Being checked",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "source": {
+      "WEB": "Website",
+      "TELEGRAM": "Telegram"
+    },
+    "queue": {
+      "title": "Payment receipts",
+      "subtitle": "Check the receipts sent by students and parents: approving records the payment.",
+      "tabPending": "To check",
+      "tabDecided": "Decided",
+      "empty": "No receipts to check 🎉",
+      "emptyDecided": "No decided receipts yet.",
+      "open": "Open the receipt",
+      "date": "date {date}",
+      "by": "sent by {by}",
+      "debt": "Debt: {x} (overdue: {over})",
+      "noDebt": "No debt",
+      "credit": "credit {x}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "cancel": "Cancel",
+      "approveTitle": "Approve the receipt",
+      "approveHint": "A payment for {student} will be recorded and a receipt issued. You can correct the amount from the receipt.",
+      "amount": "Amount (UZS)",
+      "method": "Payment method",
+      "rejectTitle": "Reject the receipt",
+      "reason": "Reason",
+      "reasonHint": "3–300 characters. The student and parent will see it.",
+      "approved": "Approved, receipt no. {no}",
+      "rejected": "Receipt rejected",
+      "approvedBy": "Approved by {by}, receipt no. {no}",
+      "rejectedBy": "Rejected by {by}. Reason: {reason}"
+    },
+    "code": {
+      "button": "Telegram code",
+      "title": "Code to connect Telegram",
+      "text": "When {name} sends this code to the Telegram bot, their account is connected.",
+      "expires": "Valid 24 hours, one use: {time}",
+      "warning": "Give the code only to that person. It is not shown again after this window closes.",
+      "close": "Close",
+      "failed": "Could not create the code"
     }
   }
 }

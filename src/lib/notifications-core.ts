@@ -1,5 +1,5 @@
 /** Notification types and their translated templates (EN / UZ / RU). Pure: no database. */
-export type NotificationType = "CHILD_HOMEWORK_GRADED" | "CHILD_HOMEWORK_RETURNED" | "LESSON_REMINDER" | "PARENT_WEEKLY" | "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID" | "ABSENCE_NOTICE" | "LOW_ATTENDANCE" | "PAYMENT_DUE_SOON" | "PAYMENT_OVERDUE" | "HOMEWORK_ASSIGNED" | "HOMEWORK_GRADED" | "HOMEWORK_RETURNED";
+export type NotificationType = "CHILD_HOMEWORK_GRADED" | "CHILD_HOMEWORK_RETURNED" | "LESSON_REMINDER" | "PARENT_WEEKLY" | "LEVEL_UP" | "QUIZ_ASSIGNED" | "CHALLENGE_RECEIVED" | "CHALLENGE_RESULT" | "CHALLENGE_EXPIRED" | "CHALLENGE_DECLINED" | "ANNOUNCEMENT" | "PAYROLL_APPROVED" | "PAYROLL_PAID" | "ABSENCE_NOTICE" | "LOW_ATTENDANCE" | "PAYMENT_DUE_SOON" | "PAYMENT_OVERDUE" | "HOMEWORK_ASSIGNED" | "HOMEWORK_GRADED" | "HOMEWORK_RETURNED" | "RECEIPT_REVIEWED" | "RECEIPT_SUBMITTED";
 export type Lang = "en" | "uz" | "ru";
 
 type Payload = Record<string, string | number>;
@@ -71,6 +71,16 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
     uz: { title: (p) => `Toʻlov muddati oʻtdi: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.group}: muddat ${p.due} edi.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
     ru: { title: (p) => `Оплата просрочена: ${p.amount} сум`, body: (p) => `${p.student}, ${p.group}: срок был ${p.due}.`, href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
   },
+  RECEIPT_REVIEWED: {
+    en: { title: (p) => (p.status === "APPROVED" ? `Receipt approved: ${p.amount} UZS` : "Receipt rejected"), body: (p) => (p.status === "APPROVED" ? `${p.student}, ${p.month}. Payment recorded, receipt no. ${p.receiptNo}.` : `${p.student}, ${p.month}. Reason: ${p.reason}`), href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    uz: { title: (p) => (p.status === "APPROVED" ? `Chek tasdiqlandi: ${p.amount} soʻm` : "Chek rad etildi"), body: (p) => (p.status === "APPROVED" ? `${p.student}, ${p.month}. Toʻlov yozildi, kvitansiya № ${p.receiptNo}.` : `${p.student}, ${p.month}. Sabab: ${p.reason}`), href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+    ru: { title: (p) => (p.status === "APPROVED" ? `Чек подтверждён: ${p.amount} сум` : "Чек отклонён"), body: (p) => (p.status === "APPROVED" ? `${p.student}, ${p.month}. Платёж записан, квитанция № ${p.receiptNo}.` : `${p.student}, ${p.month}. Причина: ${p.reason}`), href: (p) => (p.child ? `/parent/${p.child}?tab=payments` : "/payments") },
+  },
+  RECEIPT_SUBMITTED: {
+    en: { title: (p) => `New receipt: ${p.amount} UZS`, body: (p) => `${p.student}, ${p.month}. Sent by ${p.by}.`, href: "/admin/receipts" },
+    uz: { title: (p) => `Yangi chek: ${p.amount} soʻm`, body: (p) => `${p.student}, ${p.month}. Yuborgan: ${p.by}.`, href: "/admin/receipts" },
+    ru: { title: (p) => `Новый чек: ${p.amount} сум`, body: (p) => `${p.student}, ${p.month}. Отправил(а): ${p.by}.`, href: "/admin/receipts" },
+  },
   HOMEWORK_ASSIGNED: {
     en: { title: (p) => `New homework: ${p.title}`, body: (p) => (p.due ? `${p.group}. Due ${p.due}.` : `${p.group}. No deadline.`), href: (p) => `/homework/${p.id}` },
     uz: { title: (p) => `Yangi uy vazifasi: ${p.title}`, body: (p) => (p.due ? `${p.group}. Muddat: ${p.due}.` : `${p.group}. Muddat belgilanmagan.`), href: (p) => `/homework/${p.id}` },
@@ -127,8 +137,8 @@ export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_TEMPLATES) as Notific
 
 /** Which types a person can switch on or off on "My notifications". */
 export function prefTypesFor(role: string): NotificationType[] {
-  if (role === "STUDENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "HOMEWORK_ASSIGNED", "HOMEWORK_GRADED", "HOMEWORK_RETURNED", "QUIZ_ASSIGNED", "CHALLENGE_RECEIVED", "CHALLENGE_RESULT", "LEVEL_UP"];
-  if (role === "PARENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "CHILD_HOMEWORK_GRADED", "CHILD_HOMEWORK_RETURNED", "LESSON_REMINDER", "PARENT_WEEKLY"];
+  if (role === "STUDENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "HOMEWORK_ASSIGNED", "HOMEWORK_GRADED", "HOMEWORK_RETURNED", "RECEIPT_REVIEWED", "QUIZ_ASSIGNED", "CHALLENGE_RECEIVED", "CHALLENGE_RESULT", "LEVEL_UP"];
+  if (role === "PARENT") return ["ANNOUNCEMENT", "ABSENCE_NOTICE", "PAYMENT_DUE_SOON", "PAYMENT_OVERDUE", "CHILD_HOMEWORK_GRADED", "CHILD_HOMEWORK_RETURNED", "RECEIPT_REVIEWED", "LESSON_REMINDER", "PARENT_WEEKLY"];
   if (role === "TEACHER") return ["ANNOUNCEMENT", "LOW_ATTENDANCE", "PAYROLL_APPROVED", "PAYROLL_PAID"];
-  return ["ANNOUNCEMENT", "LOW_ATTENDANCE"];
+  return ["ANNOUNCEMENT", "LOW_ATTENDANCE", "RECEIPT_SUBMITTED"];
 }

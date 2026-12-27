@@ -108,15 +108,21 @@ describe("row validation", () => {
       row(8, { phone: "90 123 45 87", parentPhone: "90 123 45 81", parentName: "X" }),
     ]).results;
     expect(r[0]!.data!.parent).toEqual({ name: "", phone: "+998911000003", relation: "MOTHER", exists: true });
-    expect(r[1]!.errors).toEqual(["parentNameRequired"]);
+    // a bad parent phone never stops the student: the row stays READY, the parent is simply not linked, and the row says why
+    expect(r[1]).toMatchObject({ status: "READY", errors: [], warnings: ["parentNameRequired"] }); expect(r[1]!.data!.parent).toBeNull();
     expect(r[2]!.data!.parent).toMatchObject({ phone: "+998932223344", relation: "FATHER", exists: false });
-    expect(r[3]!.errors).toEqual(["parentPhoneNotParent"]); expect(r[4]!.errors).toEqual(["parentSamePhone"]);
+    expect(r[3]).toMatchObject({ status: "READY", warnings: ["parentPhoneNotParent"] }); expect(r[3]!.data!.parent).toBeNull();
+    expect(r[4]).toMatchObject({ status: "READY", warnings: ["parentSamePhone"] });
     expect(r[5]).toMatchObject({ status: "READY", warnings: ["parentNoPhone"] });
-    expect(r[6]!.errors).toEqual(["parentPhoneNotParent"]); // that number is a student of this same file
+    expect(r[6]).toMatchObject({ status: "READY", warnings: ["parentPhoneNotParent"] }); // that number is a student of this same file
   });
-  it("a fee without a group, or a note without a group, is a warning", () => {
+  it("a fee without a group is a warning; a note without a group is kept (it goes to the student's profile)", () => {
     const r = run([row(2, { fee: "300000", note: "hi" })]).results[0]!;
-    expect(r.status).toBe("READY"); expect(r.warnings.sort()).toEqual(["feeNoGroup", "noteNoGroup"]);
+    expect(r.status).toBe("READY"); expect(r.warnings).toEqual(["feeNoGroup"]); expect(r.data!.note).toBe("hi");
+  });
+  it("a malformed parent phone is a warning, not an error", () => {
+    const r = run([row(2, { parentPhone: "123", parentName: "X" })]).results[0]!;
+    expect(r).toMatchObject({ status: "READY", errors: [], warnings: ["parentPhoneInvalid"] }); expect(r.data!.parent).toBeNull();
   });
   it("capacity: rows beyond the free places get a warning, nothing is stopped", () => {
     const rows = [0, 1, 2].map((i) => row(2 + i, { phone: `90 123 46 0${i}`, group: "Beginners A1" }));

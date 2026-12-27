@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Phone, ShieldCheck, StickyNote } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireCan } from "@/components/admin/guard";
@@ -90,6 +90,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
                 [CalendarDays, t("overview.dob"), s.dateOfBirth ? formatDay(locale, s.dateOfBirth) : t("overview.none")],
                 [MapPin, t("overview.address"), `${regionLabel}, ${s.district}${s.address ? `, ${s.address}` : ""}`],
                 [ShieldCheck, t("overview.guardian"), s.guardianPhone ? formatUzPhone(s.guardianPhone) : t("overview.none")],
+                ...(isAdmin && s.adminNote ? [[StickyNote, t("overview.note"), s.adminNote]] : []),
                 [CalendarDays, t("overview.registered"), formatDay(locale, s.createdAt)],
                 [CalendarDays, t("overview.lastLogin"), s.lastLoginAt ? formatDay(locale, s.lastLoginAt) : "—"],
               ].map(([Icon, label, value], i) => {

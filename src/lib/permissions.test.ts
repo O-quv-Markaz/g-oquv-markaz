@@ -329,3 +329,22 @@ describe("homework permissions", () => {
     expect(can({ ...st, status: "INACTIVE" }, "homework:read", { memberIds: ["s1"], published: true })).toBe(false);
   });
 });
+
+describe("payment receipts", () => {
+  const stu: Actor = { id: "s1", role: "STUDENT" };
+  const par: Actor = { id: "p1", role: "PARENT" };
+  const tea: Actor = { id: "t1", role: "TEACHER" };
+  it("a student acts only for themselves, a parent only for a linked child, a teacher never; only the admin reviews", () => {
+    for (const a of ["receipt:submit", "receipt:read"] as const) {
+      expect(can(stu, a, { id: "s1" })).toBe(true);
+      expect(can(stu, a, { id: "s2" })).toBe(false);
+      expect(can(par, a, { id: "s1", linkedChildIds: ["s1"] })).toBe(true);
+      expect(can(par, a, { id: "s2", linkedChildIds: ["s1"] })).toBe(false);
+      expect(can(par, a, { id: "s1", linkedChildIds: [] })).toBe(false);
+      expect(can(tea, a, { id: "s1" })).toBe(false);
+    }
+    expect(can({ id: "a1", role: "ADMIN" }, "receipt:review")).toBe(true);
+    for (const u of [stu, par, tea]) expect(can(u, "receipt:review")).toBe(false);
+    expect(can({ ...stu, status: "INACTIVE" }, "receipt:submit", { id: "s1" })).toBe(false);
+  });
+});

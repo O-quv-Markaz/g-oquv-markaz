@@ -12,6 +12,7 @@ import { formatUzPhone } from "@/lib/phone";
 import type { ParentRow } from "@/lib/parent-db";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog, Section, StatusBadge, TempPasswordModal } from "./common";
+import { TelegramCodeButton } from "./TelegramCodeButton";
 
 const RELATIONS = ["FATHER", "MOTHER", "GUARDIAN"] as const;
 
@@ -61,6 +62,7 @@ export function ParentsSection({ studentId, rows, canManage, guardianPhone }: { 
               {canManage && (
                 <div className="flex flex-wrap gap-2">
                   {r.status === "ACTIVE" ? (<>
+                    <TelegramCodeButton userId={r.parentId} name={r.fullName} />
                     <Button type="button" variant="ghost" disabled={pending} onClick={() => setReset(r)} data-testid={`reset-${r.linkId}`}>{t("resetPw")}</Button>
                     <Button type="button" variant="ghost" disabled={pending} onClick={() => setOff(r)} data-testid={`off-${r.linkId}`}>{t("disconnect")}</Button>
                   </>) : <Button type="button" variant="ghost" disabled={pending} onClick={() => act(() => reconnectParentAction(r.linkId), "toast.reconnected")} data-testid={`on-${r.linkId}`}>{t("reconnect")}</Button>}

@@ -96,7 +96,7 @@ export async function runImport(user: U, fileName: string, bytes: Uint8Array): P
         const u = await tx.user.create({
           data: {
             role: "STUDENT", fullName: d.fullName, nameSearch: normalizeSearch(d.fullName), phone: d.phone, dateOfBirth: d.dob ? new Date(`${d.dob}T00:00:00Z`) : null,
-            gender: d.gender, guardianPhone: d.parent?.phone ?? null, passwordHash: await bcrypt.hash(password, HASH_COST), mustChangePassword: true,
+            gender: d.gender, guardianPhone: d.parent?.phone ?? null, adminNote: d.note, passwordHash: await bcrypt.hash(password, HASH_COST), mustChangePassword: true,
           },
         });
         await audit({ actorId: user.id, action: "student.create", entityType: "User", entityId: u.id, metadata: { import: batch.id, row: row.rowNo } }, tx);

@@ -34,7 +34,9 @@ export type Action =
   // Stage 4 (parents): the admin creates, connects and disconnects parents; a teacher sees the parents of students of their own groups when the
   // setting allows it; a PARENT reads ONLY children with an ACTIVE link and can do nothing else (every write action falls through to false).
   | "parent:manage" | "parent:list" | "child:read"
-  | "import:students";
+  | "import:students"
+  // Stage 6: payment receipts. A student sends / reads their own, a parent those of a linked child; only the admin reviews (approves / rejects).
+  | "receipt:submit" | "receipt:read" | "receipt:review";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -188,7 +190,9 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "student:read":
       case "attendance:readStudent":
       case "payment:read":
-        return res.id === actor.id; // own invoices and payments only
+      case "receipt:submit":
+      case "receipt:read":
+        return res.id === actor.id; // own invoices, payments and receipts only
       case "content:view":
         return res.entitled === true && res.published === true; // PUBLISHED and visible to ALL or one of their ACTIVE groups
       case "progress:record":
@@ -226,6 +230,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
   if (actor.role === "PARENT") {
     switch (action) {
       case "child:read":
+      case "receipt:submit": // a parent sends and reads receipts of an ACTIVELY linked child only
+      case "receipt:read":
         return !!res.id && !!res.linkedChildIds?.includes(res.id);
       case "notification:own":
       case "telegram:linkSelf":

@@ -1,5 +1,6 @@
 "use client";
 
+import { TelegramCodeButton } from "./TelegramCodeButton";
 import { Check, KeyRound, Loader2, Plus, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -34,6 +35,7 @@ export function UsersView({ staff, matrix, meId }: { staff: Staff[]; matrix: Mat
             <td className="p-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.status === "ACTIVE" ? "bg-mint/25 text-[#0f7a4f]" : "bg-pink/15 text-pink"}`}>{s.status === "ACTIVE" ? t("active") : t("inactive")}</span></td>
             <td className="p-3">{s.telegram ? <Check className="h-4 w-4 text-[#0f7a4f]" aria-label={t("linked")} /> : <span className="text-muted">–</span>}</td>
             <td className="whitespace-nowrap p-3 text-right">{s.id !== meId && (<>
+              {s.status === "ACTIVE" && <TelegramCodeButton userId={s.id} name={s.fullName} compact />}
               <button type="button" onClick={() => setReset(s)} aria-label={t("reset")} title={t("reset")} className="inline-grid h-9 w-9 place-items-center rounded-xl text-primary hover:bg-primary/10" data-testid="reset-staff"><KeyRound className="h-4 w-4" /></button>
               <button type="button" onClick={() => toggle(s)} disabled={pending} aria-label={s.status === "ACTIVE" ? t("deactivate") : t("activate")} title={s.status === "ACTIVE" ? t("deactivate") : t("activate")} className="inline-grid h-9 w-9 place-items-center rounded-xl text-pink hover:bg-pink/10" data-testid="toggle-staff">{s.status === "ACTIVE" ? <UserX className="h-4 w-4" /> : <Check className="h-4 w-4" />}</button></>)}</td></tr>))}</tbody></table></div>
       <section className="card mt-6 overflow-x-auto p-5"><h2 className="mb-1 text-xl font-semibold">{t("matrix")}</h2><p className="mb-3 text-sm text-muted">{t("matrixNote")}</p>

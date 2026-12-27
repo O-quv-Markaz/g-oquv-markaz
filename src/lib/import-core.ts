@@ -206,14 +206,15 @@ export function validateRows(rows: RawRow[], ctx: ImportContext): { results: Row
     const relation = parseRelation(cells.relation);
     if (relation === "invalid") errors.push("relationInvalid");
     if (rawParentPhone) {
+      // a bad parent phone never blocks the student: the student is imported, the parent is not linked and the row carries a warning
       const pp = normalizeUzPhone(rawParentPhone);
-      if (!pp) errors.push("parentPhoneInvalid");
+      if (!pp) warnings.push("parentPhoneInvalid");
       else {
         const role = ctx.phones.get(pp);
-        if (pp === phone) errors.push("parentSamePhone");
-        else if (studentPhonesInFile.has(pp) || (role && role !== "PARENT")) errors.push("parentPhoneNotParent");
-        else if (!role && !parentName) errors.push("parentNameRequired");
-        else if (parentName.length > 80) errors.push("nameLong");
+        if (pp === phone) warnings.push("parentSamePhone");
+        else if (studentPhonesInFile.has(pp) || (role && role !== "PARENT")) warnings.push("parentPhoneNotParent");
+        else if (!role && !parentName) warnings.push("parentNameRequired");
+        else if (parentName.length > 80) warnings.push("parentNameLong");
         else if (relation !== "invalid") parent = { name: parentName, phone: pp, relation, exists: role === "PARENT" };
       }
     } else if (parentName) warnings.push("parentNoPhone");
@@ -222,7 +223,6 @@ export function validateRows(rows: RawRow[], ctx: ImportContext): { results: Row
     if (fee === "invalid") errors.push("feeInvalid");
     const noteText = cellText(cells.note).slice(0, 300) || null;
     if (!group && typeof fee === "number") warnings.push("feeNoGroup");
-    if (!group && noteText) warnings.push("noteNoGroup");
 
     // duplicates: only meaningful for a readable phone, and reported separately from errors
     let status: RowStatus = errors.length ? "ERROR" : "READY";

@@ -20,15 +20,20 @@ export async function requestReset(phoneInput: string, ip: string, now: Date = g
   if (!rateLimit(`reset:ip:${ip}`, 10, 10 * 60_000).ok || !rateLimit(`reset:phone:${phone}`, 3, 10 * 60_000).ok) return RESET_GENERIC; // silently dropped
   const user = await db.user.findUnique({ where: { phone }, select: { id: true, status: true, telegramChatId: true, telegramLang: true, preferredLocale: true } });
   if (!user || user.status !== "ACTIVE" || !user.telegramChatId) { await bcrypt.compare("x", DUMMY); return RESET_GENERIC; } // similar timing
+  await sendResetCode(user, user.telegramChatId, now);
+  return RESET_GENERIC;
+}
+
+/** Creates a fresh 6-digit code (only the newest one works) and sends it to the chat. Used by the website form and by the bot's "reset password" button. */
+export async function sendResetCode(user: { id: string; telegramLang: string | null; preferredLocale: string }, chatId: string, now: Date = getNow(), via: "telegram" | "bot" = "telegram"): Promise<void> {
   const code = newCode();
   await db.$transaction([
-    db.passwordResetCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } }), // only the newest code works
+    db.passwordResetCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } }),
     db.passwordResetCode.create({ data: { userId: user.id, codeHash: hashCode(code, user.id), expiresAt: new Date(now.getTime() + CODE_TTL_MS) } }),
   ]);
   const lang: BotLang = isBotLang(user.telegramLang) ? user.telegramLang : isBotLang(user.preferredLocale) ? user.preferredLocale : "uz";
-  await reply(user.telegramChatId, botText("resetCode", lang, { code }), { secret: true, key: "PASSWORD_RESET", userId: user.id });
-  await audit({ actorId: user.id, action: "password.reset.requested", entityType: "User", entityId: user.id, metadata: { via: "telegram" } });
-  return RESET_GENERIC;
+  await reply(chatId, botText("resetCode", lang, { code }), { secret: true, key: "PASSWORD_RESET", userId: user.id });
+  await audit({ actorId: user.id, action: "password.reset.requested", entityType: "User", entityId: user.id, metadata: { via } });
 }
 
 export type ConfirmResult = { ok: true } | { ok: false; code: "invalidCode" | "weakPassword" | "invalidPhone" };

@@ -8,7 +8,7 @@ import { can } from "./permissions";
 import { getNow } from "./now";
 import type { CurrentUser } from "./session";
 import { isBotLang, quietEndsAt, inQuietHours, type BotLang } from "./telegram-core";
-import { isSimulated, sendMessage, type Keyboard } from "./telegram";
+import { isSimulated, sendFile, sendMessage, type Keyboard } from "./telegram";
 import { audit } from "./audit";
 
 type Client = Prisma.TransactionClient | typeof db;
@@ -78,10 +78,10 @@ export async function unlinkChat(chatId: string) {
   await db.telegramChat.deleteMany({ where: { chatId } });
 }
 /** A bot reply: logged in the outbox and sent immediately. `secret` texts (reset codes) are stored redacted, except in the dev simulator. */
-export async function reply(chatId: string, text: string, opts: { keyboard?: Keyboard; key?: string; secret?: boolean; userId?: string | null } = {}) {
+export async function reply(chatId: string, text: string, opts: { keyboard?: Keyboard; key?: string; secret?: boolean; userId?: string | null; file?: { data: Buffer; mime: string } } = {}) {
   const keep = !opts.secret || (isSimulated() && process.env.NODE_ENV !== "production");
   const row = await db.outbox.create({ data: { channel: "TELEGRAM", chatId, userId: opts.userId ?? null, templateKey: opts.key ?? "bot.reply", text: keep ? text : "•••", status: "PENDING", attempts: 1 }, select: { id: true } });
-  const r = await sendMessage(chatId, text, opts.keyboard);
+  const r = opts.file ? await sendFile(chatId, opts.file.data, opts.file.mime, text, opts.keyboard) : await sendMessage(chatId, text, opts.keyboard);
   await db.outbox.update({ where: { id: row.id }, data: { status: r.status, sentAt: r.status === "FAILED" ? null : getNow(), lastError: r.error ?? null } });
   if (r.blocked) await unlinkChat(chatId);
   return r;

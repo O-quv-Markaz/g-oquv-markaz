@@ -204,8 +204,8 @@
     "submit": "Kirish",
     "forgot": "Parolni unutdingizmi?",
     "google": "Google orqali davom etish",
-    "noAccount": "Yangimisiz?",
-    "registerLink": "Hisob yaratish",
+    "noAccount": "Hisobingiz yoʻqmi?",
+    "registerLink": "Hisob qanday olinadi",
     "haveAccount": "Hisobingiz bormi?",
     "loginLink": "Kirish",
     "showPassword": "Parolni koʻrsatish",
@@ -241,6 +241,12 @@
       "unauthorized": "Seans tugadi. Qaytadan kiring.",
       "updateFailed": "Maʼlumotlarni saqlab boʻlmadi. Tekshirib, qayta urining.",
       "generic": "Xatolik yuz berdi. Qayta urining."
+    },
+    "closed": {
+      "title": "Hisobni markaz beradi",
+      "text": "{brand}da hisobni oʻzingiz ochib boʻlmaydi: oʻquvchi, oʻqituvchi va ota-ona hisobini markaz administratori yaratadi va vaqtincha parol beradi.",
+      "help": "Hisobingiz yoʻq yoki kira olmayotgan boʻlsangiz, administrator bilan bogʻlaning:",
+      "login": "Kirish sahifasiga"
     }
   },
   "validation": {
@@ -824,7 +830,8 @@
         "dob": "Tugʻilgan sana",
         "address": "Manzil",
         "guardian": "Vasiy",
-        "none": "Kiritilmagan"
+        "none": "Kiritilmagan",
+        "note": "Admin izohi"
       },
       "groupsTab": {
         "current": "Joriy",
@@ -3491,7 +3498,9 @@
         "CHILD_HOMEWORK_GRADED": "Farzandning vazifasi baholandi",
         "CHILD_HOMEWORK_RETURNED": "Farzandning vazifasi qaytarildi",
         "LESSON_REMINDER": "Dars haqida eslatma",
-        "PARENT_WEEKLY": "Haftalik hisobot"
+        "PARENT_WEEKLY": "Haftalik hisobot",
+        "RECEIPT_REVIEWED": "Chek natijasi",
+        "RECEIPT_SUBMITTED": "Yangi chek"
       }
     },
     "profile": {
@@ -3974,21 +3983,21 @@
       "groupArchived": "Guruh arxivlangan",
       "groupAmbiguous": "Bu nomli guruh bir nechta",
       "relationInvalid": "Qarindoshlik notoʻgʻri (Ota / Ona / Vasiy)",
-      "parentPhoneInvalid": "Ota-ona telefoni notoʻgʻri",
-      "parentSamePhone": "Ota-ona telefoni oʻquvchinikiga oʻxshash",
-      "parentPhoneNotParent": "Bu raqam ota-onaga emas, boshqa foydalanuvchiga tegishli",
-      "parentNameRequired": "Yangi ota-ona uchun ism kerak",
+      "parentPhoneInvalid": "Ota-ona telefoni notoʻgʻri: oʻquvchi qoʻshildi, ota-ona ulanmadi",
+      "parentSamePhone": "Ota-ona telefoni oʻquvchinikiga oʻxshash: ota-ona ulanmadi",
+      "parentPhoneNotParent": "Bu raqam boshqa foydalanuvchiga tegishli: ota-ona ulanmadi",
+      "parentNameRequired": "Yangi ota-ona uchun ism kerak: ota-ona ulanmadi",
       "feeInvalid": "Toʻlov summasi notoʻgʻri",
       "inFile": "Fayl ichida takrorlangan telefon",
       "existsStudent": "Bu telefonli oʻquvchi bazada allaqachon bor",
       "phoneTaken": "Bu telefon boshqa hisobga tegishli",
       "overCapacity": "Guruh sigʻimi oshib ketdi",
       "feeNoGroup": "Guruhsiz summa eʼtiborga olinmadi",
-      "noteNoGroup": "Guruhsiz izoh saqlanmadi",
       "parentNoPhone": "Ota-ona telefoni yoʻq, ota-ona qoʻshilmadi",
       "parentNotLinked": "Oʻquvchi qoʻshildi, lekin ota-onani ulab boʻlmadi",
       "statusError": "Xato",
-      "statusDuplicate": "Dublikat"
+      "statusDuplicate": "Dublikat",
+      "parentNameLong": "Ota-ona ismi juda uzun: ota-ona ulanmadi"
     },
     "file": {
       "sheet": "Oʻquvchilar",
@@ -4052,6 +4061,94 @@
       "credParentPassword": "Ota-onaning vaqtincha paroli",
       "credWarnings": "Ogohlantirishlar",
       "existingAccount": "(mavjud hisob)"
+    }
+  },
+  "rcp": {
+    "nav": "Cheklar",
+    "send": {
+      "title": "Toʻlov chekini yuborish",
+      "hint": "Toʻlov chekining rasmi yoki PDF faylini yuboring. Administrator tekshiradi va natijani sizga bildiradi.",
+      "student": "Qaysi oʻquvchi uchun",
+      "amount": "Summa (soʻm)",
+      "month": "Qaysi oy uchun",
+      "date": "Toʻlov sanasi",
+      "note": "Izoh",
+      "file": "Chek (rasm yoki PDF)",
+      "fileHint": "JPG, PNG, WEBP yoki PDF, 5 MB gacha",
+      "submit": "Yuborish"
+    },
+    "sent": "Chek yuborildi. Administrator tekshiradi.",
+    "err": {
+      "noFile": "Chek faylini tanlang",
+      "invalid": "Maʼlumotlar notoʻgʻri: summa kamida 1 000 soʻm boʻlsin",
+      "tooLarge": "Fayl juda katta (5 MB gacha)",
+      "rateLimited": "Juda koʻp urinish, birozdan keyin qayta urinib koʻring",
+      "failed": "Yuborib boʻlmadi, qayta urinib koʻring",
+      "forbidden": "Ruxsat yoʻq",
+      "notFound": "Topilmadi",
+      "futureDate": "Sana kelajakda boʻlishi mumkin emas",
+      "tooOld": "Sana juda eski",
+      "badMonth": "Oy notoʻgʻri",
+      "badFile": "Fayl mos emas: faqat haqiqiy rasm yoki PDF",
+      "tooMany": "Kutayotgan cheklar juda koʻp, avval ular tekshirilsin",
+      "duplicate": "Bunday chek allaqachon yuborilgan",
+      "already": "Bu chek allaqachon koʻrib chiqilgan",
+      "methodDisabled": "Bu toʻlov usuli oʻchirilgan (Sozlamalar > Toʻlovlar)"
+    },
+    "list": {
+      "title": "Yuborilgan cheklar",
+      "empty": "Hali chek yuborilmagan.",
+      "sent": "Sana {date} · yubordi: {by}",
+      "reason": "Rad etish sababi: {reason}",
+      "receiptNo": "Kvitansiya № {no}",
+      "voided": "toʻlov bekor qilingan",
+      "open": "Chekni ochish"
+    },
+    "status": {
+      "PENDING": "Tekshirilmoqda",
+      "APPROVED": "Tasdiqlandi",
+      "REJECTED": "Rad etildi"
+    },
+    "source": {
+      "WEB": "Sayt",
+      "TELEGRAM": "Telegram"
+    },
+    "queue": {
+      "title": "Toʻlov cheklari",
+      "subtitle": "Oʻquvchi va ota-onalar yuborgan cheklarni tekshiring: tasdiqlasangiz toʻlov yoziladi.",
+      "tabPending": "Tekshirilmoqda",
+      "tabDecided": "Koʻrib chiqilgan",
+      "empty": "Tekshiriladigan chek yoʻq 🎉",
+      "emptyDecided": "Hali koʻrib chiqilgan chek yoʻq.",
+      "open": "Chekni katta ochish",
+      "date": "sana {date}",
+      "by": "yubordi: {by}",
+      "debt": "Qarz: {x} (muddati oʻtgan: {over})",
+      "noDebt": "Qarz yoʻq",
+      "credit": "avans {x}",
+      "approve": "Tasdiqlash",
+      "reject": "Rad etish",
+      "cancel": "Bekor qilish",
+      "approveTitle": "Chekni tasdiqlash",
+      "approveHint": "{student} uchun toʻlov yoziladi va kvitansiya chiqariladi. Summani chekka qarab tuzatishingiz mumkin.",
+      "amount": "Summa (soʻm)",
+      "method": "Toʻlov usuli",
+      "rejectTitle": "Chekni rad etish",
+      "reason": "Rad etish sababi",
+      "reasonHint": "3–300 belgi. Oʻquvchi va ota-ona shuni koʻradi.",
+      "approved": "Tasdiqlandi, kvitansiya № {no}",
+      "rejected": "Chek rad etildi",
+      "approvedBy": "Tasdiqladi: {by}, kvitansiya № {no}",
+      "rejectedBy": "Rad etdi: {by}. Sabab: {reason}"
+    },
+    "code": {
+      "button": "Telegram kodi",
+      "title": "Telegramni ulash kodi",
+      "text": "{name} Telegram botda shu kodni yuborsa, hisobi ulanadi.",
+      "expires": "24 soat amal qiladi, faqat bir marta ishlatiladi: {time}",
+      "warning": "Kodni faqat shu odamning oʻziga bering. Bu oyna yopilgach kod koʻrsatilmaydi.",
+      "close": "Yopish",
+      "failed": "Kodni yaratib boʻlmadi"
     }
   }
 }

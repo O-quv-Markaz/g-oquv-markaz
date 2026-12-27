@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
 import { formatUzPhone } from "@/lib/phone";
 import { ConfirmDialog, TempPasswordModal } from "./common";
+import { TelegramCodeButton } from "./TelegramCodeButton";
 import { StudentFormModal, type StudentFormData } from "./StudentFormModal";
 import { TeacherFormModal, type TeacherFormData } from "./TeacherFormModal";
 
@@ -43,6 +44,7 @@ export function PersonActions({ kind, person, teacherForm, studentForm }: { kind
     <div className="flex flex-wrap gap-2">
       <Button variant="ghost" type="button" onClick={() => setEdit(true)} data-testid="edit-person"><Pencil className="h-4 w-4" />{tc("edit")}</Button>
       <Button variant="ghost" type="button" onClick={() => setConfirm("reset")} data-testid="reset-password"><KeyRound className="h-4 w-4" />{tr("actions.resetPassword")}</Button>
+      {active && <TelegramCodeButton userId={person.id} name={person.fullName} />}
       {active ? (
         <Button variant="ghost" type="button" onClick={() => setConfirm("deactivate")} data-testid="deactivate"><PowerOff className="h-4 w-4" />{tr("actions.deactivate")}</Button>
       ) : person.status === "INACTIVE" ? (

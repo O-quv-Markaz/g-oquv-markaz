@@ -154,14 +154,25 @@ describe("import", () => {
     expect(r).toMatchObject({ ok: true, created: 0, skipped: 2 });
     expect(await db.user.count({ where: { phone: "+998906000003" } })).toBe(1);
   });
-  it("a parent phone that belongs to a non-parent is an error; the parent keeps working for the next child; one row never cancels the others", async () => {
+  it("a parent phone that belongs to a non-parent only warns: the student is imported, the parent is not linked; the next child still attaches to the parent", async () => {
     const f = await xlsx([
       ["Zoir", "One", "90 600 00 40", "", "", "", "Someone", "90 600 00 10", "Ota"], // parent phone = an existing STUDENT
       ["Zoya", "Two", "90 600 00 41", "", "", "", "Dilfuza Karimova", "91 600 00 04", "Ona"], // existing parent account gets a third child
     ]);
     const r = await I.runImport(admin, "p.xlsx", f);
-    expect(r).toMatchObject({ ok: true, created: 1, skipped: 1, parentsCreated: 0, parentsLinked: 1 });
+    expect(r).toMatchObject({ ok: true, created: 2, skipped: 0, parentsCreated: 0, parentsLinked: 1 });
+    const zoir = await db.user.findUniqueOrThrow({ where: { phone: "+998906000040" } });
+    expect(zoir.role).toBe("STUDENT"); expect(zoir.guardianPhone).toBeNull();
+    expect(await db.parentStudent.count({ where: { studentId: zoir.id } })).toBe(0); // not linked to anybody
     expect(await db.parentStudent.count({ where: { parent: { phone: "+998916000004" }, status: "ACTIVE" } })).toBe(3);
+    expect(await db.importRow.findFirst({ where: { batchId: r.ok ? r.batchId : "", rowNo: 2 } })).toMatchObject({ status: "CREATED", warnings: "parentPhoneNotParent" });
+  });
+  it("a note is saved on the student's profile even without a group", async () => {
+    const f = await xlsx([["Noa", "Note", "90 600 00 60", "", "", "", "", "", "", "", "calls after 18:00"]]);
+    const r = await I.runImport(admin, "n.xlsx", f);
+    expect(r).toMatchObject({ ok: true, created: 1 });
+    expect(await db.user.findUniqueOrThrow({ where: { phone: "+998906000060" } })).toMatchObject({ adminNote: "calls after 18:00" });
+    expect(await db.enrollment.count({ where: { student: { phone: "+998906000060" } } })).toBe(0);
   });
   it("a row that fails at write time (phone taken a moment ago) is skipped and the rest still import", async () => {
     const f = await xlsx([["Race", "One", "90 600 00 50"], ["Race", "Two", "90 600 00 51"]]);
