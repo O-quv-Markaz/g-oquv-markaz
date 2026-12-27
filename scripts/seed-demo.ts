@@ -48,9 +48,50 @@ async function reset() {
   const ids = demo.map((u) => u.id);
   if (!ids.length) return;
   await db.auditLog.deleteMany({ where: { actorId: { in: ids } } });
+  // homework: work by or graded by demo users, then tasks they created (everything else goes with the group below)
+  await db.submission.deleteMany({ where: { OR: [{ studentId: { in: ids } }, { gradedById: { in: ids } }] } });
+  await db.assignment.deleteMany({ where: { createdById: { in: ids } } });
   await db.group.deleteMany({ where: { teacherId: { in: ids } } }); // cascades schedule + enrollments
   await db.user.deleteMany({ where: { id: { in: ids } } }); // cascades remaining enrollments
   console.log(`Removed ${ids.length} demo users and their groups.`);
+}
+
+/** Homework in different states, in one active group of every teacher: open, overdue, closed, graded, late, returned, unreviewed and a draft. Direct inserts: no notifications, no XP. */
+async function seedHomework(open: { id: string; name: string; teacherId: string | null }[], _teachers: unknown[], students: { id: string }[]) {
+  const DAY = 86_400_000, now = Date.now(), at = (days: number, hour = 18) => { const d = new Date(now + days * DAY); d.setUTCHours(hour, 0, 0, 0); return d; }; // 18:00 UTC = 23:00 Tashkent
+  let tasks = 0, works = 0;
+  const seen = new Set<string>(); // one group per teacher, so every demo teacher has homework to look at
+  for (const g of open.filter((x) => x.teacherId && !seen.has(x.teacherId) && !!seen.add(x.teacherId))) {
+    if (!g.teacherId) continue;
+    const members = (await db.enrollment.findMany({ where: { groupId: g.id, status: "ACTIVE" }, select: { studentId: true }, orderBy: { joinedAt: "asc" } })).map((m) => m.studentId);
+    const mk = (title: string, description: string, o: { due: Date | null; status?: string; maxScore?: number; allowLate?: boolean }) =>
+      db.assignment.create({ data: { title, description, groupId: g.id, createdById: g.teacherId!, dueAt: o.due, maxScore: o.maxScore ?? 20, status: o.status ?? "PUBLISHED", allowLate: o.allowLate ?? true, publishedAt: o.status === "DRAFT" ? null : at(-10), closedAt: o.status === "CLOSED" ? at(-1) : null, searchText: normalizeSearch(title) } });
+    const send = async (assignmentId: string, studentId: string, o: { status: string; late?: boolean; score?: number; feedback?: string; text: string; gradedById?: string }) => {
+      const submittedAt = at(o.late ? -1 : -2, 9);
+      await db.submission.create({ data: { assignmentId, studentId, textAnswer: o.text, status: o.status, isLate: !!o.late, firstSubmittedAt: submittedAt, submittedAt, score: o.score ?? null, feedback: o.feedback ?? "", gradedAt: o.status === "GRADED" ? at(-1, 12) : null, gradedById: o.status === "GRADED" ? g.teacherId : null, returnedAt: o.status === "RETURNED" ? at(-1, 12) : null } });
+      await db.submissionRevision.create({ data: { submission: { connect: { assignmentId_studentId: { assignmentId, studentId } } }, revisionNo: 1, textAnswer: o.text, fileCount: 0, isLate: !!o.late, submittedAt } });
+      works++;
+    };
+    const [m0, m1, m2, m3, m4] = members;
+    // 1. due soon, nobody has handed it in yet
+    await mk("Unit 5 vocabulary: write 10 sentences", "Use ten new words from Unit 5 in your own sentences.", { due: at(2) }); tasks++;
+    // 2. overdue, still open for late work, one unreviewed answer
+    const overdue = await mk("Reading: short story summary", "Read the story and summarise it in 5-7 sentences.", { due: at(-1, 6) }); tasks++;
+    if (m0) await send(overdue.id, m0, { status: "LATE", late: true, text: "The story is about a boy who finds a lost dog and returns it to its owner." });
+    // 3. graded on time, one unreviewed, one late and graded, one returned for rework
+    const graded = await mk("Grammar: present perfect exercises", "Complete exercises 1-3 on page 42.", { due: at(-4, 6), maxScore: 20 }); tasks++;
+    if (m0) await send(graded.id, m0, { status: "GRADED", score: 18, feedback: "Very good. Check the second sentence.", text: "Done: 1) has been 2) have seen 3) hasn't finished" });
+    if (m1) await send(graded.id, m1, { status: "SUBMITTED", text: "I finished all three exercises." });
+    if (m2) await send(graded.id, m2, { status: "GRADED", late: true, score: 12, feedback: "Late, but correct. Please hand in on time.", text: "Exercises 1-3 are finished." });
+    if (m3) await send(graded.id, m3, { status: "RETURNED", feedback: "Please write full sentences and send it again.", text: "yes no yes" });
+    void m4;
+    // 4. closed, nobody can send any more
+    await mk("Listening: unit 3 dialogue", "Listen and answer the questions.", { due: at(-12, 6), status: "CLOSED" }); tasks++;
+    // 5. a draft the teacher has not published yet
+    await mk("Writing: my weekend (draft)", "Write about your last weekend, 80-100 words.", { due: at(7), status: "DRAFT" }); tasks++;
+  }
+  void students;
+  console.log(`Demo homework created: ${tasks} tasks, ${works} submissions.`);
 }
 
 async function main() {
@@ -99,6 +140,7 @@ async function main() {
     await db.enrollment.create({ data: { studentId: s.id, groupId: g.id, joinedAt: new Date(Date.now() - (i % 20) * 86_400_000) } });
     enrolled++;
   }
+  await seedHomework(open, teachers, students);
   console.log(`Demo data created: ${teachers.length} teachers, ${groups.length} groups, ${students.length} students (${enrolled} enrolled). All demo accounts use DEMO_SEED_PASSWORD.`);
 }
 

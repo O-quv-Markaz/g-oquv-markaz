@@ -3467,7 +3467,10 @@
         "PAYROLL_APPROVED": "Ish haqi tasdiqlandi",
         "PAYROLL_PAID": "Ish haqi toʻlandi",
         "CHALLENGE_EXPIRED": "Bellashuv muddati tugadi",
-        "CHALLENGE_DECLINED": "Bellashuv rad etildi"
+        "CHALLENGE_DECLINED": "Bellashuv rad etildi",
+        "HOMEWORK_ASSIGNED": "Yangi uy vazifalari",
+        "HOMEWORK_GRADED": "Uy vazifasi baholandi",
+        "HOMEWORK_RETURNED": "Uy vazifasi qaytarildi"
       }
     },
     "profile": {
@@ -3497,6 +3500,239 @@
         "title": "Telegram simulyatori",
         "text": "Ishlab chiqish: soxta Telegram foydalanuvchisi sifatida harakat qiling"
       }
+    }
+  },
+  "hw": {
+    "nav": {
+      "title": "Uy vazifalari"
+    },
+    "status": {
+      "TODO": "Topshirilmagan",
+      "OVERDUE": "Muddati oʻtgan",
+      "SUBMITTED": "Topshirilgan",
+      "LATE": "Kechikib topshirilgan",
+      "GRADED": "Baholangan",
+      "RETURNED": "Qayta ishlash kerak",
+      "MISSED": "Topshirilmagan (yopilgan)"
+    },
+    "astatus": {
+      "DRAFT": "Qoralama",
+      "PUBLISHED": "Eʼlon qilingan",
+      "CLOSED": "Yopilgan"
+    },
+    "queue": {
+      "TO_REVIEW": "Tekshirilmagan",
+      "RETURNED": "Qaytarilgan",
+      "GRADED": "Baholangan",
+      "MISSING": "Topshirmagan"
+    },
+    "due": {
+      "none": "Muddatsiz",
+      "at": "Muddat: {date}",
+      "overdue": "Muddat oʻtgan",
+      "soon": "Muddat yaqin"
+    },
+    "late": "kechikkan",
+    "score": "{score} / {max}",
+    "student": {
+      "title": "Uy vazifalarim",
+      "subtitle": "Muddati yaqinlari tepada. Vazifani oching va topshiring.",
+      "tabs": {
+        "all": "Hammasi",
+        "todo": "Bajarish kerak",
+        "waiting": "Tekshiruvda",
+        "graded": "Baholangan"
+      },
+      "empty": "Hozircha uy vazifasi yoʻq",
+      "emptyText": "Oʻqituvchingiz vazifa bersa, shu yerda koʻrinadi.",
+      "emptyTab": "Bu boʻlimda vazifa yoʻq",
+      "files": "{count} ta fayl",
+      "open": "Ochish"
+    },
+    "view": {
+      "back": "Vazifalarga qaytish",
+      "description": "Vazifa tavsifi",
+      "noDescription": "Tavsif yoʻq.",
+      "attachments": "Oʻqituvchi fayllari",
+      "linked": "Bogʻliq darslik",
+      "course": "Kurs",
+      "lesson": "Dars",
+      "material": "Material",
+      "group": "Guruh",
+      "teacher": "Oʻqituvchi",
+      "maxScore": "Maksimal ball",
+      "due": "Muddat",
+      "yourWork": "Sizning ishingiz",
+      "text": "Javob matni",
+      "textPlaceholder": "Javobingizni shu yerga yozing…",
+      "link": "Havola (ixtiyoriy)",
+      "linkPlaceholder": "https://…",
+      "files": "Fayllar",
+      "submit": "Topshirish",
+      "resubmit": "Qayta topshirish",
+      "sending": "Yuborilmoqda…",
+      "sent": "Ish topshirildi",
+      "sentLate": "Ish kechikib topshirildi",
+      "resent": "Yangi variant yuborildi",
+      "lateWarn": "Muddat oʻtgan: ishingiz kechikkan deb belgilanadi.",
+      "returnedNote": "Oʻqituvchi ishni qaytardi. Izohni oʻqing, tuzating va qayta topshiring.",
+      "waitingNote": "Ish topshirildi. Baholanmaguncha uni tuzatib, qayta topshirishingiz mumkin.",
+      "submittedAt": "Topshirilgan vaqt",
+      "revision": "{n}-variant",
+      "gradedTitle": "Baho",
+      "feedback": "Oʻqituvchi izohi",
+      "noFeedback": "Izoh qoldirilmagan.",
+      "gradedAt": "Baholangan: {date}",
+      "lockedNote": "Ish baholangan, uni oʻzgartirib boʻlmaydi.",
+      "blocked": {
+        "closed": "Bu vazifa yopilgan, endi topshirib boʻlmaydi.",
+        "pastDeadline": "Muddat tugagan va kechikib topshirishga ruxsat yoʻq.",
+        "notPublished": "Vazifa hali eʼlon qilinmagan.",
+        "graded": "Ish baholangan, uni oʻzgartirib boʻlmaydi."
+      },
+      "removeFile": "Faylni olib tashlash",
+      "keptFiles": "Joriy fayllar",
+      "noWork": "Hali topshirmagansiz."
+    },
+    "files": {
+      "add": "Fayl qoʻshish",
+      "hint": "PDF, hujjat, audio yoki rasm. Ruxsat etilgan turlar va hajm cheklangan.",
+      "uploading": "Yuklanmoqda {pct}%",
+      "cancel": "Bekor qilish",
+      "max": "Eng koʻpi {n} ta fayl",
+      "download": "Yuklab olish"
+    },
+    "upErr": {
+      "unauthorized": "Ruxsat yoʻq",
+      "rateLimited": "Juda koʻp urinish, biroz kuting",
+      "tooLarge": "Fayl juda katta",
+      "typeNotAllowed": "Bu fayl turi ruxsat etilmagan",
+      "typeMismatch": "Fayl turi kengaytmasiga mos emas",
+      "typeDisabled": "Bu fayl turi hozir oʻchirilgan",
+      "emptyFile": "Fayl boʻsh",
+      "uploadFailed": "Yuklab boʻlmadi",
+      "cancelled": "Bekor qilindi",
+      "badRequest": "Notoʻgʻri soʻrov",
+      "noFile": "Fayl tanlanmadi",
+      "imageOnly": "Faqat rasm"
+    },
+    "err": {
+      "forbidden": "Bu amalga ruxsatingiz yoʻq",
+      "notFound": "Vazifa topilmadi",
+      "invalid": "Maʼlumotlarni tekshiring",
+      "notPublished": "Vazifa hali eʼlon qilinmagan",
+      "closed": "Vazifa yopilgan",
+      "pastDeadline": "Muddat tugagan, kechikib topshirish mumkin emas",
+      "graded": "Ish baholangan, uni oʻzgartirib boʻlmaydi",
+      "empty": "Matn, havola yoki fayl qoʻshing",
+      "tooManyFiles": "Fayllar soni chegaradan oshdi",
+      "badFile": "Fayl yaroqsiz yoki allaqachon ishlatilgan",
+      "badLink": "Havola http:// yoki https:// bilan boshlanishi kerak",
+      "scoreInvalid": "Ball 0 dan boshlab butun son boʻlishi kerak",
+      "scoreTooHigh": "Ball maksimal balldan oshmasligi kerak",
+      "feedbackRequired": "Qaytarish uchun izoh yozing",
+      "notSubmitted": "Oʻquvchi hali topshirmagan",
+      "returned": "Ish qaytarilgan, oʻquvchi yangi variant yuborishini kuting",
+      "badStatus": "Bu holat oʻzgarishi mumkin emas",
+      "hasSubmissions": "Topshirilgan ishlar bor, qoralamaga qaytarib boʻlmaydi",
+      "groupLocked": "Eʼlon qilingan yoki ish topshirilgan vazifaning guruhini oʻzgartirib boʻlmaydi",
+      "scoreBelowGraded": "Maksimal ball allaqachon qoʻyilgan baholardan past boʻlishi mumkin emas",
+      "generic": "Xatolik yuz berdi"
+    },
+    "staff": {
+      "title": "Uy vazifalari",
+      "subtitle": "Guruhlaringizga vazifa bering, topshirilgan ishlarni tekshiring va baholang.",
+      "add": "Yangi vazifa",
+      "back": "Vazifalarga qaytish",
+      "stats": {
+        "weekAssigned": "Shu hafta berilgan",
+        "weekRate": "Shu hafta topshirish",
+        "toReview": "Tekshirilmagan ishlar",
+        "active": "Faol vazifalar"
+      },
+      "search": "Vazifa nomi boʻyicha qidirish",
+      "status": "Holat",
+      "allStatuses": "Barcha holatlar",
+      "group": "Guruh",
+      "allGroups": "Barcha guruhlar",
+      "teacher": "Oʻqituvchi",
+      "allTeachers": "Barcha oʻqituvchilar",
+      "noMatch": "Hech narsa topilmadi",
+      "empty": "Hali vazifa yoʻq",
+      "emptyText": "Birinchi uy vazifasini yarating: u qoralama sifatida saqlanadi va tayyor boʻlganda eʼlon qilasiz.",
+      "col": {
+        "task": "Vazifa",
+        "due": "Muddat",
+        "submitted": "Topshirgan",
+        "toReview": "Tekshirilmagan"
+      },
+      "publish": "Eʼlon qilish",
+      "reopen": "Qayta ochish",
+      "close": "Yopish",
+      "unpublish": "Qoralamaga qaytarish",
+      "editBtn": "Tahrirlash",
+      "delete": "Oʻchirish",
+      "yes": "Ha",
+      "no": "Yoʻq",
+      "statusChanged": "Holat yangilandi",
+      "deleteTitle": "Qoralama oʻchirilsinmi?",
+      "deleteText": "Bu qoralama butunlay oʻchiriladi. Eʼlon qilingan vazifalarni oʻchirib boʻlmaydi, ularni yopish mumkin.",
+      "counts": {
+        "submitted": "Topshirgan",
+        "rate": "Topshirish foizi",
+        "toReview": "Tekshirilmagan",
+        "graded": "Baholangan"
+      },
+      "queue": "Oʻquvchilar",
+      "noStudents": "Guruhda faol oʻquvchi yoʻq.",
+      "edit": {
+        "back": "Vazifalarga qaytish",
+        "newTitle": "Yangi uy vazifasi",
+        "editTitle": "Vazifani tahrirlash",
+        "saved": "Saqlandi",
+        "title": "Sarlavha",
+        "description": "Tavsif",
+        "group": "Guruh",
+        "groupLocked": "Eʼlon qilingan yoki ish topshirilgan vazifaning guruhini oʻzgartirib boʻlmaydi.",
+        "pickGroup": "Guruhni tanlang",
+        "maxScore": "Maksimal ball",
+        "due": "Muddat",
+        "dueHint": "Toshkent vaqti bilan. Boʻsh qoldirsangiz, muddatsiz boʻladi.",
+        "allowLate": "Kechikib topshirish",
+        "allowLateText": "Muddatdan keyin ham qabul qilinsin (kechikkan deb belgilanadi)",
+        "lesson": "Bogʻliq dars",
+        "material": "Bogʻliq material",
+        "none": "Yoʻq",
+        "files": "Fayllar",
+        "save": "Saqlash",
+        "create": "Qoralama yaratish",
+        "draftNote": "Vazifa qoralama boʻladi. Oʻquvchilar uni eʼlon qilganingizdan keyin koʻradi."
+      },
+      "review": {
+        "subtitle": "Maksimal ball: {max}",
+        "answer": "Oʻquvchi javobi",
+        "emptyAnswer": "Javob boʻsh.",
+        "gradeTitle": "Baholash",
+        "score": "Ball (0–{max})",
+        "graded": "Baho qoʻyildi",
+        "returned": "Ish qaytarildi",
+        "regrade": "Bahoni yangilash",
+        "grade": "Baholash",
+        "return": "Qayta ishlashga qaytarish",
+        "returnHint": "Qaytarish uchun izoh yozish shart. Oʻquvchi ishni tuzatib, qayta topshiradi.",
+        "regradeNote": "Bu ish allaqachon baholangan. Yangi baho eskisini almashtiradi va jurnalga yoziladi",
+        "history": "Topshirish tarixi",
+        "oldFiles": "Almashtirilgan eski fayllar",
+        "backToQueue": "Roʻyxatga qaytish",
+        "next": "Keyingi ish"
+      }
+    },
+    "progress": {
+      "title": "Uy vazifalari",
+      "none": "Hali uy vazifasi berilmagan.",
+      "submitRate": "Topshirgan: {done} / {total}",
+      "average": "Oʻrtacha ball",
+      "graded": "Baholangan"
     }
   }
 }

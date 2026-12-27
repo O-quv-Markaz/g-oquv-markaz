@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-/** Money flows against a real (throw-away) SQLite database built from the migrations. */
+/** Money flows against a real (throw-away) PostgreSQL schema built from the migrations. */
 const testDb = createTestSchema("billing");
 process.env.DATABASE_URL = testDb.url;
 

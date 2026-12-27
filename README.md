@@ -442,3 +442,15 @@ Checks: `pnpm test` (payroll rules, bps rounding, status transitions, linked exp
 - **Warnings and the outbox** run lazily (at most once a minute while people use the app) and from `/api/cron/finalize` (`CRON_SECRET`); call that route every few minutes in production. Settings → *Notifications* controls verification mode (OFF / OPTIONAL / REQUIRED), quiet hours (default 21:00–08:00 Asia/Tashkent), absence notices, low-attendance alerts and payment reminders; *Message log* shows everything and can resend failures.
 - Other pages: *Payments and prices*, *Users and roles* (admin only, audited), *My notifications* (per user).
 - Tests: `pnpm test`; `node scripts/e2e-stepc1-telegram.cjs` against `pnpm dev` (needs the simulator, so not against a production build).
+
+## Homework (Stage 3)
+
+Teachers (own groups) and the admin (any group) give homework; students hand it in; the teacher scores it.
+
+- **Pages:** student `/homework` and `/homework/[id]`; staff `/admin/homework`, `/admin/homework/new`, `/admin/homework/[id]` (+ `/edit`), `/admin/homework/[id]/review/[studentId]`. The student profile and the staff "student" page show the hand-in rate and average score.
+- **Life cycle:** a task starts as `DRAFT`, `PUBLISHED` notifies the group (in-app and Telegram) the first time, `CLOSED` stops hand-ins. A student can resend until the work is graded; every version is kept (`SubmissionRevision`, replaced files are only flagged `removedAt`). Work after the deadline is marked late, or refused when the task does not allow late work. "Return for rework" needs a comment and lets the student send again.
+- **Scores:** whole number from 0 to the task's maximum, checked on the server. Grading and re-grading are written to the audit log; the student is notified.
+- **XP:** on-time graded work gives `10 + round(score / max * 10)` XP once per assignment (late work gives none; a re-grade never pays again). Daily cap 60 XP from homework.
+- **Files:** one upload pipeline for the materials library and homework (`src/lib/upload-stream.ts`): streamed to disk, type judged by content, size limits from Settings (students max 20 MB). Homework files are stored as `h/<userId>/<random>.<ext>` and are served only by `/api/homework/file/[kind]/[id]`, which checks group membership / ownership on every request.
+- **Demo data:** `pnpm db:seed:demo` adds tasks in every state (due, overdue, graded, late, returned, unreviewed, closed, draft); `-- --reset` removes them with the demo users.
+- **Checks:** `pnpm e2e:homework` (needs the production server running) drives the whole flow in a browser and removes its own data.

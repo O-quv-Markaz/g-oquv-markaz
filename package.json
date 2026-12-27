@@ -29,6 +29,7 @@
     "db:seed:demo": "tsx --env-file=.env scripts/seed-demo.ts",
     "db:seed:demo:reset": "tsx --env-file=.env scripts/seed-demo.ts --reset",
     "e2e:landing": "cross-env BASE=http://localhost:3000 node scripts/e2e-step5-landing.cjs",
+    "e2e:homework": "node scripts/e2e-step9-homework.cjs",
     "e2e:effects": "node scripts/e2e-step5-effects.cjs",
     "e2e:shells": "node scripts/e2e-step5-shells.cjs",
     "e2e:onboarding": "node scripts/e2e-step5-onboarding.cjs",

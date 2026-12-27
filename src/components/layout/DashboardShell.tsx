@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -42,6 +42,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const tat = useTranslations("att");
   const tpay = useTranslations("pay.nav");
   const tn = useTranslations("lrn.nav");
+  const thw = useTranslations("hw.nav");
   const tacc = useTranslations("acc.nav");
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
@@ -53,6 +54,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "attendance", label: tat("my.nav"), Icon: CalendarCheck, href: "/attendance" },
         { key: "payments", label: tpay("mine"), Icon: CreditCard, href: "/payments" },
         { key: "announcements", label: tn("announcements"), Icon: Megaphone, href: "/announcements" },
+        { key: "homework", label: thw("title"), Icon: NotebookPen, href: "/homework" },
         { key: "learn", label: tn("learn"), Icon: GraduationCap, href: "/learn" },
         { key: "library", label: tn("library"), Icon: BookOpen, href: "/library" },
         { key: "progress", label: tn("progress"), Icon: LineChart, href: "/progress" },
@@ -78,6 +80,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
           { key: "payroll", label: tacc("payroll"), Icon: Banknote, href: "/admin/payroll" },
           { key: "accounting", label: tacc("accounting"), Icon: PieChart, href: "/admin/accounting" },
         ] : [{ key: "my-payroll", label: tacc("myPayroll"), Icon: Banknote, href: "/admin/my-payroll" }]),
+        { key: "homework", label: thw("title"), Icon: NotebookPen, href: "/admin/homework" },
         { key: "quizzes", label: tn("quizzes"), Icon: ClipboardList, href: "/admin/quizzes" },
         { key: "reports", label: tn("reports"), Icon: BarChart3, href: "/admin/reports" },
         { key: "leaderboard", label: t("nav.leaderboard"), Icon: Trophy, href: "/admin/leaderboard" },
@@ -149,7 +152,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
       <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-40 flex items-end justify-around rounded-3xl p-2 shadow-lift glass lg:hidden">
         {(() => {
           const all = nav.filter((n) => n.href);
-          const primaryKeys = student ? ["home", "learn", "library"] : ["home", "students", "groups", "payments"];
+          const primaryKeys = student ? ["home", "homework", "learn"] : ["home", "students", "groups", "payments"];
           const primary = primaryKeys.map((k) => all.find((n) => n.key === k)).filter(Boolean) as NavItem[];
           const render = ({ key, label, Icon, href }: NavItem) => (
             <Link key={key} href={href!} aria-current={isActive(href) ? "page" : undefined}

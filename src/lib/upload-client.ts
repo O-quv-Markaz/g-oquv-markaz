@@ -2,10 +2,10 @@ export interface UploadResult { ok: true; key: string; kind: "PDF" | "DOCUMENT" 
 export type UploadError = { ok: false; code: string; maxMb?: number };
 
 /** Uploads one file as the raw request body (so the server can stream it to disk) with real progress; cancellable. */
-export function uploadFile(file: File, purpose: "file" | "cover" | "image", onProgress: (pct: number) => void) {
+export function uploadFile(file: File, purpose: "file" | "cover" | "image", onProgress: (pct: number) => void, endpoint = `/api/materials/upload?purpose=${purpose}`) {
   const xhr = new XMLHttpRequest();
   const promise = new Promise<UploadResult | UploadError>((resolve) => {
-    xhr.open("POST", `/api/materials/upload?purpose=${purpose}`);
+    xhr.open("POST", endpoint);
     xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name));
     xhr.setRequestHeader("content-type", "application/octet-stream");
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));

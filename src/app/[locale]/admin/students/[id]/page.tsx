@@ -14,6 +14,8 @@ import { formatUzPhone } from "@/lib/phone";
 import { loadAnswers } from "@/lib/onboarding-db";
 import { getStudentDetail } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
+import { HomeworkProgressCard } from "@/components/homework/HomeworkProgressCard";
+import { homeworkProgressOf } from "@/lib/homework-db";
 import { StudentAttendanceView } from "@/components/attendance/StudentAttendanceView";
 import { getStudentAttendance, isMonth } from "@/lib/attendance-views";
 import { getNow } from "@/lib/now";
@@ -40,6 +42,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
   const isAdmin = user.role === "ADMIN";
   const nowD = getNow();
   const attendance = tab === "attendance" ? await getStudentAttendance(id, isMonth(rawMonth) ? rawMonth : localDateKey(nowD).slice(0, 7), nowD) : null;
+  const hwProgress = tab === "overview" ? await homeworkProgressOf(id) : null;
   const money = await moneyFacts(id);
   const canSeeMoney = can(user, "payment:read", money);
   const billing = tab === "payments" && canSeeMoney ? await getStudentBilling(id, nowD) : null;
@@ -95,6 +98,7 @@ export default async function StudentDetail({ params, searchParams }: { params: 
           <Section title={t("overview.answers")}>
             {Object.keys(answers).length ? <LearningSummary answers={answers} /> : <p className="text-muted">{t("overview.noAnswers")}</p>}
           </Section>
+          {hwProgress && <HomeworkProgressCard p={hwProgress} />}
           <TelegramSection user={user} studentId={id} self={false} />
         </div>
       )}

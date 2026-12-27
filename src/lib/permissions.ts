@@ -27,7 +27,10 @@ export type Action =
   | "expense:manage" | "payroll:manage" | "pnl:view" | "payroll:readOwn"
   // Step C1: Telegram, notification settings, message log, users and roles. Linking Telegram: own account, or a student (student itself,
   // admin, or a teacher of that student). Everything else is admin only.
-  | "telegram:linkSelf" | "telegram:linkStudent" | "settings:notifications" | "settings:payments" | "messages:read" | "users:manage" | "telegram:simulate";
+  | "telegram:linkSelf" | "telegram:linkStudent" | "settings:notifications" | "settings:payments" | "messages:read" | "users:manage" | "telegram:simulate"
+  // Step 3 (homework): access always follows the GROUP. The group's current teacher and the admin create / edit / publish / review; a student with an
+  // ACTIVE enrollment in the group reads PUBLISHED or CLOSED assignments and sends and reads only their OWN work.
+  | "homework:create" | "homework:assign" | "homework:manage" | "homework:review" | "homework:read" | "homework:submit" | "homework:readOwn";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -136,6 +139,15 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return owns || !!res.groupTeacherIds?.includes(actor.id);
       case "quiz:grantAttempt":
         return !!res.groupTeacherIds?.includes(actor.id);
+      // Homework: any teacher may create; assigning needs ALL target groups to be their own; manage / review / read follow the group's teacher
+      case "homework:create":
+        return true;
+      case "homework:assign":
+        return (res.targetTeacherIds ?? []).length > 0 && (res.targetTeacherIds ?? []).every((t) => t === actor.id);
+      case "homework:manage":
+      case "homework:review":
+      case "homework:read":
+        return owns;
       // Step 8A: a teacher posts announcements only to their OWN groups, sees reports and exports of their OWN groups (never finance,
       // never phone numbers), and gets the "needs attention" subset. Center profile, holidays and the audit log are admin only.
       case "announcement:create":
@@ -188,6 +200,12 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
         return res.id === actor.id;
       case "duel:read":
         return !!res.memberIds?.includes(actor.id); // the two players of that duel
+      // Homework: only for a group they are an ACTIVE member of; published (or closed) assignments; their own submissions
+      case "homework:read":
+      case "homework:submit":
+        return !!res.memberIds?.includes(actor.id) && res.published === true;
+      case "homework:readOwn":
+        return res.id === actor.id;
       case "announcement:read":
         return res.entitled === true; // computed by the loader: addressed to this student and published, not expired
       default:

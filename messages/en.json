@@ -3467,7 +3467,10 @@
         "PAYROLL_APPROVED": "Pay approved",
         "PAYROLL_PAID": "Pay paid",
         "CHALLENGE_EXPIRED": "Duel expired",
-        "CHALLENGE_DECLINED": "Duel declined"
+        "CHALLENGE_DECLINED": "Duel declined",
+        "HOMEWORK_ASSIGNED": "New homework",
+        "HOMEWORK_GRADED": "Homework graded",
+        "HOMEWORK_RETURNED": "Homework returned"
       }
     },
     "profile": {
@@ -3497,6 +3500,239 @@
         "title": "Telegram simulator",
         "text": "Development: act as a fake Telegram user"
       }
+    }
+  },
+  "hw": {
+    "nav": {
+      "title": "Homework"
+    },
+    "status": {
+      "TODO": "Not submitted",
+      "OVERDUE": "Overdue",
+      "SUBMITTED": "Submitted",
+      "LATE": "Submitted late",
+      "GRADED": "Graded",
+      "RETURNED": "Needs rework",
+      "MISSED": "Not submitted (closed)"
+    },
+    "astatus": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "CLOSED": "Closed"
+    },
+    "queue": {
+      "TO_REVIEW": "To review",
+      "RETURNED": "Returned",
+      "GRADED": "Graded",
+      "MISSING": "Not submitted"
+    },
+    "due": {
+      "none": "No deadline",
+      "at": "Due {date}",
+      "overdue": "Overdue",
+      "soon": "Due soon"
+    },
+    "late": "late",
+    "score": "{score} / {max}",
+    "student": {
+      "title": "My homework",
+      "subtitle": "The nearest deadlines are on top. Open a task and hand it in.",
+      "tabs": {
+        "all": "All",
+        "todo": "To do",
+        "waiting": "Waiting for review",
+        "graded": "Graded"
+      },
+      "empty": "No homework yet",
+      "emptyText": "When your teacher gives you a task, it will appear here.",
+      "emptyTab": "No homework in this section",
+      "files": "{count} files",
+      "open": "Open"
+    },
+    "view": {
+      "back": "Back to homework",
+      "description": "Task description",
+      "noDescription": "No description.",
+      "attachments": "Teacher's files",
+      "linked": "Related material",
+      "course": "Course",
+      "lesson": "Lesson",
+      "material": "Material",
+      "group": "Group",
+      "teacher": "Teacher",
+      "maxScore": "Maximum score",
+      "due": "Deadline",
+      "yourWork": "Your work",
+      "text": "Answer text",
+      "textPlaceholder": "Write your answer here…",
+      "link": "Link (optional)",
+      "linkPlaceholder": "https://…",
+      "files": "Files",
+      "submit": "Submit",
+      "resubmit": "Submit again",
+      "sending": "Sending…",
+      "sent": "Work submitted",
+      "sentLate": "Work submitted late",
+      "resent": "New version sent",
+      "lateWarn": "The deadline has passed: your work will be marked as late.",
+      "returnedNote": "Your teacher returned the work. Read the comment, fix it and submit again.",
+      "waitingNote": "Work submitted. Until it is graded you can improve it and submit again.",
+      "submittedAt": "Submitted",
+      "revision": "Version {n}",
+      "gradedTitle": "Grade",
+      "feedback": "Teacher's comment",
+      "noFeedback": "No comment left.",
+      "gradedAt": "Graded: {date}",
+      "lockedNote": "This work is graded and can no longer be changed.",
+      "blocked": {
+        "closed": "This task is closed, you can no longer submit.",
+        "pastDeadline": "The deadline has passed and late work is not accepted.",
+        "notPublished": "This task is not published yet.",
+        "graded": "This work is graded and can no longer be changed."
+      },
+      "removeFile": "Remove file",
+      "keptFiles": "Current files",
+      "noWork": "You have not submitted anything yet."
+    },
+    "files": {
+      "add": "Add a file",
+      "hint": "PDF, document, audio or image. Allowed types and size are limited.",
+      "uploading": "Uploading {pct}%",
+      "cancel": "Cancel",
+      "max": "Up to {n} files",
+      "download": "Download"
+    },
+    "upErr": {
+      "unauthorized": "Not allowed",
+      "rateLimited": "Too many attempts, wait a moment",
+      "tooLarge": "The file is too large",
+      "typeNotAllowed": "This file type is not allowed",
+      "typeMismatch": "The file type does not match its extension",
+      "typeDisabled": "This file type is switched off",
+      "emptyFile": "The file is empty",
+      "uploadFailed": "Upload failed",
+      "cancelled": "Cancelled",
+      "badRequest": "Bad request",
+      "noFile": "No file chosen",
+      "imageOnly": "Images only"
+    },
+    "err": {
+      "forbidden": "You are not allowed to do this",
+      "notFound": "Assignment not found",
+      "invalid": "Check the entered data",
+      "notPublished": "The task is not published yet",
+      "closed": "The task is closed",
+      "pastDeadline": "The deadline has passed and late work is not accepted",
+      "graded": "This work is graded and can no longer be changed",
+      "empty": "Add text, a link or a file",
+      "tooManyFiles": "Too many files",
+      "badFile": "The file is invalid or already used",
+      "badLink": "The link must start with http:// or https://",
+      "scoreInvalid": "The score must be a whole number from 0",
+      "scoreTooHigh": "The score cannot exceed the maximum score",
+      "feedbackRequired": "Write a comment to return the work",
+      "notSubmitted": "The student has not submitted yet",
+      "returned": "The work was returned, wait for the student's new version",
+      "badStatus": "This status change is not possible",
+      "hasSubmissions": "Work has been submitted, so it cannot go back to draft",
+      "groupLocked": "The group of a published task, or one with submissions, cannot be changed",
+      "scoreBelowGraded": "The maximum score cannot be lower than grades already given",
+      "generic": "Something went wrong"
+    },
+    "staff": {
+      "title": "Homework",
+      "subtitle": "Give your groups tasks, then review and grade the work they hand in.",
+      "add": "New task",
+      "back": "Back to homework",
+      "stats": {
+        "weekAssigned": "Given this week",
+        "weekRate": "Handed in this week",
+        "toReview": "Work to review",
+        "active": "Active tasks"
+      },
+      "search": "Search by task title",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "group": "Group",
+      "allGroups": "All groups",
+      "teacher": "Teacher",
+      "allTeachers": "All teachers",
+      "noMatch": "Nothing found",
+      "empty": "No tasks yet",
+      "emptyText": "Create the first task: it is saved as a draft and you publish it when it is ready.",
+      "col": {
+        "task": "Task",
+        "due": "Deadline",
+        "submitted": "Handed in",
+        "toReview": "To review"
+      },
+      "publish": "Publish",
+      "reopen": "Reopen",
+      "close": "Close",
+      "unpublish": "Back to draft",
+      "editBtn": "Edit",
+      "delete": "Delete",
+      "yes": "Yes",
+      "no": "No",
+      "statusChanged": "Status updated",
+      "deleteTitle": "Delete this draft?",
+      "deleteText": "The draft will be deleted for good. Published tasks cannot be deleted, only closed.",
+      "counts": {
+        "submitted": "Handed in",
+        "rate": "Hand-in rate",
+        "toReview": "To review",
+        "graded": "Graded"
+      },
+      "queue": "Students",
+      "noStudents": "No active students in this group.",
+      "edit": {
+        "back": "Back to homework",
+        "newTitle": "New homework task",
+        "editTitle": "Edit task",
+        "saved": "Saved",
+        "title": "Title",
+        "description": "Description",
+        "group": "Group",
+        "groupLocked": "The group of a published task, or one with submissions, cannot be changed.",
+        "pickGroup": "Choose a group",
+        "maxScore": "Maximum score",
+        "due": "Deadline",
+        "dueHint": "Tashkent time. Leave empty for no deadline.",
+        "allowLate": "Late hand-in",
+        "allowLateText": "Accept after the deadline too (marked as late)",
+        "lesson": "Related lesson",
+        "material": "Related material",
+        "none": "None",
+        "files": "Files",
+        "save": "Save",
+        "create": "Create draft",
+        "draftNote": "The task starts as a draft. Students see it after you publish it."
+      },
+      "review": {
+        "subtitle": "Maximum score: {max}",
+        "answer": "Student's answer",
+        "emptyAnswer": "The answer is empty.",
+        "gradeTitle": "Grading",
+        "score": "Score (0–{max})",
+        "graded": "Grade saved",
+        "returned": "Work returned",
+        "regrade": "Update grade",
+        "grade": "Grade",
+        "return": "Return for rework",
+        "returnHint": "A comment is required to return the work. The student fixes it and hands it in again.",
+        "regradeNote": "This work is already graded. The new grade replaces the old one and is written to the audit log",
+        "history": "Hand-in history",
+        "oldFiles": "Older files that were replaced",
+        "backToQueue": "Back to the list",
+        "next": "Next work"
+      }
+    },
+    "progress": {
+      "title": "Homework",
+      "none": "No homework has been given yet.",
+      "submitRate": "Handed in: {done} of {total}",
+      "average": "Average score",
+      "graded": "Graded"
     }
   }
 }

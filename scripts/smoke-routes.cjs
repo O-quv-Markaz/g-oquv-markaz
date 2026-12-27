@@ -24,7 +24,7 @@ const USERS = {
 for (const [r, u] of Object.entries(USERS)) if (!u.phone || !u.pw) { console.error(`smoke: missing credentials for ${r} (see the header of this script)`); process.exit(2); }
 
 const HOME = { student: "/dashboard", teacher: "/admin", admin: "/admin" };
-const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges", "/announcements"];
+const STUDENT_AREA = ["/dashboard", "/profile", "/schedule", "/scan", "/attendance", "/payments", "/learn", "/library", "/progress", "/leaderboard", "/practice", "/notifications", "/challenges", "/announcements", "/homework"];
 const is = (p, base) => p === base || p.startsWith(base + "/");
 
 /** What should `role` (null = anonymous) get for the locale-less path p?  200 | 403 | "redirect:<to>" | "any" (2xx/3xx, never 5xx) */

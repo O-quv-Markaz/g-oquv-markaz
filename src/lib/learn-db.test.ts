@@ -3,7 +3,7 @@ import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseVocabPaste } from "./learn-validation";
 
-/** Visibility, entitlement, progress and streak against a real (throw-away) SQLite database built from the migrations. */
+/** Visibility, entitlement, progress and streak against a real (throw-away) PostgreSQL schema built from the migrations. */
 const testDb = createTestSchema("learn");
 process.env.DATABASE_URL = testDb.url;
 

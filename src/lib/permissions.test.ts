@@ -293,3 +293,39 @@ describe("edge cases", () => {
     expect(can({ ...admin, status: "ACTIVE" }, "group:list")).toBe(true);
   });
 });
+
+describe("homework permissions", () => {
+  const admin = { id: "a", role: "ADMIN" }, t1 = { id: "t1", role: "TEACHER" }, st = { id: "s1", role: "STUDENT" };
+  it("a teacher assigns only to groups they own; the admin to any; a student never", () => {
+    expect(can(t1, "homework:create")).toBe(true);
+    expect(can(t1, "homework:assign", { targetTeacherIds: ["t1"] })).toBe(true);
+    expect(can(t1, "homework:assign", { targetTeacherIds: ["t2"] })).toBe(false);
+    expect(can(t1, "homework:assign", { targetTeacherIds: [null] })).toBe(false);
+    expect(can(t1, "homework:assign", { targetTeacherIds: [] })).toBe(false);
+    expect(can(admin, "homework:assign", { targetTeacherIds: ["t2"] })).toBe(true);
+    expect(can(st, "homework:create")).toBe(false);
+    expect(can(st, "homework:assign", { targetTeacherIds: ["t1"] })).toBe(false);
+  });
+  it("manage / review / read follow the group's teacher", () => {
+    for (const a of ["homework:manage", "homework:review", "homework:read"] as const) {
+      expect(can(t1, a, { teacherId: "t1" })).toBe(true);
+      expect(can(t1, a, { teacherId: "t2" })).toBe(false);
+      expect(can(admin, a, { teacherId: "t2" })).toBe(true);
+    }
+    expect(can(st, "homework:manage", { memberIds: ["s1"], published: true })).toBe(false);
+    expect(can(st, "homework:review", { memberIds: ["s1"], published: true })).toBe(false);
+  });
+  it("a student reads and submits only in their own group, only when published, only their own work", () => {
+    expect(can(st, "homework:read", { memberIds: ["s1", "s2"], published: true })).toBe(true);
+    expect(can(st, "homework:read", { memberIds: ["s2"], published: true })).toBe(false);
+    expect(can(st, "homework:read", { memberIds: ["s1"], published: false })).toBe(false);
+    expect(can(st, "homework:submit", { memberIds: ["s1"], published: true })).toBe(true);
+    expect(can(st, "homework:submit", { memberIds: [], published: true })).toBe(false);
+    expect(can(st, "homework:readOwn", { id: "s1" })).toBe(true);
+    expect(can(st, "homework:readOwn", { id: "s2" })).toBe(false);
+  });
+  it("a deactivated actor can do nothing", () => {
+    expect(can({ ...t1, status: "INACTIVE" }, "homework:create")).toBe(false);
+    expect(can({ ...st, status: "INACTIVE" }, "homework:read", { memberIds: ["s1"], published: true })).toBe(false);
+  });
+});

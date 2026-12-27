@@ -80,6 +80,9 @@ model User {
   lessonProgress     LessonProgress[]
   studyActivity      StudyActivity[]
   materialViews      MaterialView[]
+  assignmentsCreated Assignment[]       @relation("AssignmentCreator")
+  submissions        Submission[]       @relation("SubmissionStudent")
+  submissionsGraded  Submission[]       @relation("SubmissionGrader")
 
   @@index([role, status])
   @@index([nameSearch])
@@ -128,6 +131,7 @@ model Group {
   quizAssignments   QuizAssignment[]
   announcementLinks AnnouncementGroup[]
   materialGroups    MaterialGroup[]
+  assignments       Assignment[]
 
   @@index([teacherId, status])
   @@index([status])
@@ -653,8 +657,9 @@ model Course {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  units  CourseUnit[]
-  groups CourseGroup[]
+  units       CourseUnit[]
+  groups      CourseGroup[]
+  assignments Assignment[]
 
   @@index([status, visibility])
   @@index([createdById])
@@ -685,10 +690,11 @@ model Lesson {
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
-  vocabulary VocabularyItem[]
-  quizzes    Quiz[]
-  progress   LessonProgress[]
-  materials  LessonMaterial[]
+  vocabulary  VocabularyItem[]
+  quizzes     Quiz[]
+  progress    LessonProgress[]
+  materials   LessonMaterial[]
+  assignments Assignment[]
 
   @@index([unitId, order])
   @@index([status])
@@ -776,6 +782,7 @@ model Material {
   groups      MaterialGroup[]
   views       MaterialView[]
   lessonLinks LessonMaterial[]
+  assignments Assignment[]
 
   @@index([status, visibility, category])
   @@index([skill])
@@ -1007,4 +1014,125 @@ model NotificationPref {
   telegram Boolean @default(true)
 
   @@unique([userId, type])
+}
+
+// ---------- Homework (Step 3) ----------
+/// A task given by a teacher (or the admin) to ONE group. Access always follows the group: its current teacher and the admin manage it,
+/// students with an ACTIVE enrollment in the group see it once it is PUBLISHED (and keep seeing it when CLOSED).
+model Assignment {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  groupId     String
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User      @relation("AssignmentCreator", fields: [createdById], references: [id])
+  /// optional links (subject / lesson / material); a deleted target just clears the link
+  courseId    String?
+  course      Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  lessonId    String?
+  lesson      Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  materialId  String?
+  material    Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  /// null = no deadline
+  dueAt       DateTime?
+  maxScore    Int       @default(100)
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED | CLOSED
+  /// false: nothing can be submitted after dueAt
+  allowLate   Boolean   @default(true)
+  publishedAt DateTime?
+  closedAt    DateTime?
+  searchText  String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  attachments AssignmentAttachment[]
+  submissions Submission[]
+
+  @@index([groupId, status])
+  @@index([createdById])
+  @@index([dueAt])
+}
+
+/// Files the teacher attached (storage key `h/<teacherId>/<random>.<ext>`, served only through /api/homework/file).
+model AssignmentAttachment {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  storageKey   String     @unique
+  originalName String
+  mimeType     String
+  kind         String // PDF | DOCUMENT | AUDIO | IMAGE
+  size         Int
+  createdAt    DateTime   @default(now())
+
+  @@index([assignmentId])
+}
+
+/// One row per student per assignment (unique). Resubmitting before grading updates this row and appends a SubmissionRevision;
+/// removed files are only flagged (removedAt), never deleted, so the history stays complete.
+model Submission {
+  id               String     @id @default(cuid())
+  assignmentId     String
+  assignment       Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User       @relation("SubmissionStudent", fields: [studentId], references: [id])
+  textAnswer       String     @default("")
+  linkUrl          String?
+  /// SUBMITTED | LATE | GRADED | RETURNED   (LATE = submitted after the deadline and not graded yet; isLate stays true after grading)
+  status           String     @default("SUBMITTED")
+  isLate           Boolean    @default(false)
+  /// 1 for the first submission, +1 for every resubmission
+  revisionNo       Int        @default(1)
+  firstSubmittedAt DateTime
+  /// time of the LATEST submission (the one that is judged against the deadline)
+  submittedAt      DateTime
+  score            Int?
+  feedback         String     @default("")
+  gradedAt         DateTime?
+  gradedById       String?
+  gradedBy         User?      @relation("SubmissionGrader", fields: [gradedById], references: [id])
+  returnedAt       DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  revisions   SubmissionRevision[]
+  attachments SubmissionAttachment[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, status])
+  @@index([assignmentId, status])
+}
+
+/// Snapshot of every submission (first and each resubmission): who sent what, when, and whether it was late.
+model SubmissionRevision {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  revisionNo   Int
+  textAnswer   String     @default("")
+  linkUrl      String?
+  fileCount    Int        @default(0)
+  isLate       Boolean    @default(false)
+  submittedAt  DateTime
+
+  @@unique([submissionId, revisionNo])
+}
+
+model SubmissionAttachment {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  /// the revision in which the file was first sent
+  revisionNo   Int
+  storageKey   String     @unique
+  originalName String
+  mimeType     String
+  kind         String
+  size         Int
+  /// set when the student took the file out of a later revision (still kept for the teacher's history)
+  removedAt    DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId])
 }
