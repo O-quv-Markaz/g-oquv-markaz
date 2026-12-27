@@ -77,7 +77,7 @@ export const registerSchema = z
     region: z.enum(REGIONS, { error: "regionInvalid" }).default("jizzakh"),
     district: z.string().trim().min(2, "districtRequired").max(60, "districtRequired").default("Baxmal"),
     guardianPhone: optionalPhone,
-    locale: z.enum(["en", "uz", "ru"]).default("en"),
+    locale: z.enum(["en", "uz", "ru"]).default("uz"),
   })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "passwordMismatch" });
 export type RegisterInput = z.input<typeof registerSchema>;

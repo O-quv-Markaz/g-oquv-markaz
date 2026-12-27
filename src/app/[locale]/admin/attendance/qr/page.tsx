@@ -20,7 +20,7 @@ export default async function QrPage({ params }: { params: Promise<{ locale: str
   const t = await getTranslations("att");
   const [s, center] = await Promise.all([getSettings(), getCenterProfile()]);
   // the poster carries the three languages regardless of the page language
-  const langs = await Promise.all((["en", "uz", "ru"] as const).map(async (code) => {
+  const langs = await Promise.all((["uz", "ru", "en"] as const).map(async (code) => {
     const tq = await getTranslations({ locale: code, namespace: "att.qr" });
     return { code, title: tq("posterTitle"), steps: tq.raw("posterSteps") as string[], foot: tq("posterFoot") };
   }));

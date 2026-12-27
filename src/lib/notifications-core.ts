@@ -73,7 +73,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, Record<Lang, Templ
   },
 };
 
-export function safeLang(l: string | null | undefined): Lang { return l === "uz" || l === "ru" ? l : "en"; }
+export function safeLang(l: string | null | undefined): Lang { return l === "en" || l === "ru" ? l : "uz"; }
 export function parsePayload(raw: string): Payload {
   try {
     const v = JSON.parse(raw);

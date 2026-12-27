@@ -1,6 +1,6 @@
 # Learning center platform
 
-Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · next-intl (en default, uz, ru) · next-themes · Auth.js v5 (credentials, JWT) · Prisma (SQLite dev, PostgreSQL-compatible) · Zod · sharp · Vitest.
+Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · next-intl (uz default, ru, en) · next-themes · Auth.js v5 (credentials, JWT) · Prisma (SQLite dev, PostgreSQL-compatible) · Zod · sharp · Vitest.
 
 ## Quick start (Windows PowerShell)
 
@@ -26,7 +26,7 @@ pnpm db:migrate
 pnpm create-admin
 
 # 5. start
-pnpm dev                        # http://localhost:3000  (/ redirects to /en), log in with the admin phone
+pnpm dev                        # http://localhost:3000  (/ redirects to /uz), log in with the admin phone
 ```
 
 **After `git pull`: `pnpm update:local`, then `pnpm dev`.** `pnpm update:local` runs `pnpm install`, `prisma generate` and `prisma migrate deploy` in that order, so the database and the generated Prisma Client always match the new `prisma/schema.prisma`.
@@ -86,6 +86,10 @@ Dev compile time, first request of 8 main routes on an empty `.next` (`pnpm meas
 
 `e2e-verify.cjs` deliberately trips the login rate limiter; restart the server before running it a second time.
 
+## Language (default: Uzbek)
+
+The default locale is **`uz`**. `/` redirects to `/uz`; a saved choice (cookie `NEXT_LOCALE`, or the profile setting) wins over the default on the first visit. `/ru` and `/en` keep working, so old `/en/...` links and printed QR codes are not broken. The switcher order is Oʻzbekcha, Русский, English. Browser `Accept-Language` is never used. The default is defined once in `src/i18n/routing.ts`; fallbacks for unknown languages (notifications, exports, sign-out redirect, profile default) follow it. All three message files (`messages/uz|ru|en.json`) have the same keys (2,950 each, checked).
+
 ## Create the first admin
 
 Teachers and admins are never created by the public sign-up form. Put the credentials in `.env`
@@ -101,7 +105,7 @@ pnpm create-admin
 ```
 
 The script creates the admin (or promotes and resets the password of an existing account with that phone).
-It never prints the password. Log in at `/en/login` with the phone number; admins land on `/admin`.
+It never prints the password. Log in at `/uz/login` with the phone number; admins land on `/admin`.
 
 ## Demo data (optional)
 

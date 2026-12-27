@@ -127,7 +127,7 @@ export function DetailsForm({ data, onSaved }: { data: ProfileData; onSaved: (d:
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("details.language")} htmlFor="p-lang">
           <SelectInput id="p-lang" value={v.preferredLocale} onChange={(e) => set("preferredLocale", e.target.value as ProfileData["preferredLocale"])}>
-            <option value="en">English</option><option value="uz">Oʻzbekcha</option><option value="ru">Русский</option>
+            <option value="uz">Oʻzbekcha</option><option value="ru">Русский</option><option value="en">English</option>
           </SelectInput>
         </Field>
         <Field label={t("details.theme")}>

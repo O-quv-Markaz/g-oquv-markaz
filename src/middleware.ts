@@ -14,7 +14,7 @@ export default auth((req) => {
   const { pathname, search } = req.nextUrl;
   const match = localeRe.exec(pathname);
 
-  // No locale in the URL: the saved choice (cookie) wins, otherwise English. Never Accept-Language.
+  // No locale in the URL: the saved choice (cookie) wins, otherwise the default (Uzbek). Never Accept-Language.
   if (!match) {
     const saved = req.cookies.get("NEXT_LOCALE")?.value;
     const locale = routing.locales.includes(saved as never) ? saved : routing.defaultLocale;

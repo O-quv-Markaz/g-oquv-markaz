@@ -16,7 +16,7 @@ export async function localizer(locale: string): Promise<Localizer> {
   const [t, tq] = await Promise.all([getTranslations({ locale, namespace: "rep" }), getTranslations({ locale, namespace: "onboarding.q" })]);
   return { t: (k, v) => t(k as never, v as never), has: (k) => t.has(k as never), tq: (k) => tq(k as never), hasQ: (k) => tq.has(k as never), weekday: (wd) => weekdayName(locale, wd, "long") };
 }
-export const safeLocale = (l: string | null | undefined) => (l === "uz" || l === "ru" ? l : "en");
+export const safeLocale = (l: string | null | undefined) => (l === "en" || l === "ru" ? l : "uz");
 
 /** Phone numbers are for the admin only. */
 export const mayExportPhones = (user: Pick<CurrentUser, "id" | "role">) => can(user, "export:phones");

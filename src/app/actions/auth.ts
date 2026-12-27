@@ -85,7 +85,7 @@ export async function registerAction(input: unknown): Promise<AuthResult> {
 }
 
 export async function logoutAction(locale: string) {
-  await signOut({ redirectTo: `/${["en", "uz", "ru"].includes(locale) ? locale : "en"}/login` });
+  await signOut({ redirectTo: `/${["en", "uz", "ru"].includes(locale) ? locale : "uz"}/login` });
 }
 
 export async function currentRole(): Promise<Role | null> {

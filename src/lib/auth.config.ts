@@ -29,7 +29,7 @@ export const authConfig = {
   session: { strategy: "jwt", maxAge: SESSION_LONG },
   trustHost: true,
   useSecureCookies: process.env.NODE_ENV === "production",
-  pages: { signIn: "/en/login" },
+  pages: { signIn: "/uz/login" },
   callbacks: {
     jwt({ token: raw, user }) {
       const token = raw as typeof raw & AppToken;

@@ -65,7 +65,7 @@ describe("notification templates", () => {
     expect(renderNotification("LEVEL_UP", '{"level":4}', "en").title).toContain("Level 4");
     expect(renderNotification("LEVEL_UP", '{"level":4}', "uz").title).toContain("4-daraja");
     expect(renderNotification("LEVEL_UP", '{"level":4}', "ru").title).toContain("4 уровня");
-    expect(renderNotification("LEVEL_UP", "not json", "xx").title).toContain("Level");
+    expect(renderNotification("LEVEL_UP", "not json", "xx").title).toContain("daraja"); // unknown language falls back to the default (Uzbek)
     expect(renderNotification("NOPE", "{}", "en").title).toBe("NOPE");
   });
 });

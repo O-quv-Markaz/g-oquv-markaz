@@ -6,6 +6,8 @@ import { routing } from "@/i18n/routing";
 import { setPreferenceAction } from "@/app/actions/profile";
 import { cn } from "@/lib/utils";
 
+const NAMES: Record<string, string> = { uz: "Oʻzbekcha", ru: "Русский", en: "English" };
+
 export function LocaleSwitcher() {
   const locale = useLocale();
   const pathname = usePathname();
@@ -21,6 +23,9 @@ export function LocaleSwitcher() {
             router.replace(pathname, { locale: l });
           }}
           aria-pressed={l === locale}
+          title={NAMES[l]}
+          lang={l}
+          aria-label={NAMES[l]}
           className={cn(
             "rounded-xl px-2.5 py-1.5 font-display text-sm font-semibold uppercase transition-colors",
             l === locale ? "bg-primary text-white shadow-clay" : "text-muted hover:text-ink",
