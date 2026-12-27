@@ -3867,5 +3867,191 @@
         "text": "{name} uchun hisob tayyor. Parol faqat hozir koʻrsatiladi."
       }
     }
+  },
+  "imp": {
+    "nav": "Excel import",
+    "title": "Oʻquvchilarni Excel orqali import qilish",
+    "subtitle": "Roʻyxatni yuklang, tizim avval tekshiradi, xatolarni koʻrsatadi, keyin faqat toʻgʻri qatorlarni qoʻshadi.",
+    "upload": {
+      "title": "1. Fayl",
+      "step1": "Shablonni yuklab oling va oʻquvchilarni toʻldiring (yoki oʻz faylingizdan foydalaning: ustunlar sarlavhasi boʻyicha taniladi).",
+      "step2": "Faylni tanlang va “Tekshirish” tugmasini bosing: hali hech narsa saqlanmaydi.",
+      "step3": "Natijani koʻring, xatolarni tuzating va tasdiqlab import qiling.",
+      "template": "Shablonni yuklab olish (.xlsx)",
+      "choose": "Fayl tanlash (.xlsx yoki .csv)",
+      "check": "Tekshirish",
+      "checking": "Tekshirilmoqda…",
+      "limits": "Hajmi {size} MB gacha, {rows} qatorgacha. Guruh nomi tizimdagi mavjud guruhlardan biri boʻlishi kerak."
+    },
+    "preview": {
+      "title": "Tekshiruv natijasi: {name}",
+      "total": "Jami qator",
+      "ready": "Tayyor",
+      "errors": "Xato",
+      "duplicates": "Dublikat",
+      "samples": "Shablondagi {n} ta namuna qator oʻtkazib yuborildi.",
+      "unknown": "Tanilmagan ustunlar eʼtiborga olinmadi: {cols}",
+      "tab": {
+        "all": "Hammasi",
+        "READY": "Tayyor",
+        "ERROR": "Xato",
+        "DUPLICATE": "Dublikat"
+      },
+      "col": {
+        "row": "Qator",
+        "status": "Holat",
+        "name": "Oʻquvchi",
+        "phone": "Telefon",
+        "group": "Guruh",
+        "reason": "Sabab / ogohlantirish"
+      },
+      "st": {
+        "READY": "Tayyor",
+        "ERROR": "Xato",
+        "DUPLICATE": "Dublikat"
+      },
+      "run": "Import qilish ({n})",
+      "errorsFile": "Xatolar roʻyxatini Excel qilib yuklash",
+      "other": "Boshqa fayl",
+      "fixHint": "Xato qatorlarni shu faylda tuzatib, qayta yuklashingiz mumkin; yuklab olingan xatolar fayli ham xuddi shu ustunlarda."
+    },
+    "confirm": {
+      "title": "Importni tasdiqlang",
+      "text": "{add} ta oʻquvchi qoʻshiladi, {skip} ta qator oʻtkazib yuboriladi. Davom etamizmi?",
+      "go": "Import qilish"
+    },
+    "done": {
+      "title": "Import tugadi",
+      "created": "{n} ta oʻquvchi qoʻshildi",
+      "skipped": "{n} ta qator oʻtkazib yuborildi",
+      "parents": "Ota-onalar: {created} ta yangi hisob, {linked} ta mavjud hisobga ulandi",
+      "over": "“{group}” guruhida joy yetmaydi: sigʻim {capacity}, oldin {active} ta, import bilan +{adding}. Oʻquvchilar baribir qoʻshildi.",
+      "credTitle": "Vaqtincha parollar",
+      "credWarn": "MAXFIY: faylda oʻquvchilar va ota-onalarning vaqtincha parollari bor. U bir marta yuklab olinadi va tizimda saqlanmaydi. Faqat egalariga tarqating, keyin faylni oʻchiring. Birinchi kirishda parol almashtiriladi.",
+      "download": "Parollar faylini yuklab olish",
+      "toStudents": "Oʻquvchilar roʻyxati",
+      "again": "Yana import"
+    },
+    "history": {
+      "title": "Import tarixi",
+      "empty": "Hali import qilinmagan",
+      "back": "Import tarixi",
+      "col": {
+        "date": "Sana",
+        "file": "Fayl",
+        "by": "Kim",
+        "total": "Jami qator",
+        "created": "Qoʻshildi",
+        "skipped": "Oʻtkazildi",
+        "parents": "Ota-onalar"
+      },
+      "st": {
+        "CREATED": "Qoʻshildi",
+        "ERROR": "Xato",
+        "DUPLICATE": "Dublikat"
+      }
+    },
+    "err": {
+      "forbidden": "Ruxsat yoʻq",
+      "tooBig": "Fayl juda katta (eng koʻpi {size} MB)",
+      "empty": "Fayl boʻsh yoki unda maʼlumot yoʻq",
+      "badType": "Fayl turi mos emas: faqat haqiqiy .xlsx yoki .csv qabul qilinadi",
+      "badFile": "Faylni oʻqib boʻlmadi, shikastlangan boʻlishi mumkin",
+      "missingColumns": "Majburiy ustunlar topilmadi: {cols}",
+      "tooManyRows": "Qatorlar juda koʻp (eng koʻpi {rows})",
+      "rateLimited": "Juda koʻp urinish, bir daqiqadan keyin qayta urinib koʻring",
+      "generic": "Xatolik yuz berdi, qayta urinib koʻring"
+    },
+    "reason": {
+      "firstNameRequired": "Ism kiritilmagan",
+      "lastNameRequired": "Familiya kiritilmagan",
+      "phoneRequired": "Telefon kiritilmagan",
+      "phoneInvalid": "Telefon raqami notoʻgʻri (masalan +998 90 123 45 67)",
+      "nameLong": "Ism-familiya 80 belgidan oshmasligi kerak",
+      "dobInvalid": "Tugʻilgan sana notoʻgʻri (masalan 14.05.2012; yoshi 4–100)",
+      "genderInvalid": "Jins notoʻgʻri (Oʻgʻil / Qiz)",
+      "groupNotFound": "Bunday guruh topilmadi",
+      "groupArchived": "Guruh arxivlangan",
+      "groupAmbiguous": "Bu nomli guruh bir nechta",
+      "relationInvalid": "Qarindoshlik notoʻgʻri (Ota / Ona / Vasiy)",
+      "parentPhoneInvalid": "Ota-ona telefoni notoʻgʻri",
+      "parentSamePhone": "Ota-ona telefoni oʻquvchinikiga oʻxshash",
+      "parentPhoneNotParent": "Bu raqam ota-onaga emas, boshqa foydalanuvchiga tegishli",
+      "parentNameRequired": "Yangi ota-ona uchun ism kerak",
+      "feeInvalid": "Toʻlov summasi notoʻgʻri",
+      "inFile": "Fayl ichida takrorlangan telefon",
+      "existsStudent": "Bu telefonli oʻquvchi bazada allaqachon bor",
+      "phoneTaken": "Bu telefon boshqa hisobga tegishli",
+      "overCapacity": "Guruh sigʻimi oshib ketdi",
+      "feeNoGroup": "Guruhsiz summa eʼtiborga olinmadi",
+      "noteNoGroup": "Guruhsiz izoh saqlanmadi",
+      "parentNoPhone": "Ota-ona telefoni yoʻq, ota-ona qoʻshilmadi",
+      "parentNotLinked": "Oʻquvchi qoʻshildi, lekin ota-onani ulab boʻlmadi",
+      "statusError": "Xato",
+      "statusDuplicate": "Dublikat"
+    },
+    "file": {
+      "sheet": "Oʻquvchilar",
+      "groupsSheet": "Guruhlar",
+      "helpSheet": "Izohlar",
+      "helpCol": "Ustun",
+      "helpRequired": "Majburiy",
+      "helpDesc": "Izoh",
+      "yes": "Ha",
+      "no": "Yoʻq",
+      "helpGroups": "Guruh nomi tizimdagi mavjud guruhlardan biri boʻlishi kerak (ikkinchi varaqdagi roʻyxatdan tanlang).",
+      "helpSamples": "Kulrang “Namuna qator” satrlarini oʻchirib tashlang yoki shunday qoldiring: ular import qilinmaydi.",
+      "col": {
+        "firstName": "Oʻquvchi ismi",
+        "lastName": "Oʻquvchi familiyasi",
+        "phone": "Telefon raqami",
+        "dob": "Tugʻilgan sanasi",
+        "gender": "Jinsi",
+        "group": "Guruh nomi",
+        "parentName": "Ota-ona ismi",
+        "parentPhone": "Ota-ona telefoni",
+        "relation": "Qarindoshlik",
+        "fee": "Oylik toʻlov summasi",
+        "note": "Izoh"
+      },
+      "hint": {
+        "firstName": "Majburiy. Faqat ism.",
+        "lastName": "Majburiy. Familiya.",
+        "phone": "Majburiy. +998 90 123 45 67 yoki 90 123 45 67; takrorlanmasligi kerak.",
+        "dob": "Ixtiyoriy. 14.05.2012 yoki 2012-05-14.",
+        "gender": "Ixtiyoriy. Oʻgʻil yoki Qiz.",
+        "group": "Ixtiyoriy. Tizimdagi mavjud guruh nomi.",
+        "parentName": "Ota-ona telefoni berilsa va hisob yangi boʻlsa majburiy.",
+        "parentPhone": "Ixtiyoriy. Mavjud ota-onaga ulanadi, yoʻq boʻlsa yangi hisob ochiladi.",
+        "relation": "Ota, Ona yoki Vasiy. Boʻsh boʻlsa: Vasiy.",
+        "fee": "Ixtiyoriy, soʻmda. Guruh narxidan farq qilsa, shu oʻquvchi uchun alohida narx boʻladi.",
+        "note": "Ixtiyoriy. Guruhga yozilganda guruh izohiga saqlanadi."
+      },
+      "sample": {
+        "female": "Qiz",
+        "male": "Oʻgʻil",
+        "mother": "Ona",
+        "father": "Ota",
+        "delete": "oʻchiring"
+      },
+      "errorsSheet": "Xatolar",
+      "rowNo": "Qator",
+      "status": "Holat",
+      "reason": "Sabab",
+      "errorsFileName": "import-xatolar",
+      "templateFileName": "oquvchilar-shablon",
+      "credSheet": "Parollar",
+      "credFileName": "import-parollar-MAXFIY",
+      "credWarning": "MAXFIY! Vaqtincha parollar. Faqat egalariga bering va faylni oʻchirib tashlang. Birinchi kirishda parol almashtiriladi.",
+      "credName": "Oʻquvchi",
+      "credPhone": "Telefon (login)",
+      "credPassword": "Vaqtincha parol",
+      "credGroup": "Guruh",
+      "credParent": "Ota-ona",
+      "credParentPhone": "Ota-ona telefoni (login)",
+      "credParentPassword": "Ota-onaning vaqtincha paroli",
+      "credWarnings": "Ogohlantirishlar",
+      "existingAccount": "(mavjud hisob)"
+    }
   }
 }

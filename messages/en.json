@@ -3867,5 +3867,191 @@
         "text": "The account for {name} is ready. The password is shown only now."
       }
     }
+  },
+  "imp": {
+    "nav": "Excel import",
+    "title": "Import students from Excel",
+    "subtitle": "Upload a list: the system checks it first, shows the errors, then adds only the correct rows.",
+    "upload": {
+      "title": "1. File",
+      "step1": "Download the template and fill in the students (or use your own file: columns are recognised by their headers).",
+      "step2": "Choose the file and press Check: nothing is saved yet.",
+      "step3": "Review the result, fix the errors and confirm the import.",
+      "template": "Download the template (.xlsx)",
+      "choose": "Choose a file (.xlsx or .csv)",
+      "check": "Check",
+      "checking": "Checking…",
+      "limits": "Up to {size} MB and {rows} rows. The group name must be one of the existing groups."
+    },
+    "preview": {
+      "title": "Check result: {name}",
+      "total": "Total rows",
+      "ready": "Ready",
+      "errors": "Errors",
+      "duplicates": "Duplicates",
+      "samples": "{n} example rows from the template were skipped.",
+      "unknown": "Unrecognised columns were ignored: {cols}",
+      "tab": {
+        "all": "All",
+        "READY": "Ready",
+        "ERROR": "Errors",
+        "DUPLICATE": "Duplicates"
+      },
+      "col": {
+        "row": "Row",
+        "status": "Status",
+        "name": "Student",
+        "phone": "Phone",
+        "group": "Group",
+        "reason": "Reason / warning"
+      },
+      "st": {
+        "READY": "Ready",
+        "ERROR": "Error",
+        "DUPLICATE": "Duplicate"
+      },
+      "run": "Import ({n})",
+      "errorsFile": "Download the error list as Excel",
+      "other": "Another file",
+      "fixHint": "Fix the error rows in this file and upload it again; the downloaded error file has the same columns."
+    },
+    "confirm": {
+      "title": "Confirm the import",
+      "text": "{add} students will be added, {skip} rows will be skipped. Continue?",
+      "go": "Import"
+    },
+    "done": {
+      "title": "Import finished",
+      "created": "{n} students added",
+      "skipped": "{n} rows skipped",
+      "parents": "Parents: {created} new accounts, {linked} connected to existing accounts",
+      "over": "Group {group} is over capacity: capacity {capacity}, was {active}, with this import +{adding}. The students were added anyway.",
+      "credTitle": "Temporary passwords",
+      "credWarn": "CONFIDENTIAL: the file contains the temporary passwords of students and parents. It is downloaded once and stored nowhere. Give each one only to its owner, then delete the file. Passwords are changed at the first sign-in.",
+      "download": "Download the passwords file",
+      "toStudents": "Students list",
+      "again": "Import more"
+    },
+    "history": {
+      "title": "Import history",
+      "empty": "No imports yet",
+      "back": "Import history",
+      "col": {
+        "date": "Date",
+        "file": "File",
+        "by": "By",
+        "total": "Total rows",
+        "created": "Added",
+        "skipped": "Skipped",
+        "parents": "Parents"
+      },
+      "st": {
+        "CREATED": "Added",
+        "ERROR": "Error",
+        "DUPLICATE": "Duplicate"
+      }
+    },
+    "err": {
+      "forbidden": "Not allowed",
+      "tooBig": "The file is too big (at most {size} MB)",
+      "empty": "The file is empty or has no data",
+      "badType": "Unsupported file type: only real .xlsx or .csv files are accepted",
+      "badFile": "The file could not be read; it may be damaged",
+      "missingColumns": "Required columns not found: {cols}",
+      "tooManyRows": "Too many rows (at most {rows})",
+      "rateLimited": "Too many attempts, try again in a minute",
+      "generic": "Something went wrong, please try again"
+    },
+    "reason": {
+      "firstNameRequired": "First name is missing",
+      "lastNameRequired": "Last name is missing",
+      "phoneRequired": "Phone is missing",
+      "phoneInvalid": "Invalid phone (for example +998 90 123 45 67)",
+      "nameLong": "First and last name together must be at most 80 characters",
+      "dobInvalid": "Invalid date of birth (for example 14.05.2012; age 4-100)",
+      "genderInvalid": "Invalid gender (Male / Female)",
+      "groupNotFound": "No such group",
+      "groupArchived": "The group is archived",
+      "groupAmbiguous": "Several groups have this name",
+      "relationInvalid": "Invalid relation (Father / Mother / Guardian)",
+      "parentPhoneInvalid": "Invalid parent phone",
+      "parentSamePhone": "The parent phone equals the student phone",
+      "parentPhoneNotParent": "This number belongs to a user who is not a parent",
+      "parentNameRequired": "A name is needed for a new parent",
+      "feeInvalid": "Invalid payment amount",
+      "inFile": "Phone repeated in the file",
+      "existsStudent": "A student with this phone already exists",
+      "phoneTaken": "This phone belongs to another account",
+      "overCapacity": "The group capacity is exceeded",
+      "feeNoGroup": "The amount was ignored because there is no group",
+      "noteNoGroup": "The note was not saved because there is no group",
+      "parentNoPhone": "No parent phone, the parent was not added",
+      "parentNotLinked": "The student was added, but the parent could not be connected",
+      "statusError": "Error",
+      "statusDuplicate": "Duplicate"
+    },
+    "file": {
+      "sheet": "Students",
+      "groupsSheet": "Groups",
+      "helpSheet": "Notes",
+      "helpCol": "Column",
+      "helpRequired": "Required",
+      "helpDesc": "Description",
+      "yes": "Yes",
+      "no": "No",
+      "helpGroups": "The group name must be one of the existing groups (pick from the list on the second sheet).",
+      "helpSamples": "The grey rows marked Namuna qator can be deleted or left as they are: they are not imported.",
+      "col": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "phone": "Phone",
+        "dob": "Date of birth",
+        "gender": "Gender",
+        "group": "Group name",
+        "parentName": "Parent name",
+        "parentPhone": "Parent phone",
+        "relation": "Relation",
+        "fee": "Monthly fee",
+        "note": "Note"
+      },
+      "hint": {
+        "firstName": "Required. First name only.",
+        "lastName": "Required. Last name.",
+        "phone": "Required. +998 90 123 45 67 or 90 123 45 67; must be unique.",
+        "dob": "Optional. 14.05.2012 or 2012-05-14.",
+        "gender": "Optional. Male or Female.",
+        "group": "Optional. Name of an existing group.",
+        "parentName": "Required when a parent phone is given and the parent account is new.",
+        "parentPhone": "Optional. Connects to an existing parent or creates a new account.",
+        "relation": "Father, Mother or Guardian. Empty means Guardian.",
+        "fee": "Optional, UZS per month. If it differs from the group price it is saved as this student own price.",
+        "note": "Optional. Saved on the group enrollment note."
+      },
+      "sample": {
+        "female": "Female",
+        "male": "Male",
+        "mother": "Mother",
+        "father": "Father",
+        "delete": "delete"
+      },
+      "errorsSheet": "Errors",
+      "rowNo": "Row",
+      "status": "Status",
+      "reason": "Reason",
+      "errorsFileName": "import-errors",
+      "templateFileName": "students-template",
+      "credSheet": "Passwords",
+      "credFileName": "import-passwords-CONFIDENTIAL",
+      "credWarning": "CONFIDENTIAL! Temporary passwords. Give each only to its owner and delete the file. Passwords are changed at the first sign-in.",
+      "credName": "Student",
+      "credPhone": "Phone (login)",
+      "credPassword": "Temporary password",
+      "credGroup": "Group",
+      "credParent": "Parent",
+      "credParentPhone": "Parent phone (login)",
+      "credParentPassword": "Parent temporary password",
+      "credWarnings": "Warnings",
+      "existingAccount": "(existing account)"
+    }
   }
 }

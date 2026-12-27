@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bell, NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { Bell, FileSpreadsheet, NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -40,6 +40,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const student = user.role === "STUDENT";
   const parent = user.role === "PARENT";
   const tpar = useTranslations("par.nav");
+  const timp = useTranslations("imp");
   const tm = useTranslations("my");
   const tat = useTranslations("att");
   const tpay = useTranslations("pay.nav");
@@ -75,6 +76,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "home", label: t("nav.home"), Icon: Home, href: "/admin" },
         ...(user.role === "ADMIN" ? [{ key: "teachers", label: ta("teachers"), Icon: Presentation, href: "/admin/teachers" }] : []),
         { key: "students", label: ta("student"), Icon: Users, href: "/admin/students" },
+        ...(user.role === "ADMIN" ? [{ key: "import", label: timp("nav"), Icon: FileSpreadsheet, href: "/admin/import" }] : []),
         { key: "groups", label: ta("groups"), Icon: UsersRound, href: "/admin/groups" },
         { key: "schedule", label: ta("schedule"), Icon: CalendarDays, href: "/admin/schedule" },
         { key: "announcements", label: tn("announcements"), Icon: Megaphone, href: "/admin/announcements" },

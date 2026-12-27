@@ -87,7 +87,7 @@ export type AddParentResult = { ok: true; parentId: string; linkId: string; crea
  * An earlier DISCONNECTED link of the same pair is reactivated. A student without a guardianPhone gets this number, so the existing Telegram messages
  * to the guardian keep working; an existing guardianPhone is never overwritten.
  */
-export async function addParent(user: U, studentId: string, input: unknown): Promise<AddParentResult> {
+export async function addParent(user: U, studentId: string, input: unknown, opts: { cost?: number } = {}): Promise<AddParentResult> {
   if (!can(user, "parent:manage")) return fail("forbidden");
   const p = addParentSchema.safeParse(input);
   if (!p.success) return fail("invalid");
@@ -110,7 +110,7 @@ export async function addParent(user: U, studentId: string, input: unknown): Pro
   if (!existing) {
     tempPassword = generateTempPassword();
     const row = await db.user.create({
-      data: { role: "PARENT", fullName: p.data.fullName, nameSearch: normalizeSearch(p.data.fullName), phone, passwordHash: await bcrypt.hash(tempPassword, 12), mustChangePassword: true, onboardingCompletedAt: now },
+      data: { role: "PARENT", fullName: p.data.fullName, nameSearch: normalizeSearch(p.data.fullName), phone, passwordHash: await bcrypt.hash(tempPassword, opts.cost ?? 12), mustChangePassword: true, onboardingCompletedAt: now },
       select: { id: true },
     });
     parentId = row.id;

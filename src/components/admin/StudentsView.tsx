@@ -7,7 +7,6 @@ import { useState } from "react";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { Button } from "@/components/ui/Button";
 import { ExportMenu } from "@/components/reports/ExportMenu";
-import { ComingSoon } from "@/components/ui/ComingSoon";
 import { Link } from "@/i18n/navigation";
 import { formatUzPhone } from "@/lib/phone";
 import { formatDay } from "@/lib/weekday";
@@ -28,9 +27,6 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
   const noGroup = params.get("nogroup") === "1";
 
   const add = isAdmin ? <Button type="button" onClick={() => setOpen(true)} data-testid="add-student"><Plus className="h-5 w-5" />{t("add")}</Button> : null;
-  const soon = (Icon: typeof Upload, label: string) => (
-    <button type="button" disabled aria-disabled className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 font-display font-semibold opacity-80 shadow-soft"><Icon className="h-4 w-4" />{label}<ComingSoon /></button>
-  );
   const groupChips = (r: StudentRow) =>
     r.groups.length ? (
       <span className="flex flex-wrap gap-1">{r.groups.map((g) => <span key={g.id} data-grow className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold ring-1 ring-line">{g.name}<LevelBadge level={g.level} /></span>)}</span>
@@ -39,7 +35,7 @@ export function StudentsView({ rows, total, page, pages, groups, isAdmin, filter
   return (
     <>
       <PageHeader title={t("title")} subtitle={isAdmin ? t("subtitleAdmin") : t("subtitleTeacher")} actions={add} />
-      <div className="mb-4 flex flex-wrap gap-2">{isAdmin && soon(Upload, t("import"))}<ExportMenu kind="students" /></div>
+      <div className="mb-4 flex flex-wrap gap-2">{isAdmin && <Link href="/admin/import" data-testid="import-link" className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 font-display font-semibold shadow-soft hover:shadow-lift"><Upload className="h-4 w-4" />{t("import")}</Link>}<ExportMenu kind="students" /></div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchBox placeholder={t("search")} />
         <FilterSelect param="group" label={t("allGroups")} options={[{ value: "", label: t("allGroups") }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} />

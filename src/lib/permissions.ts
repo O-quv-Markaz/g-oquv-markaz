@@ -33,7 +33,8 @@ export type Action =
   | "homework:create" | "homework:assign" | "homework:manage" | "homework:review" | "homework:read" | "homework:submit" | "homework:readOwn"
   // Stage 4 (parents): the admin creates, connects and disconnects parents; a teacher sees the parents of students of their own groups when the
   // setting allows it; a PARENT reads ONLY children with an ACTIVE link and can do nothing else (every write action falls through to false).
-  | "parent:manage" | "parent:list" | "child:read";
+  | "parent:manage" | "parent:list" | "child:read"
+  | "import:students";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {

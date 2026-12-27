@@ -34,7 +34,9 @@
     "e2e:shells": "node scripts/e2e-step5-shells.cjs",
     "e2e:onboarding": "node scripts/e2e-step5-onboarding.cjs",
     "postinstall": "prisma generate",
-    "e2e:parents": "node scripts/e2e-step10-parents.cjs"
+    "e2e:parents": "node scripts/e2e-step10-parents.cjs",
+    "uploads:orphans": "tsx --env-file=.env scripts/cleanup-orphan-uploads.ts",
+    "e2e:import": "node scripts/e2e-step11-import.cjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.0",

@@ -73,6 +73,7 @@ model User {
   statements         PayrollStatement[] @relation("TeacherStatements")
   auditLogs          AuditLog[]
   /// Stage 4: a PARENT account lists its children in `childLinks`; a STUDENT lists its parents in `parentLinks`
+  importsMade        ImportBatch[]      @relation("ImportBy")
   childLinks         ParentStudent[]    @relation("ParentLinks")
   parentLinks        ParentStudent[]    @relation("StudentLinks")
   parentLinksMade    ParentStudent[]    @relation("ParentLinkedBy")
@@ -1145,25 +1146,62 @@ model SubmissionAttachment {
 /// Stage 4: a parent (User.role = PARENT) may read ONE child (User.role = STUDENT) while status = ACTIVE. Links are never deleted: a disconnected
 /// link keeps who/when for the history, and the same pair can be reconnected later (the audit log keeps every connect / disconnect).
 model ParentStudent {
-  id             String    @id @default(cuid())
-  parentId       String
-  parent         User      @relation("ParentLinks", fields: [parentId], references: [id], onDelete: Cascade)
-  studentId      String
-  student        User      @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
+  id               String    @id @default(cuid())
+  parentId         String
+  parent           User      @relation("ParentLinks", fields: [parentId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User      @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
   /// FATHER | MOTHER | GUARDIAN
-  relation       String    @default("GUARDIAN")
+  relation         String    @default("GUARDIAN")
   /// ACTIVE | DISCONNECTED
-  status         String    @default("ACTIVE")
-  linkedById     String?
-  linkedBy       User?     @relation("ParentLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
-  linkedAt       DateTime  @default(now())
+  status           String    @default("ACTIVE")
+  linkedById       String?
+  linkedBy         User?     @relation("ParentLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
+  linkedAt         DateTime  @default(now())
   disconnectedById String?
-  disconnectedBy User?     @relation("ParentUnlinkedBy", fields: [disconnectedById], references: [id], onDelete: SetNull)
-  disconnectedAt DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  disconnectedBy   User?     @relation("ParentUnlinkedBy", fields: [disconnectedById], references: [id], onDelete: SetNull)
+  disconnectedAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@unique([parentId, studentId])
   @@index([studentId, status])
   @@index([parentId, status])
+}
+
+/// One Excel / CSV import of students (kind STUDENTS). Counts and per-row outcomes only: the file itself and the temporary passwords are NEVER stored.
+model ImportBatch {
+  id                 String      @id @default(cuid())
+  kind               String      @default("STUDENTS")
+  fileName           String
+  createdById        String?
+  createdBy          User?       @relation("ImportBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime    @default(now())
+  totalRows          Int         @default(0)
+  created            Int         @default(0) // students created
+  skipped            Int         @default(0) // error + duplicate rows left out
+  errorRows          Int         @default(0)
+  duplicateRows      Int         @default(0)
+  warningRows        Int         @default(0)
+  parentsCreated     Int         @default(0)
+  parentsLinked      Int         @default(0)
+  overCapacityGroups Int         @default(0)
+  rows               ImportRow[]
+
+  @@index([createdAt])
+}
+
+model ImportRow {
+  id        String      @id @default(cuid())
+  batchId   String
+  batch     ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNo     Int // the row number in the file (header = 1)
+  status    String // CREATED | ERROR | DUPLICATE
+  code      String? // the reason (error or duplicate) as a code
+  warnings  String      @default("") // comma-separated warning codes
+  name      String      @default("")
+  phone     String      @default("")
+  studentId String? // no relation: the student may be deleted later
+
+  @@index([batchId, rowNo])
 }
