@@ -282,3 +282,133 @@ describe("keys stay on the server", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("scanned book (OCR by Gemini vision)", () => {
+  const pic = (n = 1) => Array.from({ length: n }, (_, i) => Buffer.from(`jpeg-${i}`));
+  const wordsAnswer = { pages: [{ page: 1, kind: "WORD_LIST" }, { page: 2, kind: "WORD_LIST" }], words: [
+    { page: 1, word: "arrive", phonetic: "/əˈraɪv/", pos: "v." }, { page: 1, word: "boat", phonetic: "/boʊt/", pos: "n." }, { page: 2, word: "harbor", phonetic: "/ˈhɑːrbər/", pos: "n." }, { page: 2, word: "castle", phonetic: "", pos: "n." }] };
+  const storyAnswer = { pages: [{ page: 1, kind: "STORY" }], sentences: [
+    { page: 1, text: "Tom arrived at the harbor early.", bold: ["arrived", "harbor"] },
+    { page: 1, text: "His boat was small and old.", bold: [] },
+    { page: 1, text: "A seagull sang a happy song.", bold: ["seagull"] },
+    { page: 1, text: "It was a quiet day.", bold: [] }] };
+  /** Answers by what is asked: the WORD LIST prompt or the story prompt. */
+  const byPart = (w: () => Response, s: () => Response) => {
+    const f = fakeFetch({ gemini: () => new Response("never") });
+    const inner = f.f;
+    const f2 = (async (url: string, init: RequestInit) => {
+      const prompt = JSON.parse(String(init.body)).contents[0].parts[0].text as string;
+      f.log.gemini++; f.log.urls.push(String(url)); f.log.headers.push(init.headers as Record<string, string>); f.log.bodies.push(String(init.body));
+      void inner;
+      return prompt.includes('"words"') ? w() : s();
+    }) as unknown as typeof fetch;
+    return { f: f2, log: f.log };
+  };
+  let number = 0;
+  const nextBook = () => ++number + 40;
+
+  it("reads the WORD LIST pages and the story pages in two separate Gemini calls and saves only the text", async () => {
+    const book = nextBook();
+    const fx = byPart(() => gem(wordsAnswer), () => gem(storyAnswer));
+    const w = await P.readOcrPart(who(admin), { number: book, title: "Scanned book", unit: 1, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: fx.f });
+    expect(w).toMatchObject({ ok: true, count: 4, skipped: [] });
+    const s = await P.readOcrPart(who(admin), { number: book, unit: 1, part: "story", from: 12, to: 12, images: pic(1) }, { fetch: fx.f });
+    expect(s).toMatchObject({ ok: true, count: 4 });
+    expect(fx.log.gemini).toBe(2); // one call for each part
+    const [wb, sb] = fx.log.bodies.map((b) => JSON.parse(b).contents[0].parts as { text?: string; inline_data?: { mime_type: string; data: string } }[]);
+    expect(wb!.filter((p) => p.inline_data)).toHaveLength(2); expect(sb!.filter((p) => p.inline_data)).toHaveLength(1); // only the pictures of that part
+    expect(wb![0]!.text).toContain("WORD_LIST"); expect(sb![0]!.text).toContain("sentences");
+    expect(fx.log.headers[0]!["x-goog-api-key"]).toBe("test-gemini-key"); expect(fx.log.urls[0]).not.toContain("test-gemini-key");
+    const sec = await db.bookSection.findFirstOrThrow({ where: { unit: 1, book: { number: book } }, include: { words: { orderBy: { order: "asc" } }, book: true } });
+    expect(sec).toMatchObject({ source: "OCR", wordPages: "8-9", storyPages: "12", warnings: "" });
+    expect(sec.book).toMatchObject({ title: "Scanned book", number: book, pages: 0 });
+    expect(sec.words.map((x) => [x.word, x.phonetic, x.pos])).toEqual([["arrive", "/əˈraɪv/", "v."], ["boat", "/boʊt/", "n."], ["harbor", "/ˈhɑːrbər/", "n."], ["castle", "", "n."]]);
+    expect(sec.storyText).toBe("Tom arrived at the harbor early. His boat was small and old. A seagull sang a happy song. It was a quiet day.");
+    // the page pictures are not kept anywhere: not in the database, not on the disk
+    const dump = JSON.stringify(sec) + JSON.stringify(await db.auditLog.findMany({ where: { action: { startsWith: "picture.ocr" } } }));
+    expect(dump).not.toContain(Buffer.from("jpeg-0").toString("base64")); expect(dump).not.toContain("inline_data");
+    expect(fs.existsSync(path.join(storageDir, "ocr"))).toBe(false);
+    expect(await db.auditLog.count({ where: { action: { in: ["picture.ocr.words", "picture.ocr.story"] }, entityId: sec.id } })).toBe(2);
+  });
+
+  it("the sentence report compares the WORD LIST with the red/bold words of the story", async () => {
+    const sec = await db.bookSection.findFirstOrThrow({ where: { book: { number: number + 40 }, unit: 1 } });
+    const r = await P.createExercise(who(admin), sec.id); if (!r.ok) throw new Error("create");
+    const e = (await P.getExerciseAdmin(who(admin), r.id))!;
+    expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small and old."]);
+    expect(e.report).toMatchObject({ source: "OCR", words: 4, picked: 2, sentences: 4, foundWords: 3, missing: ["castle"], markedNotInList: ["seagull"], listNotMarked: ["boat"] });
+    expect(e.items[0]!.marks.map((m) => m.word)).toEqual(["arrive", "harbor"]);
+    expect(e.status).toBe("SELECTING"); // the admin still has to confirm the list before variants and pictures
+    expect(await P.makeVariants(who(admin), r.id, {})).toMatchObject({ ok: false, code: "wrongState" });
+  });
+
+  it("only the admin can read pages; everybody else is refused before Gemini is asked", async () => {
+    const f = fakeFetch({});
+    for (const u of [teacher, s1, parent]) expect(await P.readOcrPart(who(u), { number: 50, unit: 1, part: "words", from: 1, to: 1, images: pic() }, { fetch: f.f })).toMatchObject({ ok: false, code: "forbidden" });
+    expect(f.log.gemini).toBe(0);
+  });
+
+  it("the page range is checked: at most 10 pages, pictures must match the range", async () => {
+    const f = fakeFetch({});
+    const base = { number: 50, unit: 1, part: "words" as const };
+    expect(await P.readOcrPart(who(admin), { ...base, from: 1, to: 11, images: pic(11) }, { fetch: f.f })).toMatchObject({ ok: false, code: "tooManyPages" });
+    expect(await P.readOcrPart(who(admin), { ...base, from: 5, to: 4, images: pic(1) }, { fetch: f.f })).toMatchObject({ ok: false, code: "badRange" });
+    expect(await P.readOcrPart(who(admin), { ...base, from: 1, to: 3, images: pic(2) }, { fetch: f.f })).toMatchObject({ ok: false, code: "invalid" });
+    expect(await P.readOcrPart(who(admin), { ...base, number: 0, from: 1, to: 1, images: pic(1) }, { fetch: f.f })).toMatchObject({ ok: false, code: "invalid" });
+    expect(await P.readOcrPart(who(admin), { ...base, unit: 100, from: 1, to: 1, images: pic(1) }, { fetch: f.f })).toMatchObject({ ok: false, code: "invalid" });
+    expect(f.log.gemini).toBe(0);
+    expect(await P.readOcrPart(who(admin), { ...base, from: 1, to: 10, images: pic(10) }, { fetch: byPart(() => gem({ pages: Array.from({ length: 10 }, (_, i) => ({ page: i + 1, kind: "WORD_LIST" })), words: [{ page: 1, word: "arrive" }] }), () => gem(storyAnswer)).f })).toMatchObject({ ok: true }); // 10 is allowed
+  });
+
+  it("a page of the wrong kind is reported, never mixed in; no matching page at all is an error", async () => {
+    const book = nextBook();
+    const mixed = { pages: [{ page: 1, kind: "WORD_LIST" }, { page: 2, kind: "STORY" }], words: [{ page: 1, word: "arrive" }, { page: 2, word: "seagull" }] };
+    const r = await P.readOcrPart(who(admin), { number: book, unit: 1, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: fakeFetch({ gemini: () => gem(mixed) }).f });
+    expect(r).toMatchObject({ ok: true, count: 1, skipped: [9] }); // book page 9 was a story page
+    expect((await db.bookWord.findMany({ where: { section: { book: { number: book } } } })).map((w) => w.word)).toEqual(["arrive"]);
+    const none = { pages: [{ page: 1, kind: "EXERCISE" }], words: [] };
+    expect(await P.readOcrPart(who(admin), { number: book, unit: 1, part: "words", from: 10, to: 10, images: pic(1) }, { fetch: fakeFetch({ gemini: () => gem(none) }).f })).toMatchObject({ ok: false, code: "wrongPages", pages: [1] });
+    expect(await db.bookWord.count({ where: { section: { book: { number: book } } } })).toBe(1); // a refused answer changes nothing
+  });
+
+  it("a broken answer is asked again (3 calls at most) and then reported; a good one in between is accepted", async () => {
+    const book = nextBook();
+    const bad = fakeFetch({ gemini: () => gem("this is not json") });
+    expect(await P.readOcrPart(who(admin), { number: book, unit: 2, part: "story", from: 12, to: 12, images: pic(1) }, { fetch: bad.f })).toMatchObject({ ok: false, code: "failed" });
+    expect(bad.log.gemini).toBe(3);
+    expect(JSON.parse(bad.log.bodies[1]!).contents[0].parts[0].text).toContain("refused"); // the second try says what was wrong
+    expect(await db.bookSection.count({ where: { book: { number: book } } })).toBe(0); // nothing was saved
+    const f = fakeFetch({ gemini: (call) => call === 1 ? gem({ pages: [{ page: 1, kind: "STORY" }] }) : gem(storyAnswer) });
+    expect(await P.readOcrPart(who(admin), { number: book, unit: 2, part: "story", from: 12, to: 12, images: pic(1) }, { fetch: f.f })).toMatchObject({ ok: true });
+    expect(f.log.gemini).toBe(2);
+  });
+
+  it("an empty quota is a clear 'quota' error and 'try again' works later; a missing key is 'noKey'", async () => {
+    const book = nextBook();
+    const q = fakeFetch({ gemini: () => new Response("{}", { status: 429 }) });
+    expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: q.f })).toMatchObject({ ok: false, code: "quota" });
+    expect(q.log.gemini).toBe(1);
+    expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: fakeFetch({ gemini: () => gem(wordsAnswer) }).f })).toMatchObject({ ok: true, count: 4 });
+    const key = process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_KEY;
+    try { expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "story", from: 12, to: 12, images: pic(1) }, { fetch: fakeFetch({}).f })).toMatchObject({ ok: false, code: "noKey" }); } finally { process.env.GEMINI_API_KEY = key; }
+    expect(await db.auditLog.count({ where: { action: "picture.ocr.fail" } })).toBeGreaterThanOrEqual(3);
+  });
+
+  it("reading a part again replaces it (the 'try again' path)", async () => {
+    const book = nextBook();
+    const run = (answer: unknown) => P.readOcrPart(who(admin), { number: book, unit: 4, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: fakeFetch({ gemini: () => gem(answer) }).f });
+    await run(wordsAnswer);
+    await run({ pages: wordsAnswer.pages, words: [wordsAnswer.words[0]] });
+    expect((await db.bookWord.findMany({ where: { section: { book: { number: book } } } })).map((w) => w.word)).toEqual(["arrive"]);
+  });
+
+  it("a text PDF still takes the old way and OCR does not touch it", async () => {
+    const r = await Pdf.extractPdfPages(fx("book.pdf"));
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const sec = await db.bookSection.findFirstOrThrow({ where: { id: sectionId }, include: { words: true } });
+    expect(sec).toMatchObject({ source: "TEXT", storyMarks: "" }); expect(sec.words).toHaveLength(4);
+    const c = await P.createExercise(who(admin), sectionId); if (!c.ok) throw new Error("create");
+    const e = (await P.getExerciseAdmin(who(admin), c.id))!;
+    expect(e.report.source).toBeUndefined(); expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small.", "Two boats were already there."]);
+  });
+});

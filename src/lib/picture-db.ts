@@ -5,6 +5,8 @@ import { activeGroupIds } from "./content-access";
 import { db } from "./db";
 import { getNow } from "./now";
 import { generateImage, generateVariants, type ImageResult } from "./picture-ai";
+import { OCR_MAX_PAGES, formatRange, selectOcrSentences, type OcrSentence } from "./picture-ocr";
+import { ocrStory, ocrWordList } from "./picture-ai";
 import { MAX_ITEMS, buildImagePrompt, parseBook, selectSentences, shuffleOptions, type Mark, type ParsedBook } from "./picture-core";
 import { deletePictureImage, pictureKey, readPictureImage, savePictureImage } from "./picture-store";
 import { can } from "./permissions";
@@ -15,7 +17,7 @@ import { can } from "./permissions";
  * The book text (BookSection.wordList / storyText) is never returned by any student function.
  */
 type U = { id: string; role: string };
-export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished";
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "wrongPages" | "badRange" | "tooManyPages";
 export type Err = { ok: false; code: Code; message?: string };
 const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
 type Fetch = typeof fetch;
@@ -58,17 +60,91 @@ export async function deleteBook(user: U, id: string) {
   return { ok: true as const };
 }
 
+// ================================================================ books: scanned PDF (OCR by Gemini vision)
+export interface OcrInput { number: number; title?: string; unit: number; part: "words" | "story"; from: number; to: number; images: Buffer[] }
+/**
+ * Reads ONE part of a unit from page pictures: the WORD LIST pages or the story pages (always a separate Gemini call, never mixed).
+ * The pictures come from the admin's browser, live in memory for this call and are not stored; only the read text is saved.
+ * Reading a part again replaces what that part held before (this is also what "try again" does).
+ */
+export async function readOcrPart(user: U, input: OcrInput, deps: Deps = {}) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const count = input.to - input.from + 1;
+  if (!Number.isInteger(input.number) || input.number < 1 || input.number > 99 || !Number.isInteger(input.unit) || input.unit < 1 || input.unit > 99) return fail("invalid");
+  if (input.from < 1 || input.to < input.from) return fail("badRange");
+  if (count > OCR_MAX_PAGES) return fail("tooManyPages");
+  if (input.images.length !== count) return fail("invalid", "pictures do not match the page range");
+  const title = (input.title ?? "").trim().slice(0, 120) || `Book ${input.number}`;
+  const range = formatRange({ from: input.from, to: input.to, count });
+  const base = { user: user.id, number: input.number, unit: input.unit, pages: count };
+
+  if (input.part === "words") {
+    const r = await ocrWordList(input.images, deps.fetch);
+    if (!r.ok) return ocrFail(user, "words", base, r);
+    const section = await upsertOcrSection(user, input, title);
+    const list = r.value.map((w, i) => `${i + 1}. ${w.word}${w.phonetic ? ` ${w.phonetic}` : ""}${w.pos ? ` ${w.pos}` : ""}`).join("\n");
+    await db.$transaction([
+      db.bookWord.deleteMany({ where: { sectionId: section.id } }),
+      db.bookWord.createMany({ data: r.value.map((w, i) => ({ sectionId: section.id, word: w.word, phonetic: w.phonetic, pos: w.pos, order: i })) }),
+      db.bookSection.update({ where: { id: section.id }, data: { wordList: list, wordPages: range, warnings: warningsOf(true, section.storyText) } }),
+    ]);
+    await audit({ actorId: user.id, action: "picture.ocr.words", entityType: "BookSection", entityId: section.id, metadata: { ...base, words: r.value.length, skippedPictures: r.skipped } });
+    return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, skipped: r.skipped.map((n) => input.from + n - 1) };
+  }
+  const r = await ocrStory(input.images, deps.fetch);
+  if (!r.ok) return ocrFail(user, "story", base, r);
+  const section = await upsertOcrSection(user, input, title);
+  const text = r.value.map((x) => x.text).join(" ");
+  await db.bookSection.update({ where: { id: section.id }, data: { storyText: text, storyMarks: JSON.stringify(r.value), storyPages: range, warnings: warningsOf(section.wordList.trim().length > 0, text) } });
+  await audit({ actorId: user.id, action: "picture.ocr.story", entityType: "BookSection", entityId: section.id, metadata: { ...base, sentences: r.value.length, skippedPictures: r.skipped } });
+  return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, skipped: r.skipped.map((n) => input.from + n - 1) };
+}
+const warningsOf = (hasWords: boolean, story: string) => [hasWords ? "" : "noWordList", story.trim() ? "" : "noStory"].filter(Boolean).join(",");
+
+async function ocrFail(user: U, part: string, base: object, r: { code: string; message: string; pages?: number[] }) {
+  await audit({ actorId: user.id, action: "picture.ocr.fail", entityType: "PictureBook", entityId: "-", metadata: { ...base, part, code: r.code } });
+  const code: Code = r.code === "noKey" || r.code === "quota" || r.code === "wrongPages" ? r.code : "failed";
+  return { ...fail(code, r.message), pages: r.pages };
+}
+
+/** The book (found by its number, or made) and the unit of it. A scanned book has no PDF to keep: only its text. */
+async function upsertOcrSection(user: U, input: OcrInput, title: string) {
+  let book = await db.pictureBook.findFirst({ where: { number: input.number }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  if (!book) book = await db.pictureBook.create({ data: { title, originalName: "scan (OCR)", pages: 0, sizeBytes: 0, number: input.number, createdById: user.id }, select: { id: true } });
+  else if (input.title?.trim()) await db.pictureBook.update({ where: { id: book.id }, data: { title } });
+  const old = await db.bookSection.findUnique({ where: { bookId_unit: { bookId: book.id, unit: input.unit } }, select: { id: true, source: true } });
+  if (old && old.source !== "OCR") { // this unit was read from a text layer before: start it again so the two sources are never mixed
+    await db.$transaction([db.bookWord.deleteMany({ where: { sectionId: old.id } }), db.bookSection.update({ where: { id: old.id }, data: { wordList: "", storyText: "", storyMarks: "", wordPages: "", storyPages: "", source: "OCR", warnings: "noWordList,noStory" } })]);
+  }
+  return db.bookSection.upsert({
+    where: { bookId_unit: { bookId: book.id, unit: input.unit } },
+    create: { bookId: book.id, unit: input.unit, wordList: "", storyText: "", source: "OCR", warnings: "noWordList,noStory" },
+    update: {},
+    select: { id: true, bookId: true, wordList: true, storyText: true },
+  });
+}
+
 // ================================================================ 2. choosing sentences
-export interface Report { words: number; sentences: number; picked: number; missing: string[]; foundWords: number }
+export interface Report {
+  words: number; sentences: number; picked: number; missing: string[]; foundWords: number;
+  /** scanned book only: the two sources compared (WORD LIST and the red/bold words of the story) */
+  source?: "OCR"; markedNotInList?: string[]; listNotMarked?: string[];
+}
 
 export async function createExercise(user: U, sectionId: string) {
   if (!isAdmin(user)) return fail("forbidden");
-  const s = await db.bookSection.findUnique({ where: { id: sectionId }, select: { unit: true, storyText: true, book: { select: { title: true } }, words: { orderBy: { order: "asc" }, select: { word: true } } } });
+  const s = await db.bookSection.findUnique({ where: { id: sectionId }, select: { unit: true, storyText: true, source: true, storyMarks: true, book: { select: { title: true } }, words: { orderBy: { order: "asc" }, select: { word: true } } } });
   if (!s) return fail("notFound");
   if (!s.storyText.trim() || s.words.length === 0) return fail("invalid", "emptyUnit");
-  const sel = selectSentences(s.storyText, s.words);
+  let sel, report: Report;
+  if (s.source === "OCR") {
+    sel = selectOcrSentences(JSON.parse(s.storyMarks || "[]") as OcrSentence[], s.words);
+    report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length, source: "OCR", markedNotInList: sel.markedNotInList, listNotMarked: sel.listNotMarked };
+  } else {
+    sel = selectSentences(s.storyText, s.words);
+    report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length };
+  }
   if (sel.sentences.length === 0) return fail("noSentences");
-  const report: Report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length };
   const ex = await db.pictureExercise.create({
     data: {
       sectionId, title: `${s.book.title} · Unit ${s.unit}`.slice(0, 160), createdById: user.id, report: JSON.stringify(report),
@@ -76,7 +152,7 @@ export async function createExercise(user: U, sectionId: string) {
     },
     select: { id: true },
   });
-  await audit({ actorId: user.id, action: "picture.exercise.create", entityType: "PictureExercise", entityId: ex.id, metadata: { sectionId, ...report, missing: report.missing.length } });
+  await audit({ actorId: user.id, action: "picture.exercise.create", entityType: "PictureExercise", entityId: ex.id, metadata: { sectionId, source: report.source ?? "TEXT", words: report.words, sentences: report.sentences, picked: report.picked, missing: report.missing.length, markedNotInList: report.markedNotInList?.length, listNotMarked: report.listNotMarked?.length } });
   return { ok: true as const, id: ex.id };
 }
 

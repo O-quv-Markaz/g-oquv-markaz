@@ -1,5 +1,6 @@
 import "server-only";
-import { checkVariants, extractJson, type VariantItem } from "./picture-core";
+import { checkVariants, extractJson, type VariantItem, type WordEntry } from "./picture-core";
+import { checkOcrStory, checkOcrWords, type OcrCheck, type OcrSentence } from "./picture-ocr";
 
 /**
  * The two outside services of the picture story. Keys are read from the server environment only and never leave this file
@@ -41,14 +42,21 @@ function instructions(story: string, items: AskItem[], fix?: Map<number, string>
   ].filter(Boolean).join("\n");
 }
 
-async function gemini(prompt: string, fetchImpl: Fetch): Promise<{ ok: true; text: string } | { ok: false; code: "quota" | "http"; message: string }> {
+type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
+/** The instructions, then every page picture labelled "Picture n" (n counts from 1 in the order sent). */
+function partsOf(prompt: string, images: Buffer[]): Part[] {
+  const parts: Part[] = [{ text: prompt }];
+  images.forEach((img, i) => { parts.push({ text: `Picture ${i + 1}:` }, { inline_data: { mime_type: "image/jpeg", data: img.toString("base64") } }); });
+  return parts;
+}
+async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], temperature = 0.6): Promise<{ ok: true; text: string } | { ok: false; code: "quota" | "http"; message: string }> {
   const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   let res: Response;
   try {
     res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.6 } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: partsOf(prompt, images) }], generationConfig: { responseMimeType: "application/json", temperature } }),
       signal: AbortSignal.timeout(90_000),
     });
   } catch { return { ok: false, code: "http", message: "network" }; }
@@ -110,3 +118,56 @@ export async function generateImage(prompt: string, fetchImpl: Fetch = fetch): P
   const image = Buffer.from(b64, "base64");
   return image.length > 100 ? { ok: true, image } : { ok: false, code: "failed", message: "empty picture" };
 }
+
+
+// ================================================================ scanned books: Gemini vision reads the page pictures
+export type OcrResult<T> =
+  | { ok: true; value: T; skipped: number[] }
+  | { ok: false; code: "noKey" | "quota" | "wrongPages" | "invalid" | "http"; message: string; pages?: number[] };
+
+const KINDS = 'classify EVERY picture: "WORD_LIST" (the list of new words of a unit), "STORY" (the reading text of a unit), "EXERCISE" (questions, tests, tasks) or "OTHER" (cover, contents, pictures only, blank)';
+function wordsInstructions(count: number, fix?: string): string {
+  return [
+    `You read ${count} scanned page picture${count > 1 ? "s" : ""} of an English vocabulary book (4000 Essential English Words). Reply with ONE JSON object and nothing else:`,
+    '{"pages": [{"page": number, "kind": "WORD_LIST"|"STORY"|"EXERCISE"|"OTHER"}], "words": [{"page": number, "word": string, "phonetic": string, "pos": string}]}',
+    "Rules:",
+    `- "pages": ${KINDS}. One entry per picture, "page" is the picture number (1 to ${count}).`,
+    '- "words": ONLY from pictures you classed as WORD_LIST. Every numbered headword of the list, in reading order, with "page" = the picture it is on.',
+    '- "word": the headword exactly as printed (letters only, no number). "phonetic": the transcription as printed (for example "/əˈraɪv/"), empty if there is none. "pos": the part of speech as printed (for example "v.", "n.", "adj."), empty if there is none.',
+    "- do NOT put words of a story, an exercise or a test into the list. Do not invent words. Do not translate.",
+    fix ? `Your last answer was refused: ${fix}. Answer again.` : "",
+  ].filter(Boolean).join("\n");
+}
+function storyInstructions(count: number, fix?: string): string {
+  return [
+    `You read ${count} scanned page picture${count > 1 ? "s" : ""} of an English vocabulary book (4000 Essential English Words). Reply with ONE JSON object and nothing else:`,
+    '{"pages": [{"page": number, "kind": "WORD_LIST"|"STORY"|"EXERCISE"|"OTHER"}], "sentences": [{"page": number, "text": string, "bold": [string]}]}',
+    "Rules:",
+    `- "pages": ${KINDS}. One entry per picture, "page" is the picture number (1 to ${count}).`,
+    '- "sentences": ONLY from pictures you classed as STORY. Every sentence of the story text, in reading order, one entry per sentence, with "page" = the picture where the sentence STARTS. A sentence that continues on the next picture is joined into one entry. Do not include headings, page numbers, word lists, questions or tests.',
+    '- "text": the sentence exactly as printed (fix only line breaks and hyphenation at line ends). "bold": the words of THIS sentence that are printed in red or in bold type (new words of the unit), written as they stand in the sentence; empty list if none.',
+    "- do NOT put words from a WORD LIST, an exercise or a test into the sentences. Do not invent or translate anything.",
+    fix ? `Your last answer was refused: ${fix}. Answer again.` : "",
+  ].filter(Boolean).join("\n");
+}
+
+/**
+ * Reads the pictures of ONE part of a unit (the WORD LIST pages, or the story pages) with Gemini vision.
+ * The pictures live in memory only: they are not stored anywhere. A broken or refused answer is asked for again, twice at most.
+ */
+async function ocrPart<T>(images: Buffer[], fetchImpl: Fetch, instr: (n: number, fix?: string) => string, check: (raw: unknown, n: number) => OcrCheck<T>): Promise<OcrResult<T>> {
+  if (!process.env.GEMINI_API_KEY) return { ok: false, code: "noKey", message: "GEMINI_API_KEY is not set" };
+  let fix: string | undefined, last = "no answer", lastPages: number[] | undefined, lastCode: "invalid" | "wrongPages" | "http" = "invalid";
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const r = await gemini(instr(images.length, fix), fetchImpl, images, 0);
+    if (!r.ok) { if (r.code === "quota") return { ok: false, code: "quota", message: r.message }; last = r.message; lastCode = "http"; continue; }
+    let raw: unknown;
+    try { raw = extractJson(r.text); } catch { fix = "the reply was not valid JSON"; last = fix; lastCode = "invalid"; continue; }
+    const c = check(raw, images.length);
+    if (c.ok) return { ok: true, value: c.value, skipped: c.skipped };
+    fix = c.message; last = c.message; lastCode = c.code; lastPages = c.pages;
+  }
+  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, pages: lastPages };
+}
+export const ocrWordList = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<WordEntry[]>> => ocrPart(images, fetchImpl, wordsInstructions, checkOcrWords);
+export const ocrStory = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<OcrSentence[]>> => ocrPart(images, fetchImpl, storyInstructions, checkOcrStory);

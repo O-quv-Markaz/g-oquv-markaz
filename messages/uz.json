@@ -4169,7 +4169,7 @@
       "badPdf": "Bu PDF fayl emas yoki buzilgan.",
       "scanned": "PDF da matn qatlami yo‘q (skaner qilingan rasm). Matnli yoki OCR qilingan PDF yuklang.",
       "tooLarge": "Fayl juda katta (60 MB gacha).",
-      "tooManyPages": "Kitob juda katta (1500 betdan oshmasin).",
+      "tooManyPages": "Bir martada ko‘pi bilan 10 sahifa.",
       "noUnits": "Kitobdan unit topilmadi. Har unit boshida «Unit 1» kabi sarlavha bo‘lishi kerak.",
       "rateLimited": "Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.",
       "forbidden": "Ruxsat yo‘q.",
@@ -4185,7 +4185,10 @@
       "quota": "Kunlik bepul limit tugadi. Keyinroq «Davom ettirish» ni bosing.",
       "failed": "Xato yuz berdi. Qayta urinib ko‘ring.",
       "already": "Bu savolga javob berilgan.",
-      "finished": "Mashq tugagan."
+      "finished": "Mashq tugagan.",
+      "wrongPages": "Sahifalar kutilgan turda emas.",
+      "badRange": "Sahifa oralig‘i noto‘g‘ri.",
+      "badImage": "Sahifa rasmi noto‘g‘ri (JPEG kerak)."
     },
     "admin": {
       "pages": "{n} bet",
@@ -4231,7 +4234,12 @@
         "picked": "Olingan gaplar",
         "found": "Hikoyada topilgan so‘zlar",
         "missing": "Hikoyada topilmagan so‘zlar ({n}): {list}",
-        "noneMissing": "Barcha yangi so‘zlar hikoyada topildi."
+        "noneMissing": "Barcha yangi so‘zlar hikoyada topildi.",
+        "compareTitle": "Ikki manba solishtirildi: WORD LIST va hikoyada qizil/qalin so‘zlar",
+        "markedNotInList": "Hikoyada belgilangan, lekin WORD LIST da yo‘q ({n}): {list}",
+        "markedOk": "Hikoyada belgilangan hamma so‘z WORD LIST da bor.",
+        "listNotMarked": "WORD LIST da bor, lekin hikoyada belgilanmagan ({n}): {list}",
+        "listOk": "WORD LIST dagi hamma so‘z hikoyada ham belgilangan."
       },
       "sentences": {
         "title": "Yangi so‘z qatnashgan gaplar",
@@ -4321,6 +4329,37 @@
       "resultTitle": "Natija",
       "again": "Qayta ishlash",
       "back": "Mashqlar ro‘yxati"
+    },
+    "ocr": {
+      "title": "Skaner qilingan kitob (OCR)",
+      "hint": "PDF serverga yuklanmaydi: brauzer faqat siz yozgan sahifalarni rasmga aylantirib yuboradi. WORD LIST va hikoya sahifalarini alohida yozing, ikkalasi birgalikda {max} sahifadan oshmasin. Mashq va test sahifalari o‘qilmaydi.",
+      "close": "Yopish",
+      "file": "PDF fayl (kompyuteringizda qoladi)",
+      "book": "Kitob raqami",
+      "unit": "Unit raqami",
+      "bookTitle": "Kitob nomi",
+      "wordsPages": "WORD LIST sahifalari",
+      "storyPages": "Hikoya sahifalari",
+      "example": "masalan {v}",
+      "go": "Sahifalarni o‘qish",
+      "retry": "Qayta urinish",
+      "rendering": "Sahifalar rasmga aylantirilmoqda: {n}/{total}",
+      "reading": "Gemini o‘qimoqda, bir oz kuting...",
+      "doneWords": "{n} ta so‘z o‘qildi.",
+      "doneStory": "{n} ta gap o‘qildi.",
+      "skipped": "Bu sahifalar kerakli turda emas va o‘tkazib yuborildi: {list}.",
+      "wrongWords": "Bu sahifalar WORD LIST emas: {list}. Sahifa raqamlarini tekshiring.",
+      "wrongStory": "Bu sahifalar hikoya emas: {list}. Sahifa raqamlarini tekshiring.",
+      "badNumbers": "Kitob va unit raqamlari 1 dan 99 gacha bo‘lsin.",
+      "badPdf": "PDF ochilmadi.",
+      "offer": "Bu PDF da matn qatlami yo‘q (skaner). Xato emas: OCR rejimidan foydalaning, Gemini sahifa rasmlarini o‘qiydi.",
+      "open": "Skaner kitob (OCR)",
+      "range": {
+        "badRange": "Sahifalarni 8-9 yoki 12 ko‘rinishida yozing.",
+        "tooManyPages": "Bir martada ko‘pi bilan 10 sahifa (ikkala qism birgalikda).",
+        "outOfBook": "Bu sahifa PDF da yo‘q.",
+        "overlap": "Ikki qism sahifalari bir-biriga tegmasin."
+      }
     }
   }
 }

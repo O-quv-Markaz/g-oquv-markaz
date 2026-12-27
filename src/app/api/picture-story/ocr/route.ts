@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import sharp from "sharp";
+import { z } from "zod";
+import { can } from "@/lib/permissions";
+import { readOcrPart } from "@/lib/picture-db";
+import { OCR_MAX_PAGES } from "@/lib/picture-ocr";
+import { rateLimit } from "@/lib/rate-limit";
+import { userForAction } from "@/lib/session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_PICTURE_BYTES = 3 * 1024 * 1024;
+const input = z.object({
+  number: z.coerce.number().int().min(1).max(99),
+  unit: z.coerce.number().int().min(1).max(99),
+  part: z.enum(["words", "story"]),
+  from: z.coerce.number().int().min(1).max(9999),
+  to: z.coerce.number().int().min(1).max(9999),
+  title: z.string().trim().max(120).optional(),
+});
+
+/**
+ * Scanned book: the browser sends the page pictures (JPEG) of ONE part of a unit, the WORD LIST pages or the story pages.
+ * The PDF is never uploaded. The pictures are read by Gemini and forgotten; only the read text is saved.
+ */
+export async function POST(req: Request) {
+  const user = await userForAction(["ADMIN"]);
+  if (!user || !can(user, "picture:manage")) return NextResponse.json({ ok: false, code: "forbidden" }, { status: 403 });
+  if (!rateLimit(`picture-ocr:${user.id}`, 30, 10 * 60_000).ok) return NextResponse.json({ ok: false, code: "rateLimited" }, { status: 429 });
+  if (Number(req.headers.get("content-length") ?? 0) > OCR_MAX_PAGES * MAX_PICTURE_BYTES + 256 * 1024) return NextResponse.json({ ok: false, code: "tooLarge" }, { status: 413 });
+  const form = await req.formData().catch(() => null);
+  if (!form) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  const p = input.safeParse({ number: form.get("number"), unit: form.get("unit"), part: form.get("part"), from: form.get("from"), to: form.get("to"), title: form.get("title") ?? undefined });
+  if (!p.success) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  if (p.data.to < p.data.from) return NextResponse.json({ ok: false, code: "badRange" }, { status: 400 });
+  if (p.data.to - p.data.from + 1 > OCR_MAX_PAGES) return NextResponse.json({ ok: false, code: "tooManyPages" }, { status: 400 });
+  const files = form.getAll("page");
+  if (files.length !== p.data.to - p.data.from + 1 || !files.every((f): f is File => f instanceof File)) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+  const images: Buffer[] = [];
+  for (const f of files as File[]) {
+    if (f.size === 0 || f.size > MAX_PICTURE_BYTES) return NextResponse.json({ ok: false, code: "badImage" }, { status: 400 });
+    const buf = Buffer.from(await f.arrayBuffer());
+    const meta = await sharp(buf, { limitInputPixels: 40_000_000 }).metadata().catch(() => null); // must really be a JPEG picture
+    if (!meta || meta.format !== "jpeg" || !meta.width || meta.width > 4000) return NextResponse.json({ ok: false, code: "badImage" }, { status: 400 });
+    images.push(buf);
+  }
+  const r = await readOcrPart(user, { ...p.data, images });
+  if (r.ok) return NextResponse.json({ ok: true, part: p.data.part, count: r.count, skipped: r.skipped, bookId: r.bookId });
+  const status = r.code === "quota" ? 429 : r.code === "forbidden" ? 403 : 400;
+  return NextResponse.json({ ok: false, code: r.code, pages: "pages" in r && Array.isArray(r.pages) ? r.pages.map((n: number) => p.data.from + n - 1) : undefined }, { status });
+}

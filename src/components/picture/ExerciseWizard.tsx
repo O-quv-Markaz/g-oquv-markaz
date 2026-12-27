@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export interface WOption { id: string; order: number; kind: string; isCorrect: boolean; text: string; imagePrompt: string; note: string; imageStatus: string; imageError: string; imageVersion: number }
 export interface WItem { id: string; order: number; sentence: string; marks: { word: string; start: number; end: number }[]; selected: boolean; question: string; scenePrompt: string; sceneStatus: string; sceneError: string; sceneVersion: number; options: WOption[] }
-export interface WExercise { id: string; title: string; status: string; character: string; error: string; report: { words: number; sentences: number; picked: number; missing: string[]; foundWords: number }; groupIds: string[]; items: WItem[]; book: { title: string }; unit: number }
+export interface WExercise { id: string; title: string; status: string; character: string; error: string; report: { words: number; sentences: number; picked: number; missing: string[]; foundWords: number; source?: "OCR"; markedNotInList?: string[]; listNotMarked?: string[] }; groupIds: string[]; items: WItem[]; book: { title: string }; unit: number }
 export interface Keys { gemini: boolean; images: boolean }
 
 const STEPS = ["SELECTING", "CONFIRMED", "DRAFT", "PUBLISHED"] as const;
@@ -47,6 +47,13 @@ function Report({ r }: { r: WExercise["report"] }) {
       <p className={cn("text-sm", r.missing.length ? "font-semibold text-[#8a6100] dark:text-sun" : "text-muted")} data-testid="ps-report-missing">
         {r.missing.length ? t("report.missing", { n: r.missing.length, list: r.missing.join(", ") }) : t("report.noneMissing")}
       </p>
+      {r.source === "OCR" && (
+        <div className="space-y-1 border-t border-line/70 pt-2 text-sm" data-testid="ps-report-compare">
+          <p className="font-semibold text-muted">{t("report.compareTitle")}</p>
+          <p className={cn(r.markedNotInList?.length ? "font-semibold text-[#8a6100] dark:text-sun" : "text-muted")} data-testid="ps-report-marked-not-list">{r.markedNotInList?.length ? t("report.markedNotInList", { n: r.markedNotInList.length, list: r.markedNotInList.join(", ") }) : t("report.markedOk")}</p>
+          <p className={cn(r.listNotMarked?.length ? "font-semibold text-[#8a6100] dark:text-sun" : "text-muted")} data-testid="ps-report-list-not-marked">{r.listNotMarked?.length ? t("report.listNotMarked", { n: r.listNotMarked.length, list: r.listNotMarked.join(", ") }) : t("report.listOk")}</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -1267,6 +1267,8 @@ model PictureBook {
   originalName String
   pages        Int
   sizeBytes    Int
+  /// the number of the book in the series (1-6), set when its units were read by OCR
+  number       Int?
   createdById  String
   createdBy    User     @relation("PictureBookCreator", fields: [createdById], references: [id])
   createdAt    DateTime @default(now())
@@ -1284,6 +1286,13 @@ model BookSection {
   storyText String
   /// comma separated warning codes from the parser (noStory, noWords, ...)
   warnings  String      @default("")
+  /// "TEXT" = read from the text layer of the PDF, "OCR" = read from page pictures by Gemini vision
+  source    String      @default("TEXT")
+  /// OCR only: JSON [{text, bold:[word,...]}], the story sentences with the words printed in red or bold
+  storyMarks String     @default("")
+  /// OCR only: the page ranges that were read, e.g. "8-9" and "12" (the page pictures themselves are never kept)
+  wordPages  String     @default("")
+  storyPages String     @default("")
   createdAt DateTime    @default(now())
 
   words     BookWord[]
