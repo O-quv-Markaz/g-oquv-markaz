@@ -36,7 +36,9 @@ export type Action =
   | "parent:manage" | "parent:list" | "child:read"
   | "import:students"
   // Stage 6: payment receipts. A student sends / reads their own, a parent those of a linked child; only the admin reviews (approves / rejects).
-  | "receipt:submit" | "receipt:read" | "receipt:review";
+  | "receipt:submit" | "receipt:read" | "receipt:review"
+  // Picture story: only the admin uploads books and builds exercises; a student plays what is published to one of their ACTIVE groups.
+  | "picture:manage" | "picture:play";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -194,6 +196,7 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "receipt:read":
         return res.id === actor.id; // own invoices, payments and receipts only
       case "content:view":
+      case "picture:play":
         return res.entitled === true && res.published === true; // PUBLISHED and visible to ALL or one of their ACTIVE groups
       case "progress:record":
       case "xp:readOwn":

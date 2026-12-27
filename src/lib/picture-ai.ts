@@ -1,0 +1,111 @@
+import "server-only";
+import { checkVariants, extractJson, type VariantItem } from "./picture-core";
+
+/**
+ * The two outside services of the picture story. Keys are read from the server environment only and never leave this file
+ * (nothing here is imported by client code, and no key is put in a URL, a log line or an error text).
+ *   Gemini                  GEMINI_API_KEY (+ optional GEMINI_MODEL)         the variants of every sentence, as strict JSON
+ *   Cloudflare Workers AI   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN      the pictures (flux-1-schnell)
+ */
+type Fetch = typeof fetch;
+export const MAX_RETRIES = 2; // after the first answer: at most two more tries, then the admin sees the error
+export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+
+export const aiConfigured = () => ({ gemini: !!process.env.GEMINI_API_KEY, images: !!process.env.CLOUDFLARE_ACCOUNT_ID && !!process.env.CLOUDFLARE_AI_TOKEN });
+
+export interface AskItem { index: number; sentence: string; words: string[] }
+export type VariantsResult =
+  | { ok: true; character: string; items: Map<number, VariantItem> }
+  | { ok: false; code: "noKey" | "quota" | "invalid" | "http"; message: string };
+
+function instructions(story: string, items: AskItem[], fix?: Map<number, string>): string {
+  const list = items.map((i) => `${i.index}. "${i.sentence}"  [new words: ${i.words.join(", ")}]`).join("\n");
+  return [
+    "You make picture-matching exercises for English learners from a story.",
+    "Reply with ONE JSON object and nothing else:",
+    '{"character": string, "items": [{"index": number, "question": string, "options": [{"kind": "CORRECT"|"PLACE"|"TIME"|"PERSON"|"ACTION", "text": string, "imagePrompt": string, "note": string}]}]}',
+    "Rules:",
+    '- "character": ONE short English description of the main character as he/she/it looks in EVERY picture (age, hair, clothes, colours). One for the whole story.',
+    '- one entry in "items" for every sentence below, with the same "index".',
+    '- "question": a short English question that asks which picture matches the sentence.',
+    '- exactly 4 "options" per item: ONE with kind "CORRECT" that shows exactly what the sentence says; THREE wrong ones, each with a different kind chosen from PLACE, TIME, PERSON, ACTION: the picture is the same scene but differs ONLY in that one thing (other place / other time of day or season / other person / other action).',
+    '- "text": one short English sentence saying what that picture shows. "note": at most 12 words saying how a wrong picture differs from the sentence (empty for CORRECT).',
+    '- "imagePrompt": English, describes ONLY the scene (no style words, no text in the picture, do not repeat the character description).',
+    '- never use the same text or the same imagePrompt twice in one item.',
+    fix && fix.size ? `Fix these problems from your last answer (send only these items again):\n${[...fix].map(([i, m]) => `${i}: ${m}`).join("\n")}` : "",
+    "",
+    `Story (for context):\n${story.slice(0, 6000)}`,
+    "",
+    `Sentences:\n${list}`,
+  ].filter(Boolean).join("\n");
+}
+
+async function gemini(prompt: string, fetchImpl: Fetch): Promise<{ ok: true; text: string } | { ok: false; code: "quota" | "http"; message: string }> {
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  let res: Response;
+  try {
+    res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.6 } }),
+      signal: AbortSignal.timeout(90_000),
+    });
+  } catch { return { ok: false, code: "http", message: "network" }; }
+  if (res.status === 429) return { ok: false, code: "quota", message: "Gemini quota" };
+  if (!res.ok) return { ok: false, code: "http", message: `Gemini HTTP ${res.status}` };
+  try {
+    const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const t = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    return t ? { ok: true, text: t } : { ok: false, code: "http", message: "empty reply" };
+  } catch { return { ok: false, code: "http", message: "bad reply" }; }
+}
+
+/** Asks Gemini for the variants of all sentences; a broken or incomplete answer is asked for again (only the broken items), twice at most. */
+export async function generateVariants(story: string, items: AskItem[], fetchImpl: Fetch = fetch): Promise<VariantsResult> {
+  if (!process.env.GEMINI_API_KEY) return { ok: false, code: "noKey", message: "GEMINI_API_KEY is not set" };
+  const good = new Map<number, VariantItem>();
+  let character = "";
+  let todo = items.map((i) => i.index);
+  let fix: Map<number, string> | undefined;
+  let last = "no answer";
+  for (let attempt = 0; attempt <= MAX_RETRIES && todo.length > 0; attempt++) {
+    const r = await gemini(instructions(story, items.filter((i) => todo.includes(i.index)), fix), fetchImpl);
+    if (!r.ok) { if (r.code === "quota") return { ok: false, code: "quota", message: r.message }; last = r.message; continue; }
+    let raw: unknown;
+    try { raw = extractJson(r.text); } catch { last = "the reply is not JSON"; fix = new Map(todo.map((i) => [i, "the reply was not valid JSON"])); continue; }
+    const c = checkVariants(raw, todo);
+    if (c.fatal) { last = c.fatal; fix = new Map(todo.map((i) => [i, c.fatal!])); continue; }
+    if (!character && c.character) character = c.character;
+    for (const [k, v] of c.good) good.set(k, v);
+    todo = todo.filter((i) => !good.has(i));
+    fix = c.problems;
+    last = [...c.problems].map(([i, m]) => `#${i}: ${m}`).join("; ") || last;
+  }
+  if (todo.length > 0 || !character) return { ok: false, code: "invalid", message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})` };
+  return { ok: true, character, items: good };
+}
+
+export type ImageResult = { ok: true; image: Buffer } | { ok: false; code: "noKey" | "quota" | "failed"; message: string };
+
+/** One picture from Cloudflare Workers AI. `quota` means the daily free allowance is used up: stop and continue another day. */
+export async function generateImage(prompt: string, fetchImpl: Fetch = fetch): Promise<ImageResult> {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID, token = process.env.CLOUDFLARE_AI_TOKEN;
+  if (!account || !token) return { ok: false, code: "noKey", message: "CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_AI_TOKEN are not set" };
+  let res: Response;
+  try {
+    res = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/run/${IMAGE_MODEL}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ prompt: prompt.slice(0, 2000), steps: 4 }),
+      signal: AbortSignal.timeout(90_000),
+    });
+  } catch { return { ok: false, code: "failed", message: "network" }; }
+  let j: { success?: boolean; result?: { image?: string }; errors?: { code?: number; message?: string }[] } = {};
+  try { j = await res.json(); } catch { /* not JSON: handled below */ }
+  const errs = j.errors ?? [];
+  if (res.status === 429 || errs.some((e) => e.code === 4006 || /daily free allocation|neurons|rate limit/i.test(e.message ?? ""))) return { ok: false, code: "quota", message: "Cloudflare quota" };
+  const b64 = j.result?.image;
+  if (!res.ok || !j.success || !b64) return { ok: false, code: "failed", message: (errs[0]?.message ?? `HTTP ${res.status}`).slice(0, 200) };
+  const image = Buffer.from(b64, "base64");
+  return image.length > 100 ? { ok: true, image } : { ok: false, code: "failed", message: "empty picture" };
+}

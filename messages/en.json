@@ -4150,5 +4150,176 @@
       "close": "Close",
       "failed": "Could not create the code"
     }
+  },
+  "ps": {
+    "title": "Picture story",
+    "subtitle": "Picture exercises made automatically from a book: the admin picks a book and a unit, the system builds the exercise.",
+    "upload": {
+      "title": "Upload a book",
+      "hint": "Upload a PDF that has text. The text is cut into units and kept for the admin only; the book text is never shown to a student.",
+      "name": "Book title",
+      "file": "PDF file",
+      "send": "Upload",
+      "sending": "Uploading",
+      "wait": "Reading the book, please wait...",
+      "done": "Book saved: {n} units found"
+    },
+    "err": {
+      "noFile": "Choose a PDF file.",
+      "badPdf": "This is not a PDF or the file is damaged.",
+      "scanned": "The PDF has no text layer (it is a scan). Upload a text PDF or an OCR-processed one.",
+      "tooLarge": "The file is too large (up to 60 MB).",
+      "tooManyPages": "The book is too large (at most 1500 pages).",
+      "noUnits": "No units found in the book. Each unit must start with a heading like “Unit 1”.",
+      "rateLimited": "Too many attempts. Try again later.",
+      "forbidden": "No access.",
+      "notFound": "Not found.",
+      "invalid": "The data is not valid.",
+      "wrongState": "This action is not possible at this stage.",
+      "tooMany": "Too many sentences: keep at most 20.",
+      "noSentences": "Keep at least one sentence.",
+      "notReady": "All pictures must be ready.",
+      "noGroups": "Choose at least one group.",
+      "inUse": "This item is in use and cannot be deleted.",
+      "noKey": "The server has no key (GEMINI_API_KEY or CLOUDFLARE_*). Put the key in .env.",
+      "quota": "The daily free limit is used up. Press “Continue” later.",
+      "failed": "Something went wrong. Please try again.",
+      "already": "This question has already been answered.",
+      "finished": "The exercise is finished."
+    },
+    "admin": {
+      "pages": "{n} pages",
+      "deleteBook": "Delete the book",
+      "deleteBookText": "“{title}” and all its units will be deleted. Continue?",
+      "delete": "Delete",
+      "deleted": "Deleted",
+      "unit": "Unit {n}",
+      "unitFacts": "{words} new words · story {chars} characters",
+      "exercisesMade": "{n} exercises",
+      "warn": {
+        "noWordList": "WORD LIST not found",
+        "noStory": "story not found",
+        "noWords": "no words extracted"
+      },
+      "make": "Make exercise",
+      "keyGemini": "Gemini",
+      "keyImages": "Picture service",
+      "keyOk": "configured",
+      "keyMissing": "no key",
+      "exercises": "Exercises",
+      "noExercises": "No exercises yet. Upload a book and pick a unit.",
+      "exFacts": "{items} sentences · {attempts} attempts"
+    },
+    "status": {
+      "SELECTING": "Checking sentences",
+      "CONFIRMED": "Sentences approved",
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "wiz": {
+      "steps": "Steps",
+      "step": {
+        "SELECTING": "Sentences",
+        "CONFIRMED": "Variants",
+        "DRAFT": "Pictures",
+        "PUBLISHED": "Publish"
+      },
+      "report": {
+        "title": "Sentence selection report",
+        "words": "New words",
+        "picked": "Sentences taken",
+        "found": "Words found in the story",
+        "missing": "Words not found in the story ({n}): {list}",
+        "noneMissing": "All new words were found in the story."
+      },
+      "sentences": {
+        "title": "Sentences with new words",
+        "count": "Selected: {n} / {max}",
+        "keep": "Keep the sentence",
+        "confirmHint": "The next step opens only after you approve the list.",
+        "confirm": "Approve the list"
+      },
+      "confirmed": "List approved",
+      "variants": {
+        "done": "Variants are ready",
+        "title": "Make the variants",
+        "text": "{n} sentences are sent to Gemini: each gets 1 right and 3 wrong variants.",
+        "wait": "Making the variants, this can take up to a minute...",
+        "again": "Try again",
+        "make": "Make the variants"
+      },
+      "images": {
+        "quota": "The daily free limit is used up.",
+        "title": "Pictures",
+        "progress": "Pictures {done}/{total}",
+        "failed": "{n} pictures failed. “Continue” will try them again.",
+        "left": "Still missing: {n}.",
+        "stop": "Stop",
+        "start": "Start drawing",
+        "resume": "Continue",
+        "working": "Drawing the pictures...",
+        "optFailed": "Picture failed",
+        "optPending": "Waiting"
+      },
+      "kind": {
+        "CORRECT": "Right",
+        "PLACE": "Place",
+        "TIME": "Time",
+        "PERSON": "Person",
+        "ACTION": "Action"
+      },
+      "option": {
+        "text": "Variant text",
+        "cancel": "Cancel",
+        "save": "Save",
+        "edit": "Edit text",
+        "redraw": "Redraw"
+      },
+      "review": {
+        "character": "Hero description",
+        "sentence": "Sentence {n}"
+      },
+      "publish": {
+        "published": "Published",
+        "title": "Publish",
+        "text": "Which groups should get this exercise?",
+        "notReady": "All pictures must be ready before publishing.",
+        "unpublished": "The exercise is back to a draft",
+        "unpublish": "Unpublish",
+        "delete": "Delete the exercise",
+        "deleted": "Exercise deleted",
+        "go": "Publish",
+        "done": "The exercise is open to the groups"
+      }
+    },
+    "play": {
+      "subtitle": "Read the sentence, look at the picture, then find the right picture.",
+      "emptyTitle": "No exercises yet",
+      "emptyText": "Picture exercises opened to your group will appear here.",
+      "items": "{n} sentences",
+      "best": "best result {score}/{total}",
+      "unfinished": "you can continue",
+      "error": "The answer was not saved. Please try again.",
+      "number": "Sentence {n} of {total}",
+      "toQuestion": "Go to the question",
+      "option": "Option {n}",
+      "right": "Right! 🎉",
+      "wrong": "Wrong",
+      "rightWas": "The right one:",
+      "differs": "your picture differs in: {what}",
+      "kind": {
+        "CORRECT": "right",
+        "PLACE": "place",
+        "TIME": "time",
+        "PERSON": "person",
+        "ACTION": "action"
+      },
+      "continue": "Next",
+      "seeResult": "See the result",
+      "resultTitle": "Result",
+      "again": "Play again",
+      "back": "Back to the list"
+    }
   }
 }

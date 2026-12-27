@@ -80,6 +80,9 @@ model User {
   receiptsAbout      PaymentReceipt[]   @relation("ReceiptStudent")
   receiptsSent       PaymentReceipt[]   @relation("ReceiptSender")
   receiptsReviewed   PaymentReceipt[]   @relation("ReceiptReviewer")
+  pictureBooks       PictureBook[]      @relation("PictureBookCreator")
+  pictureExercises   PictureExercise[]  @relation("PictureExerciseCreator")
+  pictureAttempts    PictureAttempt[]   @relation("PictureAttemptStudent")
   childLinks         ParentStudent[]    @relation("ParentLinks")
   parentLinks        ParentStudent[]    @relation("StudentLinks")
   parentLinksMade    ParentStudent[]    @relation("ParentLinkedBy")
@@ -140,6 +143,7 @@ model Group {
   exceptions        LessonException[]
   schedule          GroupSchedule[]
   courseGroups      CourseGroup[]
+  pictureExercises  PictureExerciseGroup[]
   quizAssignments   QuizAssignment[]
   announcementLinks AnnouncementGroup[]
   materialGroups    MaterialGroup[]
@@ -1250,4 +1254,161 @@ model PaymentReceipt {
   @@index([status, createdAt])
   @@index([studentId, createdAt])
   @@index([submittedById, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Picture story ("Rasmli hikoya"): a book is uploaded once, the admin picks a unit, the system builds picture exercises.
+// The book text is stored for the admin only and never sent to a student.
+// ---------------------------------------------------------------------------------------------------------------------
+
+model PictureBook {
+  id           String   @id @default(cuid())
+  title        String
+  originalName String
+  pages        Int
+  sizeBytes    Int
+  createdById  String
+  createdBy    User     @relation("PictureBookCreator", fields: [createdById], references: [id])
+  createdAt    DateTime @default(now())
+
+  sections BookSection[]
+}
+
+/// One unit of a book: the WORD LIST page text, the story text and the new words read from the list.
+model BookSection {
+  id        String      @id @default(cuid())
+  bookId    String
+  book      PictureBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  unit      Int
+  wordList  String
+  storyText String
+  /// comma separated warning codes from the parser (noStory, noWords, ...)
+  warnings  String      @default("")
+  createdAt DateTime    @default(now())
+
+  words     BookWord[]
+  exercises PictureExercise[]
+
+  @@unique([bookId, unit])
+}
+
+model BookWord {
+  id        String      @id @default(cuid())
+  sectionId String
+  section   BookSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  word      String
+  phonetic  String      @default("")
+  /// noun | verb | adj | adv | ...
+  pos       String      @default("")
+  order     Int
+
+  @@index([sectionId])
+}
+
+model PictureExercise {
+  id          String      @id @default(cuid())
+  sectionId   String
+  section     BookSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  title       String
+  /// SELECTING (the admin checks the sentences) | CONFIRMED (list approved) | DRAFT (variants made, pictures being made / checked) | PUBLISHED | ARCHIVED
+  status      String      @default("SELECTING")
+  /// one English description of the hero for the whole story
+  character   String      @default("")
+  /// JSON: the report of the sentence selection (counts, words not found)
+  report      String      @default("{}")
+  /// the last error of the variants / pictures step (shown to the admin)
+  error       String      @default("")
+  createdById String
+  createdBy   User        @relation("PictureExerciseCreator", fields: [createdById], references: [id])
+  createdAt   DateTime    @default(now())
+  publishedAt DateTime?
+
+  items    PictureItem[]
+  groups   PictureExerciseGroup[]
+  attempts PictureAttempt[]
+
+  @@index([status])
+  @@index([sectionId])
+}
+
+model PictureExerciseGroup {
+  id         String          @id @default(cuid())
+  exerciseId String
+  exercise   PictureExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  groupId    String
+  group      Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([exerciseId, groupId])
+  @@index([groupId])
+}
+
+model PictureItem {
+  id         String          @id @default(cuid())
+  exerciseId String
+  exercise   PictureExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  order      Int
+  sentence   String
+  /// JSON [{word, start, end}]: the new words and where they stand in the sentence
+  marks      String          @default("[]")
+  /// false = the admin unticked it; removed when the list is confirmed
+  selected   Boolean         @default(true)
+  question   String          @default("")
+
+  options PictureOption[]
+  answers PictureAnswer[]
+
+  @@index([exerciseId, order])
+}
+
+model PictureOption {
+  id           String      @id @default(cuid())
+  itemId       String
+  item         PictureItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  order        Int
+  /// CORRECT | PLACE | TIME | PERSON | ACTION
+  kind         String
+  isCorrect    Boolean     @default(false)
+  text         String
+  imagePrompt  String
+  note         String      @default("")
+  /// storage key of the picture (see picture-store.ts)
+  imageKey     String?
+  /// PENDING | DONE | FAILED
+  imageStatus  String      @default("PENDING")
+  imageError   String      @default("")
+  imageVersion Int         @default(0)
+
+  answers PictureAnswer[]
+
+  @@index([itemId, order])
+}
+
+model PictureAttempt {
+  id         String          @id @default(cuid())
+  exerciseId String
+  exercise   PictureExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User            @relation("PictureAttemptStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  startedAt  DateTime        @default(now())
+  finishedAt DateTime?
+  score      Int?
+  total      Int             @default(0)
+
+  answers PictureAnswer[]
+
+  @@index([exerciseId, studentId])
+}
+
+model PictureAnswer {
+  id         String         @id @default(cuid())
+  attemptId  String
+  attempt    PictureAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  itemId     String
+  item       PictureItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  optionId   String
+  option     PictureOption  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  correct    Boolean
+  answeredAt DateTime       @default(now())
+
+  @@unique([attemptId, itemId])
 }

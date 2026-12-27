@@ -1,0 +1,379 @@
+import "server-only";
+import sharp from "sharp";
+import { audit } from "./audit";
+import { activeGroupIds } from "./content-access";
+import { db } from "./db";
+import { getNow } from "./now";
+import { generateImage, generateVariants, type ImageResult } from "./picture-ai";
+import { MAX_ITEMS, buildImagePrompt, parseBook, selectSentences, shuffleOptions, type Mark, type ParsedBook } from "./picture-core";
+import { deletePictureImage, pictureKey, readPictureImage, savePictureImage } from "./picture-store";
+import { can } from "./permissions";
+
+/**
+ * Picture story, database side. Admin: books, units, sentence check, variants, pictures, publishing.
+ * Student: only what is PUBLISHED to one of their ACTIVE groups; the answer is revealed only after answering.
+ * The book text (BookSection.wordList / storyText) is never returned by any student function.
+ */
+type U = { id: string; role: string };
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished";
+export type Err = { ok: false; code: Code; message?: string };
+const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
+type Fetch = typeof fetch;
+export interface Deps { fetch?: Fetch }
+const isAdmin = (u: U) => can(u as never, "picture:manage");
+
+// ================================================================ books
+export async function saveBook(user: U, meta: { title: string; originalName: string; pages: number; sizeBytes: number }, book: ParsedBook) {
+  if (!isAdmin(user)) return fail("forbidden");
+  if (book.units.length === 0) return fail("invalid", "noUnits");
+  const row = await db.pictureBook.create({
+    data: {
+      title: meta.title.slice(0, 120), originalName: meta.originalName.slice(0, 200), pages: meta.pages, sizeBytes: meta.sizeBytes, createdById: user.id,
+      sections: { create: book.units.map((u) => ({ unit: u.unit, wordList: u.wordListText, storyText: u.storyText, warnings: u.warnings.join(","), words: { create: u.words.map((w, i) => ({ word: w.word, phonetic: w.phonetic, pos: w.pos, order: i })) } })) },
+    },
+    select: { id: true },
+  });
+  await audit({ actorId: user.id, action: "picture.book.upload", entityType: "PictureBook", entityId: row.id, metadata: { title: meta.title, units: book.units.length, pages: meta.pages } });
+  return { ok: true as const, id: row.id };
+}
+export { parseBook };
+
+export async function listBooks(user: U) {
+  if (!isAdmin(user)) return null;
+  return db.pictureBook.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { id: true, title: true, pages: true, createdAt: true, sections: { orderBy: { unit: "asc" }, select: { id: true, unit: true, warnings: true, storyText: true, _count: { select: { words: true, exercises: true } } } } },
+  });
+}
+
+export async function deleteBook(user: U, id: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const b = await db.pictureBook.findUnique({ where: { id }, select: { title: true, sections: { select: { exercises: { select: { id: true, status: true, _count: { select: { attempts: true } } } } } } } });
+  if (!b) return fail("notFound");
+  const ex = b.sections.flatMap((s) => s.exercises);
+  if (ex.some((e) => e.status === "PUBLISHED" || e._count.attempts > 0)) return fail("inUse");
+  for (const e of ex) await removeExerciseFiles(e.id);
+  await db.pictureBook.delete({ where: { id } });
+  await audit({ actorId: user.id, action: "picture.book.delete", entityType: "PictureBook", entityId: id, metadata: { title: b.title } });
+  return { ok: true as const };
+}
+
+// ================================================================ 2. choosing sentences
+export interface Report { words: number; sentences: number; picked: number; missing: string[]; foundWords: number }
+
+export async function createExercise(user: U, sectionId: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const s = await db.bookSection.findUnique({ where: { id: sectionId }, select: { unit: true, storyText: true, book: { select: { title: true } }, words: { orderBy: { order: "asc" }, select: { word: true } } } });
+  if (!s) return fail("notFound");
+  if (!s.storyText.trim() || s.words.length === 0) return fail("invalid", "emptyUnit");
+  const sel = selectSentences(s.storyText, s.words);
+  if (sel.sentences.length === 0) return fail("noSentences");
+  const report: Report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length };
+  const ex = await db.pictureExercise.create({
+    data: {
+      sectionId, title: `${s.book.title} · Unit ${s.unit}`.slice(0, 160), createdById: user.id, report: JSON.stringify(report),
+      items: { create: sel.sentences.map((x, i) => ({ order: i, sentence: x.text, marks: JSON.stringify(x.marks) })) },
+    },
+    select: { id: true },
+  });
+  await audit({ actorId: user.id, action: "picture.exercise.create", entityType: "PictureExercise", entityId: ex.id, metadata: { sectionId, ...report, missing: report.missing.length } });
+  return { ok: true as const, id: ex.id };
+}
+
+export async function setItemSelected(user: U, itemId: string, selected: boolean) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const it = await db.pictureItem.findUnique({ where: { id: itemId }, select: { exercise: { select: { status: true } } } });
+  if (!it) return fail("notFound");
+  if (it.exercise.status !== "SELECTING") return fail("wrongState");
+  await db.pictureItem.update({ where: { id: itemId }, data: { selected } });
+  return { ok: true as const };
+}
+
+/** The admin approves the list: unticked sentences are dropped and only then the next step (variants) is possible. */
+export async function confirmSentences(user: U, exerciseId: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, items: { orderBy: { order: "asc" }, select: { id: true, selected: true } } } });
+  if (!e) return fail("notFound");
+  if (e.status !== "SELECTING") return fail("wrongState");
+  const keep = e.items.filter((i) => i.selected);
+  if (keep.length === 0) return fail("noSentences");
+  if (keep.length > MAX_ITEMS) return fail("tooMany", String(MAX_ITEMS));
+  await db.$transaction([
+    db.pictureItem.deleteMany({ where: { exerciseId, selected: false } }),
+    ...keep.map((k, i) => db.pictureItem.update({ where: { id: k.id }, data: { order: i } })),
+    db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "CONFIRMED", error: "" } }),
+  ]);
+  await audit({ actorId: user.id, action: "picture.exercise.confirm", entityType: "PictureExercise", entityId: exerciseId, metadata: { sentences: keep.length } });
+  return { ok: true as const, count: keep.length };
+}
+
+// ================================================================ 3. variants (Gemini)
+async function removeExerciseFiles(exerciseId: string) {
+  const opts = await db.pictureOption.findMany({ where: { item: { exerciseId }, imageKey: { not: null } }, select: { imageKey: true } });
+  for (const o of opts) if (o.imageKey) await deletePictureImage(o.imageKey);
+}
+
+export async function makeVariants(user: U, exerciseId: string, deps: Deps = {}) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, section: { select: { storyText: true } }, items: { orderBy: { order: "asc" }, select: { id: true, sentence: true, marks: true } } } });
+  if (!e) return fail("notFound");
+  if (e.status !== "CONFIRMED" && e.status !== "DRAFT") return fail("wrongState");
+  const asked = e.items.map((it, index) => ({ index, sentence: it.sentence, words: [...new Set((JSON.parse(it.marks) as Mark[]).map((m) => m.word))] }));
+  const r = await generateVariants(e.section.storyText, asked, deps.fetch);
+  if (!r.ok) {
+    await db.pictureExercise.update({ where: { id: exerciseId }, data: { error: r.message.slice(0, 500) } });
+    await audit({ actorId: user.id, action: "picture.variants.fail", entityType: "PictureExercise", entityId: exerciseId, metadata: { code: r.code } });
+    return fail(r.code === "noKey" || r.code === "quota" ? r.code : "failed", r.message);
+  }
+  await removeExerciseFiles(exerciseId); // a repeated run replaces the earlier variants and pictures
+  await db.$transaction([
+    db.pictureOption.deleteMany({ where: { item: { exerciseId } } }),
+    ...e.items.flatMap((it, index) => {
+      const v = r.items.get(index)!;
+      return [
+        db.pictureItem.update({ where: { id: it.id }, data: { question: v.question } }),
+        db.pictureOption.createMany({ data: v.options.map((o, k) => ({ itemId: it.id, order: k, kind: o.kind, isCorrect: o.kind === "CORRECT", text: o.text, imagePrompt: o.imagePrompt, note: o.note })) }),
+      ];
+    }),
+    db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "DRAFT", character: r.character, error: "" } }),
+  ]);
+  await audit({ actorId: user.id, action: "picture.variants.make", entityType: "PictureExercise", entityId: exerciseId, metadata: { items: e.items.length } });
+  return { ok: true as const };
+}
+
+// ================================================================ 4. pictures (Cloudflare)
+export interface Progress { total: number; done: number; failed: number; pending: number; failedIds: string[] }
+export async function imageProgress(user: U, exerciseId: string): Promise<Progress | null> {
+  if (!isAdmin(user)) return null;
+  const opts = await db.pictureOption.findMany({ where: { item: { exerciseId } }, select: { id: true, imageStatus: true } });
+  const count = (s: string) => opts.filter((o) => o.imageStatus === s).length;
+  return { total: opts.length, done: count("DONE"), failed: count("FAILED"), pending: opts.length - count("DONE") - count("FAILED"), failedIds: opts.filter((o) => o.imageStatus === "FAILED").map((o) => o.id) };
+}
+
+/** A real picture only: sharp refuses anything else. Stored small (webp, at most 768 px) to keep the disk and the phones light. */
+async function storePicture(exerciseId: string, optionId: string, version: number, raw: Buffer) {
+  const webp = await sharp(raw, { limitInputPixels: 40_000_000 }).rotate().resize(768, 768, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  const key = pictureKey(exerciseId, optionId, version);
+  await savePictureImage(key, webp);
+  return key;
+}
+
+async function drawOne(exerciseId: string, character: string, o: { id: string; imagePrompt: string; imageKey: string | null; imageVersion: number }, deps: Deps): Promise<{ status: "DONE" | "FAILED" | "QUOTA" | "NOKEY"; message?: string }> {
+  const r: ImageResult = await generateImage(buildImagePrompt(character, o.imagePrompt), deps.fetch);
+  if (!r.ok) {
+    if (r.code === "quota") { await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); return { status: "QUOTA", message: r.message }; }
+    if (r.code === "noKey") { await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); return { status: "NOKEY", message: r.message }; }
+    await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "FAILED", imageError: r.message.slice(0, 200) } });
+    return { status: "FAILED", message: r.message };
+  }
+  try {
+    const version = o.imageVersion + 1;
+    const key = await storePicture(exerciseId, o.id, version, r.image);
+    if (o.imageKey) await deletePictureImage(o.imageKey);
+    await db.pictureOption.update({ where: { id: o.id }, data: { imageKey: key, imageVersion: version, imageStatus: "DONE", imageError: "" } });
+    return { status: "DONE" };
+  } catch {
+    await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "FAILED", imageError: "not a valid picture" } });
+    return { status: "FAILED", message: "not a valid picture" };
+  }
+}
+
+export type StepStop = "done" | "quota" | "noKey" | "budget";
+/**
+ * One slice of picture making (a few at a time, within `budgetMs`). The page calls it again and again and shows "3/12";
+ * calling it after a stop (quota, closed browser) simply continues with the pictures that are still missing.
+ * `retry` also takes the ones that failed or were left half-done.
+ */
+export async function generateImagesStep(user: U, exerciseId: string, opts: { retry?: boolean; budgetMs?: number; concurrency?: number } = {}, deps: Deps = {}) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, character: true } });
+  if (!e) return fail("notFound");
+  if (e.status !== "DRAFT") return fail("wrongState");
+  if (opts.retry) await db.pictureOption.updateMany({ where: { item: { exerciseId }, imageStatus: { in: ["FAILED", "RUNNING"] } }, data: { imageStatus: "PENDING", imageError: "" } });
+  const started = Date.now(), budget = opts.budgetMs ?? 40_000, conc = Math.max(1, opts.concurrency ?? 3);
+  let stop: StepStop = "done";
+  for (;;) {
+    if (Date.now() - started > budget) { stop = "budget"; break; }
+    const batch = await db.pictureOption.findMany({ where: { item: { exerciseId }, imageStatus: "PENDING" }, orderBy: [{ item: { order: "asc" } }, { order: "asc" }], take: conc, select: { id: true, imagePrompt: true, imageKey: true, imageVersion: true } });
+    if (batch.length === 0) break;
+    const claimed = [];
+    for (const o of batch) if ((await db.pictureOption.updateMany({ where: { id: o.id, imageStatus: "PENDING" }, data: { imageStatus: "RUNNING" } })).count === 1) claimed.push(o);
+    if (claimed.length === 0) { stop = "budget"; break; } // somebody else is drawing them
+    const res = await Promise.all(claimed.map((o) => drawOne(exerciseId, e.character, o, deps)));
+    const hard = res.find((x) => x.status === "QUOTA" || x.status === "NOKEY");
+    if (hard) { stop = hard.status === "QUOTA" ? "quota" : "noKey"; for (const o of claimed.filter((_, i) => res[i]!.status !== "DONE" && res[i]!.status !== "FAILED")) await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); break; }
+  }
+  const progress = (await imageProgress(user, exerciseId))!;
+  await audit({ actorId: user.id, action: "picture.images.step", entityType: "PictureExercise", entityId: exerciseId, metadata: { stop, done: progress.done, failed: progress.failed, total: progress.total } });
+  return { ok: true as const, stop, progress };
+}
+
+export async function regenerateOption(user: U, optionId: string, deps: Deps = {}) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const o = await db.pictureOption.findUnique({ where: { id: optionId }, select: { id: true, imagePrompt: true, imageKey: true, imageVersion: true, item: { select: { exerciseId: true, exercise: { select: { status: true, character: true } } } } } });
+  if (!o) return fail("notFound");
+  if (o.item.exercise.status !== "DRAFT") return fail("wrongState");
+  const r = await drawOne(o.item.exerciseId, o.item.exercise.character, o, deps);
+  if (r.status === "QUOTA") return fail("quota", r.message);
+  if (r.status === "NOKEY") return fail("noKey", r.message);
+  if (r.status === "FAILED") return fail("failed", r.message);
+  await audit({ actorId: user.id, action: "picture.image.regenerate", entityType: "PictureOption", entityId: optionId, metadata: { exerciseId: o.item.exerciseId } });
+  return { ok: true as const };
+}
+
+/** Text of a variant (and the prompt its picture is drawn from) can be corrected while the exercise is a draft. */
+export async function editOption(user: U, optionId: string, patch: { text?: string; imagePrompt?: string; note?: string }) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const o = await db.pictureOption.findUnique({ where: { id: optionId }, select: { item: { select: { exercise: { select: { status: true } } } } } });
+  if (!o) return fail("notFound");
+  if (o.item.exercise.status !== "DRAFT") return fail("wrongState");
+  const data: Record<string, string> = {};
+  if (patch.text !== undefined) { const t = patch.text.trim(); if (t.length < 2 || t.length > 240) return fail("invalid"); data.text = t; }
+  if (patch.imagePrompt !== undefined) { const t = patch.imagePrompt.trim(); if (t.length < 2 || t.length > 500) return fail("invalid"); data.imagePrompt = t; }
+  if (patch.note !== undefined) { const t = patch.note.trim(); if (t.length > 200) return fail("invalid"); data.note = t; }
+  await db.pictureOption.update({ where: { id: optionId }, data });
+  await audit({ actorId: user.id, action: "picture.option.edit", entityType: "PictureOption", entityId: optionId, metadata: { fields: Object.keys(data) } });
+  return { ok: true as const };
+}
+
+// ================================================================ 5. publishing
+export async function publishExercise(user: U, exerciseId: string, groupIds: string[]) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, items: { select: { options: { select: { imageStatus: true } } } } } });
+  if (!e) return fail("notFound");
+  if (e.status !== "DRAFT") return fail("wrongState");
+  if (e.items.length === 0 || e.items.some((i) => i.options.length !== 4 || i.options.some((o) => o.imageStatus !== "DONE"))) return fail("notReady");
+  const ids = [...new Set(groupIds)];
+  if (ids.length === 0) return fail("noGroups");
+  const groups = await db.group.findMany({ where: { id: { in: ids }, status: { not: "ARCHIVED" } }, select: { id: true } });
+  if (groups.length !== ids.length) return fail("invalid");
+  await db.$transaction([
+    db.pictureExerciseGroup.deleteMany({ where: { exerciseId } }),
+    db.pictureExerciseGroup.createMany({ data: ids.map((groupId) => ({ exerciseId, groupId })) }),
+    db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "PUBLISHED", publishedAt: getNow() } }),
+  ]);
+  await audit({ actorId: user.id, action: "picture.exercise.publish", entityType: "PictureExercise", entityId: exerciseId, metadata: { groups: ids } });
+  return { ok: true as const };
+}
+
+export async function unpublishExercise(user: U, exerciseId: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true } });
+  if (!e) return fail("notFound");
+  if (e.status !== "PUBLISHED") return fail("wrongState");
+  await db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "DRAFT" } });
+  await audit({ actorId: user.id, action: "picture.exercise.unpublish", entityType: "PictureExercise", entityId: exerciseId });
+  return { ok: true as const };
+}
+
+export async function deleteExercise(user: U, exerciseId: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, _count: { select: { attempts: true } } } });
+  if (!e) return fail("notFound");
+  if (e.status === "PUBLISHED" || e._count.attempts > 0) return fail("inUse");
+  await removeExerciseFiles(exerciseId);
+  await db.pictureExercise.delete({ where: { id: exerciseId } });
+  await audit({ actorId: user.id, action: "picture.exercise.delete", entityType: "PictureExercise", entityId: exerciseId });
+  return { ok: true as const };
+}
+
+export async function listExercises(user: U) {
+  if (!isAdmin(user)) return null;
+  const rows = await db.pictureExercise.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { id: true, title: true, status: true, createdAt: true, _count: { select: { items: true, attempts: true } }, groups: { select: { group: { select: { name: true } } } } },
+  });
+  return rows.map((r) => ({ id: r.id, title: r.title, status: r.status, createdAt: r.createdAt, items: r._count.items, attempts: r._count.attempts, groups: r.groups.map((g) => g.group.name) }));
+}
+
+export async function getExerciseAdmin(user: U, id: string) {
+  if (!isAdmin(user)) return null;
+  const e = await db.pictureExercise.findUnique({
+    where: { id },
+    include: { items: { orderBy: { order: "asc" }, include: { options: { orderBy: { order: "asc" } } } }, groups: { select: { groupId: true } }, section: { select: { unit: true, book: { select: { id: true, title: true } }, words: { orderBy: { order: "asc" }, select: { word: true, phonetic: true, pos: true } } } } },
+  });
+  if (!e) return null;
+  return {
+    id: e.id, title: e.title, status: e.status, character: e.character, error: e.error, report: JSON.parse(e.report || "{}") as Report, groupIds: e.groups.map((g) => g.groupId),
+    book: e.section.book, unit: e.section.unit, words: e.section.words,
+    items: e.items.map((i) => ({ id: i.id, order: i.order, sentence: i.sentence, marks: JSON.parse(i.marks) as Mark[], selected: i.selected, question: i.question, options: i.options.map((o) => ({ id: o.id, order: o.order, kind: o.kind, isCorrect: o.isCorrect, text: o.text, imagePrompt: o.imagePrompt, note: o.note, imageStatus: o.imageStatus, imageError: o.imageError, imageVersion: o.imageVersion })) })),
+  };
+}
+
+// ================================================================ 6. the student
+/** Published to one of the student's ACTIVE groups (a group they left gives nothing). */
+async function studentWhere(userId: string) { return { status: "PUBLISHED", groups: { some: { groupId: { in: await activeGroupIds(userId) } } } }; }
+
+async function accessibleExercise(user: U, id: string) {
+  if (user.role !== "STUDENT") return null;
+  const e = await db.pictureExercise.findFirst({ where: { id, ...(await studentWhere(user.id)) }, select: { id: true } });
+  return e && can(user as never, "picture:play", { entitled: true, published: true }) ? e : null;
+}
+
+export async function availableExercises(user: U) {
+  if (user.role !== "STUDENT" || !can(user as never, "picture:play", { entitled: true, published: true })) return [];
+  const rows = await db.pictureExercise.findMany({
+    where: await studentWhere(user.id), orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, _count: { select: { items: true } }, attempts: { where: { studentId: user.id }, orderBy: { startedAt: "desc" }, select: { finishedAt: true, score: true, total: true } } },
+  });
+  return rows.map((r) => ({ id: r.id, title: r.title, items: r._count.items, finished: r.attempts.filter((a) => a.finishedAt).length, best: Math.max(-1, ...r.attempts.filter((a) => a.finishedAt).map((a) => a.score ?? 0)), unfinished: r.attempts.some((a) => !a.finishedAt) }));
+}
+
+export type PlayView =
+  | { ok: true; attemptId: string; total: number; answered: number; finished: false; current: { itemId: string; number: number; sentence: string; marks: Mark[]; question: string; options: { id: string }[] } }
+  | { ok: true; attemptId: string; total: number; answered: number; finished: true; score: number; results: { itemId: string; sentence: string; correct: boolean }[] };
+
+/** Opens (or continues) the student's attempt. Before an answer the page gets NO sign of which picture is right except the sentence picture itself. */
+export async function playView(user: U, exerciseId: string, now: Date = getNow(), opts: { newAttempt?: boolean } = {}): Promise<PlayView | Err> {
+  if (!(await accessibleExercise(user, exerciseId))) return fail("notFound");
+  const items = await db.pictureItem.findMany({ where: { exerciseId }, orderBy: { order: "asc" }, select: { id: true, sentence: true, marks: true, question: true, options: { select: { id: true } } } });
+  if (items.length === 0) return fail("notFound");
+  let attempt = await db.pictureAttempt.findFirst({ where: { exerciseId, studentId: user.id }, orderBy: { startedAt: "desc" }, include: { answers: true } });
+  if (!attempt || (attempt.finishedAt && opts.newAttempt)) attempt = await db.pictureAttempt.create({ data: { exerciseId, studentId: user.id, startedAt: now, total: items.length }, include: { answers: true } });
+  const done = new Map(attempt.answers.map((a) => [a.itemId, a]));
+  if (attempt.finishedAt) {
+    return { ok: true, attemptId: attempt.id, total: items.length, answered: items.length, finished: true, score: attempt.score ?? 0, results: items.map((i) => ({ itemId: i.id, sentence: i.sentence, correct: done.get(i.id)?.correct ?? false })) };
+  }
+  const next = items.find((i) => !done.has(i.id));
+  if (!next) return fail("finished");
+  const shuffled = shuffleOptions(next.options.map((o) => o.id).sort(), `${attempt.id}:${next.id}`);
+  return { ok: true, attemptId: attempt.id, total: items.length, answered: done.size, finished: false, current: { itemId: next.id, number: done.size + 1, sentence: next.sentence, marks: JSON.parse(next.marks) as Mark[], question: next.question, options: shuffled.map((id) => ({ id })) } };
+}
+
+export interface Feedback { correct: boolean; correctOptionId: string; kind: string; note: string; correctText: string; finished: boolean; score?: number }
+
+export async function answerItem(user: U, attemptId: string, itemId: string, optionId: string, now: Date = getNow()): Promise<{ ok: true; feedback: Feedback } | Err> {
+  if (user.role !== "STUDENT") return fail("forbidden");
+  const a = await db.pictureAttempt.findFirst({ where: { id: attemptId, studentId: user.id }, select: { id: true, exerciseId: true, finishedAt: true, total: true } });
+  if (!a) return fail("notFound");
+  if (a.finishedAt) return fail("finished");
+  if (!(await accessibleExercise(user, a.exerciseId))) return fail("notFound");
+  const item = await db.pictureItem.findFirst({ where: { id: itemId, exerciseId: a.exerciseId }, select: { options: { select: { id: true, isCorrect: true, kind: true, note: true, text: true } } } });
+  const chosen = item?.options.find((o) => o.id === optionId);
+  if (!item || !chosen) return fail("invalid");
+  const right = item.options.find((o) => o.isCorrect)!;
+  try {
+    await db.pictureAnswer.create({ data: { attemptId, itemId, optionId, correct: chosen.isCorrect, answeredAt: now } });
+  } catch { return fail("already"); } // a second answer to the same sentence (double click, old tab) is refused by the unique key
+  const count = await db.pictureAnswer.count({ where: { attemptId } });
+  let score: number | undefined;
+  const finished = count >= a.total;
+  if (finished) {
+    score = await db.pictureAnswer.count({ where: { attemptId, correct: true } });
+    await db.pictureAttempt.update({ where: { id: attemptId }, data: { finishedAt: now, score } });
+  }
+  return { ok: true, feedback: { correct: chosen.isCorrect, correctOptionId: right.id, kind: chosen.isCorrect ? "CORRECT" : chosen.kind, note: chosen.isCorrect ? "" : chosen.note, correctText: right.text, finished, score } };
+}
+
+// ================================================================ picture files
+export async function readOptionImage(user: U, optionId: string): Promise<Buffer | null> {
+  const o = await db.pictureOption.findUnique({ where: { id: optionId }, select: { imageKey: true, imageStatus: true, item: { select: { exerciseId: true } } } });
+  if (!o?.imageKey || o.imageStatus !== "DONE") return null;
+  if (!isAdmin(user) && !(await accessibleExercise(user, o.item.exerciseId))) return null;
+  return readPictureImage(o.imageKey);
+}
+/** The big picture that goes with a sentence: the picture of the correct variant. */
+export async function readItemImage(user: U, itemId: string): Promise<Buffer | null> {
+  const o = await db.pictureOption.findFirst({ where: { itemId, isCorrect: true }, select: { id: true } });
+  return o ? readOptionImage(user, o.id) : null;
+}

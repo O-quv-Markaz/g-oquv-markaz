@@ -4150,5 +4150,176 @@
       "close": "Yopish",
       "failed": "Kodni yaratib boʻlmadi"
     }
+  },
+  "ps": {
+    "title": "Rasmli hikoya",
+    "subtitle": "Kitobdan avtomatik rasmli mashqlar: admin kitob va unit tanlaydi, tizim o‘zi mashq yasaydi.",
+    "upload": {
+      "title": "Kitob yuklash",
+      "hint": "Matnli PDF yuklang. Matn unitlarga bo‘linadi va faqat admin uchun saqlanadi; kitob matni o‘quvchiga hech qachon ko‘rsatilmaydi.",
+      "name": "Kitob nomi",
+      "file": "PDF fayl",
+      "send": "Yuklash",
+      "sending": "Yuklanmoqda",
+      "wait": "Kitob o‘qilmoqda, bir oz kuting...",
+      "done": "Kitob saqlandi: {n} ta unit topildi"
+    },
+    "err": {
+      "noFile": "PDF faylni tanlang.",
+      "badPdf": "Bu PDF fayl emas yoki buzilgan.",
+      "scanned": "PDF da matn qatlami yo‘q (skaner qilingan rasm). Matnli yoki OCR qilingan PDF yuklang.",
+      "tooLarge": "Fayl juda katta (60 MB gacha).",
+      "tooManyPages": "Kitob juda katta (1500 betdan oshmasin).",
+      "noUnits": "Kitobdan unit topilmadi. Har unit boshida «Unit 1» kabi sarlavha bo‘lishi kerak.",
+      "rateLimited": "Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.",
+      "forbidden": "Ruxsat yo‘q.",
+      "notFound": "Topilmadi.",
+      "invalid": "Ma’lumot noto‘g‘ri.",
+      "wrongState": "Bu amal hozirgi bosqichda mumkin emas.",
+      "tooMany": "Gaplar juda ko‘p: eng ko‘pi 20 ta qoldiring.",
+      "noSentences": "Kamida bitta gap qoldiring.",
+      "notReady": "Hamma rasmlar tayyor bo‘lishi kerak.",
+      "noGroups": "Kamida bitta guruhni tanlang.",
+      "inUse": "Bu elementdan foydalanilgan, o‘chirib bo‘lmaydi.",
+      "noKey": "Server sozlamasida kalit yo‘q (GEMINI_API_KEY yoki CLOUDFLARE_*). Kalitni .env ga yozing.",
+      "quota": "Kunlik bepul limit tugadi. Keyinroq «Davom ettirish» ni bosing.",
+      "failed": "Xato yuz berdi. Qayta urinib ko‘ring.",
+      "already": "Bu savolga javob berilgan.",
+      "finished": "Mashq tugagan."
+    },
+    "admin": {
+      "pages": "{n} bet",
+      "deleteBook": "Kitobni o‘chirish",
+      "deleteBookText": "«{title}» va uning barcha unitlari o‘chiriladi. Davom etasizmi?",
+      "delete": "O‘chirish",
+      "deleted": "O‘chirildi",
+      "unit": "{n}-unit",
+      "unitFacts": "{words} ta yangi so‘z · hikoya {chars} belgi",
+      "exercisesMade": "{n} ta mashq",
+      "warn": {
+        "noWordList": "WORD LIST topilmadi",
+        "noStory": "hikoya topilmadi",
+        "noWords": "so‘zlar ajratilmadi"
+      },
+      "make": "Mashq yasash",
+      "keyGemini": "Gemini",
+      "keyImages": "Rasm xizmati",
+      "keyOk": "sozlangan",
+      "keyMissing": "kalit yo‘q",
+      "exercises": "Mashqlar",
+      "noExercises": "Hali mashq yo‘q. Kitob yuklang va unit tanlang.",
+      "exFacts": "{items} ta gap · {attempts} ta urinish"
+    },
+    "status": {
+      "SELECTING": "Gaplar tekshirilmoqda",
+      "CONFIRMED": "Gaplar tasdiqlandi",
+      "DRAFT": "Qoralama",
+      "PUBLISHED": "Chiqarilgan",
+      "ARCHIVED": "Arxiv"
+    },
+    "wiz": {
+      "steps": "Bosqichlar",
+      "step": {
+        "SELECTING": "Gaplar",
+        "CONFIRMED": "Variantlar",
+        "DRAFT": "Rasmlar",
+        "PUBLISHED": "Chiqarish"
+      },
+      "report": {
+        "title": "Gaplarni tanlash hisoboti",
+        "words": "Yangi so‘zlar",
+        "picked": "Olingan gaplar",
+        "found": "Hikoyada topilgan so‘zlar",
+        "missing": "Hikoyada topilmagan so‘zlar ({n}): {list}",
+        "noneMissing": "Barcha yangi so‘zlar hikoyada topildi."
+      },
+      "sentences": {
+        "title": "Yangi so‘z qatnashgan gaplar",
+        "count": "Tanlangan: {n} / {max}",
+        "keep": "Gapni qoldirish",
+        "confirmHint": "Ro‘yxatni tasdiqlagandan keyingina keyingi qadamga o‘tiladi.",
+        "confirm": "Ro‘yxatni tasdiqlash"
+      },
+      "confirmed": "Ro‘yxat tasdiqlandi",
+      "variants": {
+        "done": "Variantlar tayyor",
+        "title": "Variantlar yasash",
+        "text": "{n} ta gap Gemini ga yuboriladi: har biri uchun 1 to‘g‘ri va 3 noto‘g‘ri variant yasaladi.",
+        "wait": "Variantlar yasalmoqda, bu bir daqiqagacha cho‘zilishi mumkin...",
+        "again": "Qayta urinish",
+        "make": "Variantlarni yasash"
+      },
+      "images": {
+        "quota": "Kunlik bepul limit tugadi.",
+        "title": "Rasmlar",
+        "progress": "Rasmlar {done}/{total}",
+        "failed": "{n} ta rasm chiqmadi. «Davom ettirish» ularni qayta urinadi.",
+        "left": "Chiqmay qolgan: {n} ta.",
+        "stop": "To‘xtatish",
+        "start": "Rasmlarni boshlash",
+        "resume": "Davom ettirish",
+        "working": "Rasmlar yasalmoqda...",
+        "optFailed": "Rasm chiqmadi",
+        "optPending": "Kutilmoqda"
+      },
+      "kind": {
+        "CORRECT": "To‘g‘ri",
+        "PLACE": "Joy",
+        "TIME": "Vaqt",
+        "PERSON": "Shaxs",
+        "ACTION": "Harakat"
+      },
+      "option": {
+        "text": "Variant matni",
+        "cancel": "Bekor qilish",
+        "save": "Saqlash",
+        "edit": "Matnni tahrirlash",
+        "redraw": "Qayta yaratish"
+      },
+      "review": {
+        "character": "Qahramon tavsifi",
+        "sentence": "{n}-gap"
+      },
+      "publish": {
+        "published": "Chiqarilgan",
+        "title": "Chiqarish",
+        "text": "Mashq qaysi guruhlarga ochilsin?",
+        "notReady": "Chiqarishdan oldin hamma rasmlar tayyor bo‘lishi kerak.",
+        "unpublished": "Mashq qoralamaga qaytarildi",
+        "unpublish": "Chiqarishni bekor qilish",
+        "delete": "Mashqni o‘chirish",
+        "deleted": "Mashq o‘chirildi",
+        "go": "Chiqarish",
+        "done": "Mashq guruhlarga ochildi"
+      }
+    },
+    "play": {
+      "subtitle": "Gapni o‘qing, rasmga qarang, so‘ng to‘g‘ri rasmni toping.",
+      "emptyTitle": "Hozircha mashq yo‘q",
+      "emptyText": "Guruhingizga ochilgan rasmli mashqlar shu yerda ko‘rinadi.",
+      "items": "{n} ta gap",
+      "best": "eng yaxshi natija {score}/{total}",
+      "unfinished": "davom ettirish mumkin",
+      "error": "Javob saqlanmadi. Qayta urinib ko‘ring.",
+      "number": "{n}-gap, jami {total} ta",
+      "toQuestion": "Savolga o‘tish",
+      "option": "{n}-variant",
+      "right": "To‘g‘ri! 🎉",
+      "wrong": "Xato",
+      "rightWas": "To‘g‘ri variant:",
+      "differs": "tanlangan rasm farqi: {what}",
+      "kind": {
+        "CORRECT": "to‘g‘ri",
+        "PLACE": "joy",
+        "TIME": "vaqt",
+        "PERSON": "shaxs",
+        "ACTION": "harakat"
+      },
+      "continue": "Keyingisi",
+      "seeResult": "Natijani ko‘rish",
+      "resultTitle": "Natija",
+      "again": "Qayta ishlash",
+      "back": "Mashqlar ro‘yxati"
+    }
   }
 }

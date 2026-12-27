@@ -8,3 +8,5 @@ storage
 e2e-shots
 
 certificates
+# local test files (books, scratch); never committed
+tmp/

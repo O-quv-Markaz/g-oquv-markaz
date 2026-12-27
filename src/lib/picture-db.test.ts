@@ -1,0 +1,269 @@
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createTestSchema } from "../test/test-db";
+
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn() }));
+const testDb = createTestSchema("picture");
+const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "pic-"));
+process.env.DATABASE_URL = testDb.url; process.env.STORAGE_DIR = storageDir;
+process.env.GEMINI_API_KEY = "test-gemini-key"; process.env.CLOUDFLARE_ACCOUNT_ID = "acct"; process.env.CLOUDFLARE_AI_TOKEN = "test-cf-token";
+
+type Db = typeof import("./db")["db"];
+let db: Db, P: typeof import("./picture-db"), Core: typeof import("./picture-core"), Pdf: typeof import("./picture-pdf");
+const NOW = new Date("2027-04-05T08:00:00Z");
+let n = 0; const phone = () => `+99890990${String(++n).padStart(4, "0")}`;
+const mk = (role: string, name: string) => db.user.create({ data: { role, fullName: name, nameSearch: name.toLowerCase(), phone: phone(), passwordHash: "x" } });
+const who = (u: { id: string; role: string }) => ({ id: u.id, role: u.role });
+let admin: any, teacher: any, parent: any, s1: any, s2: any, s3: any, gA: any, gB: any, sectionId = "", bookId = "";
+
+/** A fake Gemini + Cloudflare. `gemini` decides the answer to each call, `images` the answer to each picture. */
+const png = async () => (await sharp({ create: { width: 64, height: 64, channels: 3, background: "#3a9" } }).png().toBuffer()).toString("base64");
+type Behaviour = { gemini?: (call: number, indexes: number[]) => Response; images?: (call: number) => Response };
+function fakeFetch(b: Behaviour) {
+  const log = { gemini: 0, images: 0, urls: [] as string[], headers: [] as Record<string, string>[], bodies: [] as string[] };
+  const f = (async (url: string, init: RequestInit) => {
+    log.urls.push(String(url)); log.headers.push(init.headers as Record<string, string>); log.bodies.push(String(init.body));
+    if (String(url).includes("generativelanguage")) {
+      const text = JSON.parse(String(init.body)).contents[0].parts[0].text as string;
+      const idx = [...text.matchAll(/^(\d+)\. "/gm)].map((m) => Number(m[1]));
+      return (b.gemini ?? (() => good(idx)))(++log.gemini, idx);
+    }
+    return (b.images ?? (() => okImage.clone()))(++log.images);
+  }) as unknown as typeof fetch;
+  return { f, log };
+}
+const option = (kind: string, k: number) => ({ kind, text: `variant ${k} ${kind}`, imagePrompt: `scene ${k} ${kind}`, note: kind === "CORRECT" ? "" : `differs in ${kind.toLowerCase()}` });
+const itemJson = (index: number) => ({ index, question: "Which picture matches the sentence?", options: [option("CORRECT", 1), option("PLACE", 2), option("TIME", 3), option("ACTION", 4)] });
+const gem = (obj: unknown) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof obj === "string" ? obj : JSON.stringify(obj) }] } }] }), { status: 200 });
+const good = (idx: number[]) => gem({ character: "A boy with a red cap and a blue coat", items: idx.map(itemJson) });
+let okImage: Response;
+const imgOk = async () => new Response(JSON.stringify({ success: true, result: { image: await png() } }), { status: 200 });
+const quota = () => new Response(JSON.stringify({ success: false, errors: [{ code: 4006, message: "you have used up your daily free allocation of 10,000 neurons" }] }), { status: 429 });
+
+beforeAll(async () => {
+  execSync("pnpm exec prisma migrate deploy", { env: { ...process.env }, stdio: "pipe" });
+  db = (await import("./db")).db; P = await import("./picture-db"); Core = await import("./picture-core"); Pdf = await import("./picture-pdf");
+  admin = await mk("ADMIN", "Admin"); teacher = await mk("TEACHER", "Teacher"); parent = await mk("PARENT", "Parent");
+  s1 = await mk("STUDENT", "Student One"); s2 = await mk("STUDENT", "Student Two"); s3 = await mk("STUDENT", "Student Three");
+  gA = await db.group.create({ data: { name: "Group A", teacherId: teacher.id, startDate: new Date("2027-01-01T00:00:00Z"), capacity: 10, monthlyFee: 1 } });
+  gB = await db.group.create({ data: { name: "Group B", teacherId: teacher.id, startDate: new Date("2027-01-01T00:00:00Z"), capacity: 10, monthlyFee: 1 } });
+  await db.enrollment.create({ data: { studentId: s1.id, groupId: gA.id } });
+  await db.enrollment.create({ data: { studentId: s2.id, groupId: gB.id } });
+  okImage = await imgOk();
+});
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); fs.rmSync(storageDir, { recursive: true, force: true }); });
+
+const fx = (f: string) => new Uint8Array(fs.readFileSync(path.join(__dirname, "__fixtures__", f)));
+
+describe("the book (admin only)", () => {
+  it("reads a PDF, cuts it into units and saves the units with their new words", async () => {
+    const r = await Pdf.extractPdfPages(fx("book.pdf"));
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const parsed = Core.parseBook(r.pages);
+    expect(parsed.units.map((u) => u.unit)).toEqual([1, 2]);
+    expect(parsed.units[0]!.words.map((w) => w.word)).toEqual(["arrive", "boat", "harbor", "castle"]);
+    expect(await P.saveBook(who(teacher), { title: "T", originalName: "b.pdf", pages: 6, sizeBytes: 5 }, parsed)).toMatchObject({ ok: false, code: "forbidden" });
+    const saved = await P.saveBook(who(admin), { title: "Test book", originalName: "book.pdf", pages: 6, sizeBytes: 5000 }, parsed);
+    expect(saved.ok).toBe(true); if (!saved.ok) return;
+    bookId = saved.id;
+    const sec = await db.bookSection.findFirstOrThrow({ where: { bookId, unit: 1 }, include: { words: true } });
+    sectionId = sec.id;
+    expect(sec.words).toHaveLength(4); expect(sec.storyText).toContain("Tom arrived");
+    expect(await db.auditLog.count({ where: { action: "picture.book.upload", entityId: bookId } })).toBe(1);
+  });
+  it("a scanned PDF (no text layer) and a file that is not a PDF give a clear error", async () => {
+    expect(await Pdf.extractPdfPages(fx("scan.pdf"))).toEqual({ ok: false, code: "scanned" });
+    expect(await Pdf.extractPdfPages(new Uint8Array(Buffer.from("this is not a pdf at all, just text")))).toEqual({ ok: false, code: "badPdf" });
+  });
+  it("only the admin sees the books and their text", async () => {
+    expect(await P.listBooks(who(admin))).toHaveLength(1);
+    for (const u of [teacher, s1, parent]) expect(await P.listBooks(who(u))).toBeNull();
+  });
+});
+
+describe("choosing the sentences", () => {
+  let ex = "";
+  it("takes only sentences with a new word and reports the numbers; other roles are refused", async () => {
+    expect(await P.createExercise(who(teacher), sectionId)).toMatchObject({ ok: false, code: "forbidden" });
+    expect(await P.createExercise(who(s1), sectionId)).toMatchObject({ ok: false, code: "forbidden" });
+    const r = await P.createExercise(who(admin), sectionId); if (!r.ok) throw new Error("create"); ex = r.id;
+    const e = (await P.getExerciseAdmin(who(admin), ex))!;
+    expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small.", "Two boats were already there."]); // boathouse is NOT a "boat"
+    expect(e.report).toMatchObject({ words: 4, picked: 3, foundWords: 3, missing: ["castle"] });
+    expect(e.items[0]!.marks.map((m) => m.word)).toEqual(["arrive", "harbor"]); // both new words of one sentence are marked
+  });
+  it("nothing goes on until the admin confirms; unticked sentences are dropped", async () => {
+    expect(await P.makeVariants(who(admin), ex, {})).toMatchObject({ ok: false, code: "wrongState" });
+    const items = (await P.getExerciseAdmin(who(admin), ex))!.items;
+    expect(await P.setItemSelected(who(teacher), items[1]!.id, false)).toMatchObject({ ok: false, code: "forbidden" });
+    await P.setItemSelected(who(admin), items[1]!.id, false);
+    expect(await P.confirmSentences(who(admin), ex)).toMatchObject({ ok: true, count: 2 });
+    const after = (await P.getExerciseAdmin(who(admin), ex))!;
+    expect(after.status).toBe("CONFIRMED"); expect(after.items.map((i) => i.order)).toEqual([0, 1]);
+    expect(await P.confirmSentences(who(admin), ex)).toMatchObject({ ok: false, code: "wrongState" });
+  });
+  it("an exercise needs at least one sentence", async () => {
+    const r = await P.createExercise(who(admin), sectionId); if (!r.ok) throw new Error();
+    for (const i of (await P.getExerciseAdmin(who(admin), r.id))!.items) await P.setItemSelected(who(admin), i.id, false);
+    expect(await P.confirmSentences(who(admin), r.id)).toMatchObject({ ok: false, code: "noSentences" });
+    await P.deleteExercise(who(admin), r.id);
+  });
+
+  describe("variants from Gemini", () => {
+    it("asks again when the JSON is broken (at most twice), then reports the error", async () => {
+      const bad = fakeFetch({ gemini: () => gem("sorry, I cannot do this") });
+      const r = await P.makeVariants(who(admin), ex, { fetch: bad.f });
+      expect(r).toMatchObject({ ok: false, code: "failed" });
+      expect(bad.log.gemini).toBe(3); // the first answer + two more tries, never more
+      expect((await P.getExerciseAdmin(who(admin), ex))!.error).toMatch(/after 3 tries/);
+      expect((await P.getExerciseAdmin(who(admin), ex))!.status).toBe("CONFIRMED");
+    });
+    it("keeps the good items and asks again only for the broken ones", async () => {
+      const f = fakeFetch({ gemini: (call, idx) => call === 1 ? gem({ character: "A girl in a green dress", items: [itemJson(0), { index: 1, question: "q?", options: [option("CORRECT", 1), option("CORRECT", 2), option("TIME", 3), option("ACTION", 4)] }] }) : good(idx) });
+      const r = await P.makeVariants(who(admin), ex, { fetch: f.f });
+      expect(r.ok).toBe(true); expect(f.log.gemini).toBe(2);
+      expect(JSON.parse(f.log.bodies[1]!).contents[0].parts[0].text).toContain('1. "'); // the second call asked for the broken sentence only
+      expect(JSON.parse(f.log.bodies[1]!).contents[0].parts[0].text).not.toContain('0. "');
+    });
+    it("the key goes in a header, never in the address or the body", async () => {
+      const f = fakeFetch({}); await P.makeVariants(who(admin), ex, { fetch: f.f });
+      expect(f.log.urls[0]).not.toContain("test-gemini-key"); expect(f.log.bodies[0]).not.toContain("test-gemini-key");
+      expect(f.log.headers[0]!["x-goog-api-key"]).toBe("test-gemini-key");
+      const e = (await P.getExerciseAdmin(who(admin), ex))!;
+      expect(e.status).toBe("DRAFT"); expect(e.character).toBe("A boy with a red cap and a blue coat");
+      expect(e.items.every((i) => i.options.length === 4 && i.options.filter((o) => o.isCorrect).length === 1)).toBe(true);
+    });
+    it("a quota answer is reported as quota", async () => {
+      const f = fakeFetch({ gemini: () => new Response("{}", { status: 429 }) });
+      expect(await P.makeVariants(who(admin), ex, { fetch: f.f })).toMatchObject({ ok: false, code: "quota" });
+      expect(f.log.gemini).toBe(1);
+    });
+  });
+
+  describe("pictures from Cloudflare", () => {
+    it("shows progress, stops on quota with the rest waiting, and continues later", async () => {
+      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ total: 8, done: 0, pending: 8 });
+      const lim = fakeFetch({ images: (call) => call <= 3 ? okImage.clone() : quota() });
+      const r = await P.generateImagesStep(who(admin), ex, { concurrency: 1 }, { fetch: lim.f });
+      expect(r).toMatchObject({ ok: true, stop: "quota", progress: { done: 3, failed: 0, pending: 5, total: 8 } });
+      expect(lim.log.headers[0]!.authorization).toBe("Bearer test-cf-token");
+      expect(lim.log.urls[0]).toContain("@cf/black-forest-labs/flux-1-schnell"); expect(lim.log.urls[0]).not.toContain("test-cf-token");
+      const prompt = JSON.parse(lim.log.bodies[0]!).prompt as string;
+      expect(prompt).toContain("A boy with a red cap"); expect(prompt).toContain("flat cartoon illustration, bright colors, simple background, no text, no words, no letters");
+      const ok = fakeFetch({});
+      const r2 = await P.generateImagesStep(who(admin), ex, { concurrency: 2 }, { fetch: ok.f });
+      expect(r2).toMatchObject({ ok: true, stop: "done", progress: { done: 8, pending: 0 } });
+      expect(ok.log.images).toBe(5); // only the missing ones were drawn
+    });
+    it("a failed picture is listed and comes back with 'continue'; a single picture can be redrawn", async () => {
+      const first = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!.options[0]!;
+      const f = fakeFetch({ images: () => new Response(JSON.stringify({ success: false, errors: [{ code: 3030, message: "flagged" }] }), { status: 400 }) });
+      expect(await P.regenerateOption(who(admin), first.id, { fetch: f.f })).toMatchObject({ ok: false, code: "failed" });
+      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ done: 7, failed: 1, failedIds: [first.id] });
+      expect(await P.generateImagesStep(who(admin), ex, {}, { fetch: fakeFetch({}).f })).toMatchObject({ stop: "done", progress: { failed: 1 } }); // not retried unless asked
+      expect(await P.generateImagesStep(who(admin), ex, { retry: true }, { fetch: fakeFetch({}).f })).toMatchObject({ stop: "done", progress: { done: 8, failed: 0 } });
+      const before = (await db.pictureOption.findUniqueOrThrow({ where: { id: first.id } })).imageKey!;
+      expect((await P.regenerateOption(who(admin), first.id, { fetch: fakeFetch({}).f })).ok).toBe(true);
+      const after = (await db.pictureOption.findUniqueOrThrow({ where: { id: first.id } })).imageKey!;
+      expect(after).not.toBe(before); expect(fs.existsSync(path.join(storageDir, before))).toBe(false); expect(fs.existsSync(path.join(storageDir, after))).toBe(true);
+      expect(after).toMatch(/^ps\/.+\.webp$/);
+    });
+    it("the admin can correct the text of a variant; a teacher cannot", async () => {
+      const o = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!.options[1]!;
+      expect(await P.editOption(who(teacher), o.id, { text: "hack" })).toMatchObject({ ok: false, code: "forbidden" });
+      expect((await P.editOption(who(admin), o.id, { text: "  Tom is at the station.  " })).ok).toBe(true);
+      expect((await db.pictureOption.findUniqueOrThrow({ where: { id: o.id } })).text).toBe("Tom is at the station.");
+      expect(await P.editOption(who(admin), o.id, { text: "x" })).toMatchObject({ ok: false, code: "invalid" });
+    });
+  });
+
+  describe("publishing and the student side", () => {
+    it("needs finished pictures and at least one group; then only that group sees it", async () => {
+      expect(await P.publishExercise(who(teacher), ex, [gA.id])).toMatchObject({ ok: false, code: "forbidden" });
+      expect(await P.publishExercise(who(admin), ex, [])).toMatchObject({ ok: false, code: "noGroups" });
+      expect(await P.publishExercise(who(admin), ex, ["nope"])).toMatchObject({ ok: false, code: "invalid" });
+      expect((await P.publishExercise(who(admin), ex, [gA.id])).ok).toBe(true);
+      expect((await P.availableExercises(who(s1))).map((x) => x.id)).toEqual([ex]);
+      expect(await P.availableExercises(who(s2))).toEqual([]); // another group
+      expect(await P.availableExercises(who(s3))).toEqual([]); // no group
+      expect(await P.availableExercises(who(teacher))).toEqual([]); expect(await P.availableExercises(who(parent))).toEqual([]);
+      expect(await P.playView(who(s2), ex)).toMatchObject({ ok: false, code: "notFound" });
+      expect(await P.playView(who(s3), ex)).toMatchObject({ ok: false, code: "notFound" });
+    });
+    it("a group the student left gives nothing, a draft is hidden", async () => {
+      await db.enrollment.updateMany({ where: { studentId: s1.id }, data: { status: "LEFT" } });
+      expect(await P.availableExercises(who(s1))).toEqual([]);
+      await db.enrollment.updateMany({ where: { studentId: s1.id }, data: { status: "ACTIVE" } });
+      await P.unpublishExercise(who(admin), ex);
+      expect(await P.availableExercises(who(s1))).toEqual([]);
+      await P.publishExercise(who(admin), ex, [gA.id]);
+    });
+    it("pictures: the admin and the right student see them; others do not", async () => {
+      const item = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!; const opt = item.options[2]!;
+      expect(await P.readOptionImage(who(admin), opt.id)).not.toBeNull();
+      expect(await P.readOptionImage(who(s1), opt.id)).not.toBeNull();
+      expect(await P.readItemImage(who(s1), item.id)).not.toBeNull();
+      for (const u of [s2, s3, teacher, parent]) { expect(await P.readOptionImage(who(u), opt.id), u.role).toBeNull(); expect(await P.readItemImage(who(u), item.id)).toBeNull(); }
+    });
+    it("the page data never says which picture is right and never carries the book text", async () => {
+      const v = await P.playView(who(s1), ex, NOW); if (!v.ok || v.finished) throw new Error("view");
+      const json = JSON.stringify(v);
+      expect(v.current.options).toHaveLength(4); expect(v.current.sentence).toBe("Tom arrived at the harbor early.");
+      for (const bad of ["isCorrect", "CORRECT", "imagePrompt", "variant 1", "Tom looked at the boathouse", "storyText", "WORD LIST"]) expect(json).not.toContain(bad);
+      const again = await P.playView(who(s1), ex, NOW); if (!again.ok || again.finished) throw new Error();
+      expect(again.current.options.map((o) => o.id)).toEqual(v.current.options.map((o) => o.id)); // a reload does not reshuffle
+    });
+    it("answering: instant verdict, the right one and a short note when wrong; one answer per sentence; the score is kept", async () => {
+      const v = await P.playView(who(s1), ex, NOW); if (!v.ok || v.finished) throw new Error();
+      const item = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!;
+      const wrong = item.options.find((o) => o.kind === "PLACE")!, right = item.options.find((o) => o.isCorrect)!;
+      expect(await P.answerItem(who(s2), v.attemptId, item.id, wrong.id, NOW)).toMatchObject({ ok: false, code: "notFound" }); // somebody else's attempt
+      const a = await P.answerItem(who(s1), v.attemptId, item.id, wrong.id, NOW);
+      expect(a).toMatchObject({ ok: true, feedback: { correct: false, correctOptionId: right.id, kind: "PLACE", note: "differs in place", finished: false } });
+      expect(await P.answerItem(who(s1), v.attemptId, item.id, right.id, NOW)).toMatchObject({ ok: false, code: "already" });
+      expect(await P.answerItem(who(s1), v.attemptId, item.id, "nope", NOW)).toMatchObject({ ok: false });
+      const v2 = await P.playView(who(s1), ex, NOW); if (!v2.ok || v2.finished) throw new Error();
+      expect(v2.answered).toBe(1); expect(v2.current.number).toBe(2);
+      const item2 = (await P.getExerciseAdmin(who(admin), ex))!.items[1]!;
+      const last = await P.answerItem(who(s1), v.attemptId, item2.id, item2.options.find((o) => o.isCorrect)!.id, NOW);
+      expect(last).toMatchObject({ ok: true, feedback: { correct: true, finished: true, score: 1 } });
+      const att = await db.pictureAttempt.findFirstOrThrow({ where: { studentId: s1.id } });
+      expect(att).toMatchObject({ score: 1, total: 2 }); expect(att.finishedAt).not.toBeNull();
+      expect(await db.pictureAnswer.count({ where: { attemptId: att.id } })).toBe(2);
+      const res = await P.playView(who(s1), ex, NOW); expect(res).toMatchObject({ ok: true, finished: true, score: 1 });
+      expect(await P.answerItem(who(s1), v.attemptId, item.id, right.id, NOW)).toMatchObject({ ok: false, code: "finished" });
+    });
+    it("a student can play again (a new attempt); in-use exercises cannot be deleted", async () => {
+      const v = await P.playView(who(s1), ex, NOW, { newAttempt: true }); expect(v).toMatchObject({ ok: true, finished: false, answered: 0 });
+      expect(await db.pictureAttempt.count({ where: { studentId: s1.id } })).toBe(2);
+      expect(await P.deleteExercise(who(admin), ex)).toMatchObject({ ok: false, code: "inUse" });
+      expect(await P.deleteBook(who(admin), bookId)).toMatchObject({ ok: false, code: "inUse" });
+    });
+    it("changes are audited", async () => {
+      for (const a of ["picture.exercise.create", "picture.exercise.confirm", "picture.variants.make", "picture.images.step", "picture.exercise.publish", "picture.option.edit"]) expect(await db.auditLog.count({ where: { action: a } }), a).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe("keys stay on the server", () => {
+  it("without keys the steps report it instead of crashing", async () => {
+    const g = process.env.GEMINI_API_KEY, c = process.env.CLOUDFLARE_AI_TOKEN;
+    delete process.env.GEMINI_API_KEY; delete process.env.CLOUDFLARE_AI_TOKEN;
+    const r = await P.createExercise(who(admin), sectionId); if (!r.ok) throw new Error();
+    const items = (await P.getExerciseAdmin(who(admin), r.id))!.items; expect(items.length).toBeGreaterThan(0);
+    await P.confirmSentences(who(admin), r.id);
+    expect(await P.makeVariants(who(admin), r.id, {})).toMatchObject({ ok: false, code: "noKey" });
+    process.env.GEMINI_API_KEY = g; process.env.CLOUDFLARE_AI_TOKEN = c;
+  });
+  it("no client file mentions a key", () => {
+    const root = path.join(__dirname, "..");
+    const hits: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && /GEMINI_API_KEY|CLOUDFLARE_AI_TOKEN/.test(fs.readFileSync(p, "utf8")) && !/picture-ai\.ts$|picture-db\.test\.ts$|picture-pdf/.test(p)) hits.push(path.relative(root, p)); } };
+    walk(root);
+    expect(hits).toEqual([]);
+  });
+});
