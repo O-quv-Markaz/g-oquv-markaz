@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, type HTMLMotionProps } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "sun" | "ghost" | "pink";
@@ -16,8 +17,11 @@ const styles: Record<Variant, string> = {
 export function Button({
   variant = "primary",
   className,
+  loading = false,
+  disabled,
+  children,
   ...rest
-}: { variant?: Variant } & HTMLMotionProps<"button">) {
+}: { variant?: Variant; loading?: boolean; children?: React.ReactNode } & Omit<HTMLMotionProps<"button">, "children">) {
   return (
     <motion.button
       whileHover={{ y: -2 }}
@@ -30,6 +34,11 @@ export function Button({
         className,
       )}
       {...rest}
-    />
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+    >
+      {loading && <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden />}
+      {children}
+    </motion.button>
   );
 }

@@ -61,7 +61,7 @@ export function QuizList({ rows, filtered }: { rows: QuizRow[]; filtered: boolea
       <Modal open={open} onClose={() => !pending && setOpen(false)} title={t("newTitle")}>
         <form onSubmit={create} method="post" className="space-y-4">
           <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("titlePlaceholder")} aria-label={t("titlePlaceholder")} maxLength={120} autoFocus data-testid="new-quiz-title" />
-          <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button><Button type="submit" disabled={pending || !title.trim()} data-testid="new-quiz-create">{t("create")}</Button></div>
+          <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button><Button type="submit" loading={pending} disabled={!title.trim()} data-testid="new-quiz-create">{t("create")}</Button></div>
         </form>
       </Modal>
     </>

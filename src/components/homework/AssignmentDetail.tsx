@@ -35,8 +35,8 @@ export function AssignmentDetail({ d }: { d: DetailData }) {
   const rate = submitRate(d.counts.submitted, d.counts.students);
   const actions = (
     <>
-      {can("PUBLISHED") && <Button type="button" disabled={pending} onClick={() => change("PUBLISHED")} data-testid="hw-publish">{t(d.status === "CLOSED" ? "reopen" : "publish")}</Button>}
-      {can("CLOSED") && <Button type="button" variant="ghost" disabled={pending} onClick={() => change("CLOSED")} data-testid="hw-close">{t("close")}</Button>}
+      {can("PUBLISHED") && <Button type="button" loading={pending} onClick={() => change("PUBLISHED")} data-testid="hw-publish">{t(d.status === "CLOSED" ? "reopen" : "publish")}</Button>}
+      {can("CLOSED") && <Button type="button" variant="ghost" loading={pending} onClick={() => change("CLOSED")} data-testid="hw-close">{t("close")}</Button>}
       {d.status === "PUBLISHED" && can("DRAFT") && <Button type="button" variant="ghost" disabled={pending} onClick={() => change("DRAFT")}>{t("unpublish")}</Button>}
       <Link href={`/admin/homework/${d.id}/edit` as never} className="inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 py-2 font-display text-sm font-semibold text-primary ring-1 ring-primary/40 hover:bg-primary/10"><Pencil className="h-4 w-4" />{t("editBtn")}</Link>
       {d.status === "DRAFT" && <Button type="button" variant="ghost" disabled={pending} onClick={() => setAskDelete(true)}>{t("delete")}</Button>}

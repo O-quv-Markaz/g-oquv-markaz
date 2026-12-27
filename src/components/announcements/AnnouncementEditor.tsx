@@ -66,7 +66,7 @@ export function AnnouncementEditor({ id, initial, groups, isAdmin }: { id: strin
       </section>
       {errors.form && <p className="text-sm text-pink" role="alert">{err(errors.form)}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="ghost" disabled={pending} onClick={() => save("draft")} data-testid="a-save-draft">{t("saveDraft")}</Button>
+        <Button type="button" variant="ghost" loading={pending} onClick={() => save("draft")} data-testid="a-save-draft">{t("saveDraft")}</Button>
         <Button type="button" disabled={pending} onClick={() => save(schedule ? "schedule" : "now")} data-testid="a-publish">{pending && <Loader2 className="h-5 w-5 animate-spin" />}{schedule ? t("schedule") : t("publishNow")}</Button>
       </div>
     </div>

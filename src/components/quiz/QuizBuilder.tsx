@@ -136,7 +136,7 @@ export function QuizBuilder({ initial, groups, lessons, audios, isAdmin }: { ini
           <Field label={t("opensAt")} htmlFor="qz-open" hint={t("tzHint")}><TextInput id="qz-open" type="datetime-local" value={v.opensAt} onChange={(e) => set("opensAt", e.target.value)} data-testid="qz-opens" /></Field>
           <Field label={t("closesAt")} htmlFor="qz-close" hint={t("tzHint")}><TextInput id="qz-close" type="datetime-local" value={v.closesAt} onChange={(e) => set("closesAt", e.target.value)} data-testid="qz-closes" /></Field>
         </div>
-        <Button type="button" className="mt-4" onClick={assign} disabled={pending || saving} data-testid="qz-assign">{t("assign")}</Button>
+        <Button type="button" className="mt-4" onClick={assign} loading={pending || saving} data-testid="qz-assign">{t("assign")}</Button>
         {!published && <p className="mt-2 text-sm text-muted">{t("assignDraftNote")}</p>}
       </Section>
 

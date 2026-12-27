@@ -19,7 +19,7 @@ export function DuelSettingsForm({ initial }: { initial: { duelsEnabled: boolean
       {([["duelsEnabled", t("enabled")], ["duelsAcrossGroups", t("across")]] as const).map(([k, label]) => (
         <label key={k} className="flex cursor-pointer items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 ring-1 ring-line"><input type="checkbox" checked={v[k]} disabled={k === "duelsAcrossGroups" && !v.duelsEnabled} onChange={(e) => setV((s) => ({ ...s, [k]: e.target.checked }))} data-testid={`ds-${k}`} className="h-5 w-5 accent-[rgb(var(--primary))]" /><span className="font-semibold">{label}</span></label>
       ))}
-      <Button type="submit" disabled={pending} data-testid="ds-save">{t("save")}</Button>
+      <Button type="submit" loading={pending} data-testid="ds-save">{t("save")}</Button>
     </form>
   );
 }
