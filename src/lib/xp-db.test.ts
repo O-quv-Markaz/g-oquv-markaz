@@ -1,11 +1,9 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const file = path.join(os.tmpdir(), `xp-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("xp");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db;
 let X: typeof import("./xp");
@@ -18,7 +16,7 @@ beforeAll(async () => {
   X = await import("./xp");
   uid = (await db.user.create({ data: { role: "STUDENT", fullName: "Xp Student", phone: "+998900001111", passwordHash: "x" } })).id;
 });
-afterAll(async () => { await db.$disconnect(); for (const s of ["", "-journal"]) fs.rmSync(file + s, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("awardXp", () => {
   it("is idempotent per lesson and updates cached stats", async () => {

@@ -1,7 +1,5 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { announcementSchema, sanitizeBody, sortAnnouncements, stateOf, visibleToStudent } from "./announcement-core";
 
@@ -41,8 +39,8 @@ describe("announcement core", () => {
   });
 });
 
-const file = path.join(os.tmpdir(), `ann-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("ann");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db, A: typeof import("./announcement-db");
 let n = 0;
@@ -60,7 +58,7 @@ beforeAll(async () => {
   s1 = await mk("STUDENT", "S1"); s2 = await mk("STUDENT", "S2"); s3 = await mk("STUDENT", "S3"); left = await mk("STUDENT", "Left"); inactive = await mk("STUDENT", "Inactive", { status: "INACTIVE" });
   for (const [s, g, st] of [[s1, g1, "ACTIVE"], [s2, g1, "ACTIVE"], [s3, g2, "ACTIVE"], [left, g1, "LEFT"], [inactive, g1, "ACTIVE"]] as const) await db.enrollment.create({ data: { studentId: s.id, groupId: g.id, status: st } });
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("announcements (database)", () => {
   it("audience resolution: group = ACTIVE enrollments of ACTIVE students; all students; teachers; everyone", async () => {

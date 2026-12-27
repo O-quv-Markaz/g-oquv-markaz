@@ -1,11 +1,9 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const file = path.join(os.tmpdir(), `practice-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("practice");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db;
 let P: typeof import("./practice-db");
@@ -33,7 +31,7 @@ beforeAll(async () => {
   P = await import("./practice-db");
   L = await import("./leaderboard");
 });
-afterAll(async () => { await db.$disconnect(); for (const s of ["", "-journal"]) fs.rmSync(file + s, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("flashcards", () => {
   it("reviews follow Leitner, reject not-due cards, and cap XP per day", async () => {

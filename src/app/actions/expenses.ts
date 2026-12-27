@@ -8,7 +8,7 @@ import { localDateKey } from "@/lib/schedule";
 
 const id = z.string().min(1).max(60);
 const text = (n: number) => z.string().max(n).default("");
-const expenseSchema = z.object({ date: z.string().max(10), amount: z.number().int().min(0).max(100_000_000_000), categoryId: id.or(z.literal("")), payee: text(120), method: z.string().max(20), note: text(500), attachmentPath: z.string().max(80).nullable().default(null) });
+const expenseSchema = z.object({ date: z.string().max(10), amount: z.number().int().min(0).max(2_000_000_000), categoryId: id.or(z.literal("")), payee: text(120), method: z.string().max(20), note: text(500), attachmentPath: z.string().max(80).nullable().default(null) });
 const bad = { ok: false as const, code: "invalid" as const };
 const noAuth = { ok: false as const, code: "forbidden" as const };
 

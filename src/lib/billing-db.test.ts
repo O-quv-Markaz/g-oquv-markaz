@@ -1,12 +1,10 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /** Money flows against a real (throw-away) SQLite database built from the migrations. */
-const file = path.join(os.tmpdir(), `billing-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("billing");
+process.env.DATABASE_URL = testDb.url;
 
 type Db = typeof import("./db")["db"];
 let db: Db;
@@ -22,7 +20,7 @@ beforeAll(async () => {
   V = await import("./billing-views");
   adminId = (await db.user.create({ data: { role: "ADMIN", fullName: "Test Admin", phone: "+998900000001", passwordHash: "x" } })).id;
 });
-afterAll(async () => { await db.$disconnect(); for (const s of ["", "-journal"]) fs.rmSync(file + s, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 async function setup(opts: { fee?: number; joined: string; override?: number | null; billingDay?: number | null }) {
   n++;

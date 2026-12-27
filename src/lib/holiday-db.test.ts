@@ -1,7 +1,5 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lessonKey } from "./attendance-core";
 import { holidayLessonKeys, holidayNameOf, holidayOn, holidaySchema, holidayReason } from "./holiday-core";
@@ -27,8 +25,8 @@ describe("holiday core", () => {
   });
 });
 
-const file = path.join(os.tmpdir(), `holiday-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("holiday");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db, H: typeof import("./holiday-db"), A: typeof import("./attendance-db");
 let adminId = "", groupId = "", scheduleId = "", s1 = "", s2 = "", s3 = "";
@@ -43,7 +41,7 @@ beforeAll(async () => {
   groupId = g.id; scheduleId = g.schedule[0]!.id;
   for (const s of [s1, s2, s3]) await db.enrollment.create({ data: { studentId: s, groupId, joinedAt: new Date("2027-01-01T00:00:00Z") } });
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("holiday integration", () => {
   it("without a holiday, finalization creates SYSTEM absences; QR and MANUAL records stay", async () => {

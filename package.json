@@ -18,6 +18,8 @@
     "smoke": "node scripts/smoke-routes.cjs",
     "telegram:webhook": "node --env-file=.env scripts/telegram-webhook.cjs",
     "measure:dev": "node scripts/measure-dev-compile.cjs",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma generate && prisma migrate deploy",

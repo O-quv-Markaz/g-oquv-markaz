@@ -1,11 +1,9 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const file = path.join(os.tmpdir(), `qd-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("qd");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db, Q: typeof import("./quiz-db"), D: typeof import("./duel-db");
 let n = 0;
@@ -24,7 +22,7 @@ beforeAll(async () => {
   s1 = await mk("STUDENT", "Anna Student"); s2 = await mk("STUDENT", "Boris Other");
   await db.enrollment.create({ data: { studentId: s1.id, groupId: g1.id } }); await db.enrollment.create({ data: { studentId: s2.id, groupId: g2.id } });
 });
-afterAll(async () => { await db.$disconnect(); for (const s of ["", "-journal"]) fs.rmSync(file + s, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 const questions = () => [
   { id: qid(1), type: "SINGLE", prompt: "Pick b", options: ["a", "b", "c"], correct: 1, acceptedAnswers: [], explanation: "EXPL-1", points: 2, audioMaterialId: null, shareInChallenges: true },

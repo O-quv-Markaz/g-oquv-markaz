@@ -128,7 +128,7 @@ export async function listGroups(actor: CurrentUser, p: { teacher?: string; leve
   if (p.status && ["PLANNED", "ACTIVE", "ARCHIVED"].includes(p.status)) and.push({ status: p.status });
   else if (p.status !== "ALL") and.push({ status: { not: "ARCHIVED" } });
   if (p.level) and.push({ level: p.level });
-  if (p.q) and.push({ name: { contains: p.q.trim() } });
+  if (p.q) and.push({ name: { contains: p.q.trim(), mode: "insensitive" } });
   if (actor.role === "TEACHER") and.push({ teacherId: actor.id });
   else if (p.teacher) and.push({ teacherId: p.teacher });
   const groups = await db.group.findMany({ where: { AND: and }, orderBy: [{ status: "asc" }, { name: "asc" }], select: groupSelect });

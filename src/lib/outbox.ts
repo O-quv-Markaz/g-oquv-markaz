@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
@@ -23,13 +24,12 @@ export async function enqueue(i: EnqueueInput, client: Client = db): Promise<{ i
   const now = i.now ?? getNow();
   let scheduledAt = now;
   if (!i.immediate) { const s = await getNotifySettings(client); if (s.quietEnabled && inQuietHours(now, s.quietStart, s.quietEnd)) scheduledAt = quietEndsAt(now, s.quietStart, s.quietEnd); }
-  try {
-    const row = await client.outbox.create({ data: { channel: i.channel ?? "TELEGRAM", userId: i.userId ?? null, guardianId: i.guardianId ?? null, chatId: i.chatId, templateKey: i.templateKey, payload: JSON.stringify(i.payload ?? {}), text: i.text, scheduledAt, dedupeKey: i.dedupeKey ?? null }, select: { id: true } });
-    return row;
-  } catch (e) {
-    if (i.dedupeKey && (e as { code?: string }).code === "P2002") return null;
-    throw e;
-  }
+  const data = { channel: i.channel ?? "TELEGRAM", userId: i.userId ?? null, guardianId: i.guardianId ?? null, chatId: i.chatId, templateKey: i.templateKey, payload: JSON.stringify(i.payload ?? {}), text: i.text, scheduledAt, dedupeKey: i.dedupeKey ?? null };
+  if (!i.dedupeKey) return client.outbox.create({ data, select: { id: true } });
+  // A unique violation would abort a surrounding PostgreSQL transaction, so a repeated event is skipped in SQL (ON CONFLICT DO NOTHING).
+  const id = randomUUID();
+  const r = await client.outbox.createMany({ data: [{ id, ...data }], skipDuplicates: true });
+  return r.count > 0 ? { id } : null;
 }
 
 /** Title + body of a notification type in a language, plus a link when APP_URL is configured. */
@@ -111,7 +111,7 @@ export interface LogFilters { status?: string; q?: string; page?: number }
 export const LOG_PAGE = 30;
 export async function listOutbox(u: Pick<CurrentUser, "id" | "role">, f: LogFilters) {
   if (!can(u, "messages:read")) return null;
-  const where: Prisma.OutboxWhereInput = { ...(f.status && ["PENDING", "SENT", "FAILED", "SIMULATED"].includes(f.status) ? { status: f.status } : {}), ...(f.q ? { OR: [{ text: { contains: f.q } }, { templateKey: { contains: f.q } }] } : {}) };
+  const where: Prisma.OutboxWhereInput = { ...(f.status && ["PENDING", "SENT", "FAILED", "SIMULATED"].includes(f.status) ? { status: f.status } : {}), ...(f.q ? { OR: [{ text: { contains: f.q, mode: "insensitive" } }, { templateKey: { contains: f.q, mode: "insensitive" } }] } : {}) };
   const page = Math.max(1, f.page ?? 1);
   const [total, rows, recipients] = await Promise.all([
     db.outbox.count({ where }),

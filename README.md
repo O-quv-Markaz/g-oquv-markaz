@@ -1,6 +1,6 @@
 # Learning center platform
 
-Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · next-intl (uz default, ru, en) · next-themes · Auth.js v5 (credentials, JWT) · Prisma (SQLite dev, PostgreSQL-compatible) · Zod · sharp · Vitest.
+Next.js 15 (App Router) · TypeScript strict · Tailwind 3 · Framer Motion · next-intl (uz default, ru, en) · next-themes · Auth.js v5 (credentials, JWT) · Prisma · **PostgreSQL** · Zod · sharp · Vitest.
 
 ## Quick start (Windows PowerShell)
 
@@ -19,7 +19,8 @@ Copy-Item .env.example .env
 pnpm gen:secrets --write        # fills AUTH_SECRET, QR_SECRET and CRON_SECRET with random values (only where empty)
 notepad .env                    # set SEED_ADMIN_PHONE and SEED_ADMIN_PASSWORD (your admin login); DEMO_SEED_PASSWORD is optional
 
-# 3. create the database (prisma\dev.db)
+# 3. start PostgreSQL (Docker, see "Database" below; no Docker: install PostgreSQL and edit DATABASE_URL), then create the tables
+pnpm db:up
 pnpm db:migrate
 
 # 4. create the first admin from SEED_ADMIN_* in .env (the password is never printed)
@@ -54,7 +55,7 @@ checkout does not fill the diff with line-ending changes.
 | Page looks broken after switching branches | `pnpm clean` (removes `.next`), then `pnpm dev`. |
 | `pnpm create-admin` says the variables are missing | Fill `SEED_ADMIN_PHONE` and `SEED_ADMIN_PASSWORD` in `.env` first and save the file. |
 
-**macOS / Linux** quick start: `pnpm install`, `cp .env.example .env && pnpm gen:secrets --write`, edit `.env`, `pnpm db:migrate`, `pnpm create-admin`, `pnpm dev`.
+**macOS / Linux** quick start: `pnpm install`, `cp .env.example .env && pnpm gen:secrets --write`, edit `.env`, `pnpm db:up`, `pnpm db:migrate`, `pnpm create-admin`, `pnpm dev`.
 
 ### Dev server
 
@@ -89,6 +90,46 @@ Dev compile time, first request of 8 main routes on an empty `.next` (`pnpm meas
 ## Language (default: Uzbek)
 
 The default locale is **`uz`**. `/` redirects to `/uz`; a saved choice (cookie `NEXT_LOCALE`, or the profile setting) wins over the default on the first visit. `/ru` and `/en` keep working, so old `/en/...` links and printed QR codes are not broken. The switcher order is Oʻzbekcha, Русский, English. Browser `Accept-Language` is never used. The default is defined once in `src/i18n/routing.ts`; fallbacks for unknown languages (notifications, exports, sign-out redirect, profile default) follow it. All three message files (`messages/uz|ru|en.json`) have the same keys (2,950 each, checked).
+
+## Database (PostgreSQL, Step 2B)
+
+The only supported database is **PostgreSQL 14+** (development and production). SQLite was used until Step C1; no live data existed, so nothing was migrated.
+
+**Local development with Docker** (`docker-compose.yml`, Postgres 16, data in the named volume `ziyora_pgdata`):
+
+```bash
+pnpm db:up          # starts it; creates ziyora_dev and ziyora_test the first time
+pnpm db:migrate     # applies prisma/migrations
+pnpm db:down        # stops it (data stays); `docker compose down -v` also deletes the data
+```
+
+`.env.example` already contains the matching `DATABASE_URL` and `TEST_DATABASE_URL` (user `ziyora`, password `ziyora_dev`: local development only).
+
+**Without Docker:** install PostgreSQL from postgresql.org (or `apt install postgresql`, `brew install postgresql@16`), then create the databases and put your own credentials into `.env`:
+
+```bash
+psql -U postgres -c "CREATE ROLE ziyora LOGIN PASSWORD 'choose-a-password' CREATEDB"
+psql -U postgres -c "CREATE DATABASE ziyora_dev OWNER ziyora"
+psql -U postgres -c "CREATE DATABASE ziyora_test OWNER ziyora"      # only for pnpm test
+```
+
+**Production:** any managed Postgres (Neon, Supabase, Railway, a VPS ...). Put its URL in `DATABASE_URL` (add `sslmode=require` when the provider asks for it), run `pnpm db:migrate` on deploy (`prisma migrate deploy`: it only applies, never resets), then `pnpm create-admin`. Back the database up (`pg_dump`) before every deploy that contains a migration.
+
+**Migrations.** SQLite migrations do not run on PostgreSQL, so the 13 old ones were moved unchanged to `prisma/migrations-sqlite-archive/` (kept for history, ignored by Prisma) and replaced by ONE baseline, `prisma/migrations/20261227000000_baseline_postgres`, generated from the current schema (`prisma migrate diff --from-empty --to-schema-datamodel`) plus the one data migration of the old history (default expense categories). Verified: applying it to an empty database and diffing against `schema.prisma` shows no difference. Create new migrations as usual: edit the schema, then `pnpm exec prisma migrate dev --name what_changed`. Already have an old SQLite `dev.db` with data you want? It cannot be reused as is: export what you need first (the admin can export students, payments and attendance to Excel) and re-import, or ask for a one-off copy script.
+
+**Money columns are `Int` (INT4, max 2,147,483,647 UZS).** Every money input is capped at 2,000,000,000 by its Zod schema (payments, fees, expenses, payroll); do not raise a cap without moving the column to `BigInt`.
+
+**Differences from SQLite that the code now accounts for:** a unique violation aborts the surrounding transaction (duplicate-safe inserts use `createMany({ skipDuplicates })`); `contains` is case-sensitive (free-text search on raw columns uses `mode: "insensitive"`); transactions run truly in parallel (receipt numbers are allocated under a transaction-scoped advisory lock, `pg_advisory_xact_lock`, which is the only raw SQL in `src`).
+
+### Tests
+
+```bash
+pnpm lint && pnpm typecheck
+pnpm test            # unit tests; the 11 database test files run when TEST_DATABASE_URL is set, otherwise they are skipped (a warning says so)
+pnpm build
+```
+
+`pnpm test` with Postgres running (`pnpm db:up`): 37 files, 514 tests. Each database test file creates its own schema in `ziyora_test` and drops it afterwards, so the real data is never touched. Needs a live Postgres: `pnpm test` (database files), `pnpm db:migrate`, `pnpm create-admin`, `pnpm db:seed:demo`, `pnpm smoke`, the `scripts/e2e-*.cjs` files. Needs no database: `pnpm lint`, `pnpm typecheck`, the unit tests, and `pnpm build` (with any `DATABASE_URL` value).
 
 ## Create the first admin
 
@@ -189,7 +230,8 @@ Both are ignored when `NODE_ENV=production`; the route does not exist there.
 
 | Name | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Prisma connection string (`file:./dev.db` for SQLite) |
+| `DATABASE_URL` | PostgreSQL connection string (`postgresql://USER:PASSWORD@HOST:5432/DB?schema=public`) |
+| `TEST_DATABASE_URL` | Only for `pnpm test`: a Postgres database where the tests create and drop throw-away schemas. Empty = database tests are skipped |
 | `AUTH_SECRET` | Signs session tokens. Required. |
 | `AUTH_TRUST_HOST` | `true` behind a proxy / on localhost |
 | `SEED_ADMIN_PHONE`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Used only by `pnpm create-admin` |
@@ -282,7 +324,7 @@ curl -X POST -H "x-cron-secret: $CRON_SECRET" https://your-site/api/cron/billing
   sees only their groups' totals, never voids or adjusts; a student reads only their own. Checked in every action, route and page loader (`src/lib/permissions.ts`).
 - **Stored columns**: `Invoice.paidAmount` and base `status` (PAID / PARTIAL / UNPAID) are kept in sync by `reallocate()` so debtor queries stay cheap; `DUE_SOON` / `OVERDUE` are derived from dates. `Payment.status` is `ACTIVE` or `VOIDED`.
 - **Not built (marked TEZ KUNDA)**: online payments (Click, Payme, Uzum), receipt PDF/printing, Excel/CSV export, discounts and refunds, expenses / salaries / profit reports, freezing a student's billing, SMS and Telegram reminders.
-- **Tests**: `pnpm test` builds a throw-away SQLite database from the migrations for the money tests; `node scripts/e2e-step5-payments.cjs` drives the whole flow in a browser (dev server: it uses the fake clock and its own fixtures).
+- **Tests**: `pnpm test` builds a throw-away PostgreSQL schema from the migrations for the money tests (needs `TEST_DATABASE_URL`); `node scripts/e2e-step5-payments.cjs` drives the whole flow in a browser (dev server: it uses the fake clock and its own fixtures).
 
 ## Learning area and materials library (Step 6)
 

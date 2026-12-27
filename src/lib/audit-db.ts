@@ -17,7 +17,7 @@ export function auditWhere(f: AuditFilters): Prisma.AuditLogWhereInput {
   const from = dateKey(f.from), to = dateKey(f.to);
   if (from) and.push({ createdAt: { gte: rangeInstants(from, from).gte } });
   if (to) and.push({ createdAt: { lt: rangeInstants(to, to).lt } });
-  if (f.q?.trim()) { const q = f.q.trim().slice(0, 80); and.push({ OR: [{ action: { contains: q } }, { entityId: { contains: q } }, { entityType: { contains: q } }, { metadata: { contains: q } }, { actor: { nameSearch: { contains: normalizeSearch(q) } } }] }); }
+  if (f.q?.trim()) { const q = f.q.trim().slice(0, 80); and.push({ OR: [{ action: { contains: q, mode: "insensitive" } }, { entityId: { contains: q, mode: "insensitive" } }, { entityType: { contains: q, mode: "insensitive" } }, { metadata: { contains: q, mode: "insensitive" } }, { actor: { nameSearch: { contains: normalizeSearch(q) } } }] }); }
   return and.length ? { AND: and } : {};
 }
 export async function listAudit(f: AuditFilters) {

@@ -1,13 +1,11 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const revalidateTag = vi.fn();
 vi.mock("next/cache", () => ({ revalidateTag, unstable_cache: (fn: unknown) => fn }));
-const file = path.join(os.tmpdir(), `center-cache-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("center-cache");
+process.env.DATABASE_URL = testDb.url;
 let C: typeof import("./center-profile"), db: typeof import("./db")["db"], AT: typeof import("./attention");
 let adminId = "", teacherId = "";
 
@@ -17,7 +15,7 @@ beforeAll(async () => {
   adminId = (await db.user.create({ data: { role: "ADMIN", fullName: "A", nameSearch: "a", phone: "+998909990001", passwordHash: "x" } })).id;
   teacherId = (await db.user.create({ data: { role: "TEACHER", fullName: "T", nameSearch: "t", phone: "+998909990002", passwordHash: "x" } })).id;
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("center profile cache", () => {
   it("saving the profile revalidates the 'center' tag so the landing page shows the new name", async () => {

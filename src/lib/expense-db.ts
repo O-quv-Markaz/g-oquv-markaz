@@ -147,7 +147,7 @@ export function expenseWhere(f: ExpenseFilters) {
   if (f.category) and.push({ categoryId: f.category });
   if (f.method && (EXPENSE_METHODS as readonly string[]).includes(f.method)) and.push({ method: f.method });
   if (f.status === "ACTIVE" || f.status === "VOIDED") and.push({ status: f.status });
-  if (f.q?.trim()) { const q = f.q.trim().slice(0, 80); and.push({ OR: [{ payee: { contains: q } }, { note: { contains: q } }] }); }
+  if (f.q?.trim()) { const q = f.q.trim().slice(0, 80); and.push({ OR: [{ payee: { contains: q, mode: "insensitive" } }, { note: { contains: q, mode: "insensitive" } }] }); }
   return and.length ? { AND: and } : {};
 }
 const select = { id: true, date: true, amount: true, payee: true, method: true, note: true, attachmentPath: true, status: true, voidReason: true, payrollStatementId: true, createdAt: true, category: { select: { id: true, key: true, name: true } }, createdBy: { select: { fullName: true } } } as const;

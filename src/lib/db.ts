@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 
 /**
- * SQLite (development) has a single writer: with several connections two concurrent writes fight over the file lock and
- * one fails after 5 s. One connection makes concurrent requests queue inside Prisma instead. PostgreSQL URLs are untouched.
+ * PostgreSQL is the only supported database (Step 2B). The `file:` branch below is a leftover from the SQLite days
+ * and does nothing for a postgresql:// URL; it is kept only so an old local .env fails with Prisma's own clear error.
  */
 function datasourceUrl(): string | undefined {
   const url = process.env.DATABASE_URL;

@@ -1,7 +1,5 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import bcrypt from "bcryptjs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -9,8 +7,8 @@ vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unkn
 // the adapter is real (simulator: no token) except sendMessage can be told to fail, to test retries
 const control = { fail: false, blocked: false };
 vi.mock("./telegram", async (orig) => { const a = await orig<typeof import("./telegram")>(); return { ...a, sendMessage: async (...x: Parameters<typeof a.sendMessage>) => (control.fail ? { status: "FAILED" as const, error: "telegram 500", blocked: control.blocked } : a.sendMessage(...x)) }; });
-const file = path.join(os.tmpdir(), `tg-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`; delete process.env.TELEGRAM_BOT_TOKEN;
+const testDb = createTestSchema("tg");
+process.env.DATABASE_URL = testDb.url; delete process.env.TELEGRAM_BOT_TOKEN;
 type Db = typeof import("./db")["db"];
 let db: Db, Bot: typeof import("./telegram-bot"), Link: typeof import("./telegram-link"), Out: typeof import("./outbox"), Reset: typeof import("./password-reset"), W: typeof import("./warnings"), Core: typeof import("./telegram-core"), Users: typeof import("./users-admin"), NS: typeof import("./notify-settings"), Notif: typeof import("./notifications");
 let n = 0; const phoneOf = () => `+99890960${String(++n).padStart(4, "0")}`;
@@ -31,7 +29,7 @@ beforeAll(async () => {
   db = (await import("./db")).db; Bot = await import("./telegram-bot"); Link = await import("./telegram-link"); Out = await import("./outbox"); Reset = await import("./password-reset"); W = await import("./warnings"); Core = await import("./telegram-core"); Users = await import("./users-admin"); NS = await import("./notify-settings"); Notif = await import("./notifications");
   admin = await mk("ADMIN", "Admin"); teacher = await mk("TEACHER", "Teacher"); other = await mk("TEACHER", "Other Teacher");
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("phone verification through the bot", () => {
   it("the right contact verifies the phone and links the chat; the token works once", async () => {

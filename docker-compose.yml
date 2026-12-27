@@ -1,0 +1,25 @@
+# Local PostgreSQL for development (Step 2B).  Start: pnpm db:up   Stop: pnpm db:down   (data stays in the named volume)
+# Credentials below are for LOCAL development only; production uses its own managed database and a strong password.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ziyora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ziyora
+      POSTGRES_PASSWORD: ziyora_dev
+      POSTGRES_DB: ziyora_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - ziyora_pgdata:/var/lib/postgresql/data
+      # creates the second database used by `pnpm test` (TEST_DATABASE_URL) the first time the volume is created
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ziyora -d ziyora_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ziyora_pgdata:

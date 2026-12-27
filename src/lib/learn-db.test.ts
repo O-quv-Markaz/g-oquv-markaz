@@ -1,13 +1,11 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseVocabPaste } from "./learn-validation";
 
 /** Visibility, entitlement, progress and streak against a real (throw-away) SQLite database built from the migrations. */
-const file = path.join(os.tmpdir(), `learn-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("learn");
+process.env.DATABASE_URL = testDb.url;
 
 type U = { id: string; role: string; status: string; fullName: string };
 let db: typeof import("./db")["db"];
@@ -20,7 +18,7 @@ beforeAll(async () => {
   execSync("pnpm exec prisma migrate deploy", { env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL }, stdio: "pipe" });
   db = (await import("./db")).db; A = await import("./content-access"); V = await import("./learn-views");
 });
-afterAll(async () => { await db.$disconnect(); for (const s of ["", "-journal"]) fs.rmSync(file + s, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 const user = async (role: string) => { n++; return (await db.user.create({ data: { role, fullName: `${role} ${n}`, phone: `+9989000${String(n).padStart(5, "0")}`, passwordHash: "x", status: "ACTIVE" } })) as unknown as U; };
 const group = (teacherId: string | null, name = `G${++n}`) => db.group.create({ data: { name, teacherId, startDate: at("2026-01-01"), status: "ACTIVE" } });

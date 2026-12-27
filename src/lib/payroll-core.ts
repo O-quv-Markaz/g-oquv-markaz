@@ -115,7 +115,7 @@ export const teacherMaySee = (status: string) => status === "APPROVED" || status
 export const EXPENSE_METHODS = ["CASH", "CARD", "BANK_TRANSFER", "OTHER"] as const;
 export type ExpenseIssue = "amountInvalid" | "dateInvalid" | "dateFuture" | "methodInvalid" | "categoryRequired";
 export function validateExpense(e: { amount: number; date: string; method: string; categoryId: string }, today: string): ExpenseIssue | null {
-  if (!Number.isInteger(e.amount) || e.amount <= 0 || e.amount > 100_000_000_000) return "amountInvalid";
+  if (!Number.isInteger(e.amount) || e.amount <= 0 || e.amount > 2_000_000_000) return "amountInvalid";
   if (!isYmd(e.date)) return "dateInvalid";
   if (e.date > today) return "dateFuture";
   if (!(EXPENSE_METHODS as readonly string[]).includes(e.method)) return "methodInvalid";

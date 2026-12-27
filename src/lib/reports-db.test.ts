@@ -1,11 +1,9 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { createTestSchema } from "../test/test-db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const file = path.join(os.tmpdir(), `reports-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("reports");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db, R: typeof import("./report-db"), AT: typeof import("./attention"), AU: typeof import("./audit-db"), AD: typeof import("./audit");
 let n = 0;
@@ -37,7 +35,7 @@ beforeAll(async () => {
   await pay("2027-03-10T10:00:00Z", 999999, "CASH", 3, "VOIDED");
   await db.invoice.create({ data: { enrollmentId: (await db.enrollment.findFirstOrThrow({ where: { studentId: b.id } })).id, studentId: b.id, groupId: g1.id, periodStart: "2027-01-01", periodEnd: "2027-01-31", dueDate: "2027-01-01", amount: 400000, originalAmount: 400000, paidAmount: 0, status: "UNPAID" } });
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("report authorization and scope", () => {
   it("finance is admin only; a teacher gets attendance, students and learning for their OWN groups", async () => {

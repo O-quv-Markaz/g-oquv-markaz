@@ -1,13 +1,13 @@
-// Dev: SQLite. For production switch `provider` to "postgresql" and set DATABASE_URL.
-// The schema deliberately avoids enums, scalar lists and Json so it is valid on both.
-// Enum-like string columns are validated with Zod (src/lib/enums.ts).
+// PostgreSQL (development with docker-compose.yml, production on any managed Postgres). Set DATABASE_URL in .env.
+// The schema deliberately avoids enums, scalar lists and Json; enum-like string columns are validated with Zod (src/lib/enums.ts).
+// Money columns are Int (INT4, max 2,147,483,647 UZS): every money input is capped at 2,000,000,000 by its Zod schema.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -29,7 +29,7 @@ model User {
   address               String?
   guardianPhone         String?
   interests             String    @default("[]") // JSON array (portable)
-  preferredLocale       String    @default("en")
+  preferredLocale       String    @default("uz")
   preferredTheme        String    @default("light") // light | dark
   qrToken               String    @unique @default(cuid()) // personal QR payload (Step 4)
   points                Int       @default(0)

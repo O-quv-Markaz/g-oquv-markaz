@@ -1,12 +1,12 @@
 import { execSync } from "node:child_process";
+import { createTestSchema } from "../test/test-db";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn() }));
-const file = path.join(os.tmpdir(), `payroll-test-${process.pid}-${Date.now()}.db`);
-process.env.DATABASE_URL = `file:${file}`;
+const testDb = createTestSchema("payroll");
+process.env.DATABASE_URL = testDb.url;
 type Db = typeof import("./db")["db"];
 let db: Db, P: typeof import("./payroll-db"), X: typeof import("./expense-db"), A: typeof import("./accounting-db");
 let n = 0;
@@ -37,7 +37,7 @@ beforeAll(async () => {
   await db.holiday.create({ data: { name: "H", startDate: "2027-03-15", endDate: "2027-03-15", createdById: admin.id } });
   await db.lessonException.create({ data: { groupId: g1.id, scheduleId: g1.schedule[0].id, lessonDate: "2027-03-22", type: "CANCELLED", reason: "sick", createdById: admin.id } });
 });
-afterAll(async () => { await db.$disconnect(); for (const x of ["", "-journal"]) fs.rmSync(file + x, { force: true }); });
+afterAll(async () => { await db.$disconnect(); await testDb.drop(); });
 
 describe("pay configuration", () => {
   it("admin only; validated; effective-dated", async () => {

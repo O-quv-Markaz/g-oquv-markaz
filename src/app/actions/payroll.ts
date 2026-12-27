@@ -10,7 +10,7 @@ import { localDateKey } from "@/lib/schedule";
 const id = z.string().min(1).max(60);
 const bad = { ok: false as const, code: "invalid" as const };
 const noAuth = { ok: false as const, code: "forbidden" as const };
-const money = z.union([z.number().int().min(0).max(100_000_000_000), z.null()]);
+const money = z.union([z.number().int().min(0).max(2_000_000_000), z.null()]);
 
 /** The percentage is entered as "12.5" (%) and stored as basis points. */
 export async function addPayConfigAction(teacherId: unknown, input: unknown) {
@@ -24,7 +24,7 @@ export async function addPayConfigAction(teacherId: unknown, input: unknown) {
 export async function calculatePayrollAction(month: unknown) { const u = await adminActor(); const m = z.string().max(7).safeParse(month); return !u ? noAuth : m.success ? calculateMonth(u, m.data, getNow()) : bad; }
 export async function addAdjustmentAction(statementId: unknown, amount: unknown, reason: unknown) {
   const u = await adminActor(); if (!u) return noAuth;
-  const s = id.safeParse(statementId), a = z.number().int().min(-100_000_000_000).max(100_000_000_000).safeParse(amount), r = z.string().max(200).safeParse(reason);
+  const s = id.safeParse(statementId), a = z.number().int().min(-2_000_000_000).max(2_000_000_000).safeParse(amount), r = z.string().max(200).safeParse(reason);
   return s.success && a.success && r.success ? addAdjustment(u, s.data, a.data, r.data) : bad;
 }
 export async function removeAdjustmentAction(adjustmentId: unknown) { const u = await adminActor(); const a = id.safeParse(adjustmentId); return !u ? noAuth : a.success ? removeAdjustment(u, a.data) : bad; }
