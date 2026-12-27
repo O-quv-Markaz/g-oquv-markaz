@@ -37,7 +37,7 @@ function fakeFetch(b: Behaviour) {
   return { f, log };
 }
 const option = (kind: string, k: number) => ({ kind, text: `variant ${k} ${kind}`, imagePrompt: `scene ${k} ${kind}`, note: kind === "CORRECT" ? "" : `differs in ${kind.toLowerCase()}` });
-const itemJson = (index: number) => ({ index, question: "Which picture matches the sentence?", options: [option("CORRECT", 1), option("PLACE", 2), option("TIME", 3), option("ACTION", 4)] });
+const itemJson = (index: number) => ({ index, question: "Which picture matches the sentence?", scenePrompt: `big scene of sentence ${index}`, options: [option("CORRECT", 1), option("PLACE", 2), option("TIME", 3), option("ACTION", 4)] });
 const gem = (obj: unknown) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof obj === "string" ? obj : JSON.stringify(obj) }] } }] }), { status: 200 });
 const good = (idx: number[]) => gem({ character: "A boy with a red cap and a blue coat", items: idx.map(itemJson) });
 let okImage: Response;
@@ -146,31 +146,42 @@ describe("choosing the sentences", () => {
 
   describe("pictures from Cloudflare", () => {
     it("shows progress, stops on quota with the rest waiting, and continues later", async () => {
-      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ total: 8, done: 0, pending: 8 });
+      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ total: 10, done: 0, pending: 10 });
       const lim = fakeFetch({ images: (call) => call <= 3 ? okImage.clone() : quota() });
       const r = await P.generateImagesStep(who(admin), ex, { concurrency: 1 }, { fetch: lim.f });
-      expect(r).toMatchObject({ ok: true, stop: "quota", progress: { done: 3, failed: 0, pending: 5, total: 8 } });
+      expect(r).toMatchObject({ ok: true, stop: "quota", progress: { done: 3, failed: 0, pending: 7, total: 10 } });
       expect(lim.log.headers[0]!.authorization).toBe("Bearer test-cf-token");
       expect(lim.log.urls[0]).toContain("@cf/black-forest-labs/flux-1-schnell"); expect(lim.log.urls[0]).not.toContain("test-cf-token");
       const prompt = JSON.parse(lim.log.bodies[0]!).prompt as string;
-      expect(prompt).toContain("A boy with a red cap"); expect(prompt).toContain("flat cartoon illustration, bright colors, simple background, no text, no words, no letters");
+      expect(prompt).toContain("A boy with a red cap"); expect(prompt).toContain("big scene of sentence 0"); // the sentence scene is drawn first expect(prompt).toContain("flat cartoon illustration, bright colors, simple background, no text, no words, no letters");
       const ok = fakeFetch({});
       const r2 = await P.generateImagesStep(who(admin), ex, { concurrency: 2 }, { fetch: ok.f });
-      expect(r2).toMatchObject({ ok: true, stop: "done", progress: { done: 8, pending: 0 } });
-      expect(ok.log.images).toBe(5); // only the missing ones were drawn
+      expect(r2).toMatchObject({ ok: true, stop: "done", progress: { done: 10, pending: 0 } });
+      expect(ok.log.images).toBe(7); // only the missing ones were drawn
     });
     it("a failed picture is listed and comes back with 'continue'; a single picture can be redrawn", async () => {
       const first = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!.options[0]!;
       const f = fakeFetch({ images: () => new Response(JSON.stringify({ success: false, errors: [{ code: 3030, message: "flagged" }] }), { status: 400 }) });
       expect(await P.regenerateOption(who(admin), first.id, { fetch: f.f })).toMatchObject({ ok: false, code: "failed" });
-      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ done: 7, failed: 1, failedIds: [first.id] });
+      expect(await P.imageProgress(who(admin), ex)).toMatchObject({ done: 9, failed: 1, failedIds: [first.id] });
       expect(await P.generateImagesStep(who(admin), ex, {}, { fetch: fakeFetch({}).f })).toMatchObject({ stop: "done", progress: { failed: 1 } }); // not retried unless asked
-      expect(await P.generateImagesStep(who(admin), ex, { retry: true }, { fetch: fakeFetch({}).f })).toMatchObject({ stop: "done", progress: { done: 8, failed: 0 } });
+      expect(await P.generateImagesStep(who(admin), ex, { retry: true }, { fetch: fakeFetch({}).f })).toMatchObject({ stop: "done", progress: { done: 10, failed: 0 } });
       const before = (await db.pictureOption.findUniqueOrThrow({ where: { id: first.id } })).imageKey!;
       expect((await P.regenerateOption(who(admin), first.id, { fetch: fakeFetch({}).f })).ok).toBe(true);
       const after = (await db.pictureOption.findUniqueOrThrow({ where: { id: first.id } })).imageKey!;
       expect(after).not.toBe(before); expect(fs.existsSync(path.join(storageDir, before))).toBe(false); expect(fs.existsSync(path.join(storageDir, after))).toBe(true);
       expect(after).toMatch(/^ps\/.+\.webp$/);
+    });
+    it("every sentence has its own big picture, a fifth one, different from all four variants; it can be redrawn", async () => {
+      const item = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!;
+      const row = await db.pictureItem.findUniqueOrThrow({ where: { id: item.id }, include: { options: true } });
+      expect(row.sceneStatus).toBe("DONE"); expect(row.sceneKey).toMatch(/^ps\/.+\.webp$/);
+      expect(row.options.map((o) => o.imageKey)).not.toContain(row.sceneKey);
+      expect(row.scenePrompt).toBe("big scene of sentence 0");
+      expect(await P.regenerateScene(who(teacher), item.id)).toMatchObject({ ok: false, code: "forbidden" });
+      expect((await P.regenerateScene(who(admin), item.id, { fetch: fakeFetch({}).f })).ok).toBe(true);
+      const after = await db.pictureItem.findUniqueOrThrow({ where: { id: item.id } });
+      expect(after.sceneKey).not.toBe(row.sceneKey); expect(fs.existsSync(path.join(storageDir, row.sceneKey!))).toBe(false); expect(fs.existsSync(path.join(storageDir, after.sceneKey!))).toBe(true);
     });
     it("the admin can correct the text of a variant; a teacher cannot", async () => {
       const o = (await P.getExerciseAdmin(who(admin), ex))!.items[0]!.options[1]!;
@@ -207,6 +218,10 @@ describe("choosing the sentences", () => {
       expect(await P.readOptionImage(who(admin), opt.id)).not.toBeNull();
       expect(await P.readOptionImage(who(s1), opt.id)).not.toBeNull();
       expect(await P.readItemImage(who(s1), item.id)).not.toBeNull();
+      const scene = fs.readFileSync(path.join(storageDir, (await db.pictureItem.findUniqueOrThrow({ where: { id: item.id } })).sceneKey!));
+      const right = await db.pictureOption.findFirstOrThrow({ where: { itemId: item.id, isCorrect: true } });
+      expect(Buffer.compare((await P.readItemImage(who(s1), item.id))!, scene)).toBe(0); // the hero is the scene picture, not the right answer's picture
+      expect(right.imageKey).not.toBe((await db.pictureItem.findUniqueOrThrow({ where: { id: item.id } })).sceneKey);
       for (const u of [s2, s3, teacher, parent]) { expect(await P.readOptionImage(who(u), opt.id), u.role).toBeNull(); expect(await P.readItemImage(who(u), item.id)).toBeNull(); }
     });
     it("the page data never says which picture is right and never carries the book text", async () => {

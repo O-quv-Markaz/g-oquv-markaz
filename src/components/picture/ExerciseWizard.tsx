@@ -5,7 +5,7 @@ import { Check, Loader2, Pencil, Play, RefreshCw, Send, Sparkles, Square, Undo2,
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { confirmSentencesAction, deleteExerciseAction, editOptionAction, imageStepAction, makeVariantsAction, publishAction, regenerateOptionAction, toggleItemAction, unpublishAction } from "@/app/actions/picture-story";
+import { confirmSentencesAction, deleteExerciseAction, editOptionAction, imageStepAction, makeVariantsAction, publishAction, regenerateOptionAction, regenerateSceneAction, toggleItemAction, unpublishAction } from "@/app/actions/picture-story";
 import { Highlighted } from "@/components/picture/Highlighted";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
@@ -13,7 +13,7 @@ import { MAX_ITEMS } from "@/lib/picture-core";
 import { cn } from "@/lib/utils";
 
 export interface WOption { id: string; order: number; kind: string; isCorrect: boolean; text: string; imagePrompt: string; note: string; imageStatus: string; imageError: string; imageVersion: number }
-export interface WItem { id: string; order: number; sentence: string; marks: { word: string; start: number; end: number }[]; selected: boolean; question: string; options: WOption[] }
+export interface WItem { id: string; order: number; sentence: string; marks: { word: string; start: number; end: number }[]; selected: boolean; question: string; scenePrompt: string; sceneStatus: string; sceneError: string; sceneVersion: number; options: WOption[] }
 export interface WExercise { id: string; title: string; status: string; character: string; error: string; report: { words: number; sentences: number; picked: number; missing: string[]; foundWords: number }; groupIds: string[]; items: WItem[]; book: { title: string }; unit: number }
 export interface Keys { gemini: boolean; images: boolean }
 
@@ -132,8 +132,8 @@ function ImagesPanel({ ex, keys }: { ex: WExercise; keys: Keys }) {
   const t = useTranslations("ps.wiz");
   const te = useTranslations("ps");
   const router = useRouter();
-  const all = ex.items.flatMap((i) => i.options);
-  const [p, setP] = useState({ done: all.filter((o) => o.imageStatus === "DONE").length, failed: all.filter((o) => o.imageStatus === "FAILED").length, total: all.length });
+  const all = [...ex.items.map((i) => i.sceneStatus), ...ex.items.flatMap((i) => i.options.map((o) => o.imageStatus))]; // 5 pictures per sentence
+  const [p, setP] = useState({ done: all.filter((s) => s === "DONE").length, failed: all.filter((s) => s === "FAILED").length, total: all.length });
   const [running, setRunning] = useState(false), [note, setNote] = useState<string>();
   const stop = useRef(false);
   const complete = p.done === p.total;
@@ -219,6 +219,33 @@ function OptionCard({ o, editable }: { o: WOption; editable: boolean }) {
   );
 }
 
+/** The big picture of a sentence (its own scene), shown above the four variants. */
+function SceneCard({ i, editable }: { i: WItem; editable: boolean }) {
+  const t = useTranslations("ps.wiz");
+  const te = useTranslations("ps");
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function redraw() {
+    setBusy(true);
+    const r = await regenerateSceneAction(i.id);
+    setBusy(false);
+    if (r.ok) router.refresh(); else toast.error(te(errKey(r) as never));
+  }
+  return (
+    <div className="flex flex-col gap-2 overflow-hidden rounded-2xl ring-2 ring-primary sm:flex-row" data-testid={`ps-scene-${i.id}`}>
+      <div className="aspect-[4/3] w-full bg-surface-2 sm:w-64 sm:shrink-0">
+        {i.sceneStatus === "DONE"
+          ? <img src={`/api/picture-story/hero/${i.id}?v=${i.sceneVersion}`} alt={i.sentence} className="h-full w-full object-cover" loading="lazy" />
+          : <div className="grid h-full place-items-center p-3 text-center text-sm text-muted">{i.sceneStatus === "FAILED" ? <span className="font-semibold text-pink">{t("images.optFailed")}{i.sceneError ? `: ${i.sceneError}` : ""}</span> : <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{t("images.optPending")}</span>}</div>}
+      </div>
+      <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+        <div><p className="text-xs font-bold uppercase tracking-wide text-primary">{t("review.scene")}</p><p className="mt-1 text-sm text-muted">{i.scenePrompt}</p></div>
+        {editable && <div><button type="button" disabled={busy} onClick={() => void redraw()} className="inline-flex items-center gap-1 rounded-xl bg-surface-2 px-2.5 py-1.5 text-xs font-semibold ring-1 ring-line disabled:opacity-60" data-testid={`ps-redraw-scene-${i.id}`}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : <RefreshCw className="h-3.5 w-3.5" />}{t("option.redraw")}</button></div>}
+      </div>
+    </div>
+  );
+}
+
 function ReviewList({ ex }: { ex: WExercise }) {
   const t = useTranslations("ps.wiz");
   const editable = ex.status === "DRAFT";
@@ -229,6 +256,7 @@ function ReviewList({ ex }: { ex: WExercise }) {
         <section key={i.id} className="card space-y-3 p-5" data-testid={`ps-item-${i.order}`}>
           <p className="text-sm font-bold text-muted">{t("review.sentence", { n: i.order + 1 })}</p>
           <Highlighted text={i.sentence} marks={i.marks} className="text-lg" />
+          <SceneCard i={i} editable={editable} />
           <p className="text-sm text-muted">{i.question}</p>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{i.options.map((o) => <OptionCard key={o.id} o={o} editable={editable} />)}</div>
         </section>
@@ -243,7 +271,7 @@ function PublishPanel({ ex, groups }: { ex: WExercise; groups: { id: string; nam
   const router = useRouter();
   const [pending, start] = useTransition();
   const [pick, setPick] = useState<string[]>(ex.groupIds);
-  const ready = ex.items.every((i) => i.options.length === 4 && i.options.every((o) => o.imageStatus === "DONE"));
+  const ready = ex.items.every((i) => i.sceneStatus === "DONE" && i.options.length === 4 && i.options.every((o) => o.imageStatus === "DONE"));
   const published = ex.status === "PUBLISHED";
   const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   function go(fn: () => Promise<{ ok: boolean }>, okMsg: string) {

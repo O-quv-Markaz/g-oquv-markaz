@@ -47,6 +47,12 @@ export async function regenerateOptionAction(optionId: unknown) {
   if (!rateLimit(`picture-regen:${u.id}`, 40, 10 * 60_000).ok) return { ok: false as const, code: "failed" as const, message: "rateLimited" };
   return done(await P.regenerateOption(u, i.data));
 }
+export async function regenerateSceneAction(itemId: unknown) {
+  const u = await adminActor(), i = id.safeParse(itemId);
+  if (!u || !i.success) return bad;
+  if (!rateLimit(`picture-regen:${u.id}`, 40, 10 * 60_000).ok) return { ok: false as const, code: "failed" as const, message: "rateLimited" };
+  return done(await P.regenerateScene(u, i.data));
+}
 export async function editOptionAction(optionId: unknown, patch: unknown) {
   const u = await adminActor(), i = id.safeParse(optionId);
   const p = z.object({ text: z.string().max(240).optional(), imagePrompt: z.string().max(500).optional(), note: z.string().max(200).optional() }).safeParse(patch);

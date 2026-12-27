@@ -4278,7 +4278,8 @@
       },
       "review": {
         "character": "Hero description",
-        "sentence": "Sentence {n}"
+        "sentence": "Sentence {n}",
+        "scene": "Sentence picture (the student sees this first)"
       },
       "publish": {
         "published": "Published",

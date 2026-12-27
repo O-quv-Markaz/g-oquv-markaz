@@ -4278,7 +4278,8 @@
       },
       "review": {
         "character": "Qahramon tavsifi",
-        "sentence": "{n}-gap"
+        "sentence": "{n}-gap",
+        "scene": "Gap rasmi (o‘quvchi avval shuni ko‘radi)"
       },
       "publish": {
         "published": "Chiqarilgan",

@@ -111,6 +111,8 @@ export async function confirmSentences(user: U, exerciseId: string) {
 async function removeExerciseFiles(exerciseId: string) {
   const opts = await db.pictureOption.findMany({ where: { item: { exerciseId }, imageKey: { not: null } }, select: { imageKey: true } });
   for (const o of opts) if (o.imageKey) await deletePictureImage(o.imageKey);
+  const scenes = await db.pictureItem.findMany({ where: { exerciseId, sceneKey: { not: null } }, select: { sceneKey: true } });
+  for (const i of scenes) if (i.sceneKey) await deletePictureImage(i.sceneKey);
 }
 
 export async function makeVariants(user: U, exerciseId: string, deps: Deps = {}) {
@@ -131,7 +133,7 @@ export async function makeVariants(user: U, exerciseId: string, deps: Deps = {})
     ...e.items.flatMap((it, index) => {
       const v = r.items.get(index)!;
       return [
-        db.pictureItem.update({ where: { id: it.id }, data: { question: v.question } }),
+        db.pictureItem.update({ where: { id: it.id }, data: { question: v.question, scenePrompt: v.scenePrompt, sceneKey: null, sceneStatus: "PENDING", sceneError: "", sceneVersion: 0 } }),
         db.pictureOption.createMany({ data: v.options.map((o, k) => ({ itemId: it.id, order: k, kind: o.kind, isCorrect: o.kind === "CORRECT", text: o.text, imagePrompt: o.imagePrompt, note: o.note })) }),
       ];
     }),
@@ -145,9 +147,14 @@ export async function makeVariants(user: U, exerciseId: string, deps: Deps = {})
 export interface Progress { total: number; done: number; failed: number; pending: number; failedIds: string[] }
 export async function imageProgress(user: U, exerciseId: string): Promise<Progress | null> {
   if (!isAdmin(user)) return null;
-  const opts = await db.pictureOption.findMany({ where: { item: { exerciseId } }, select: { id: true, imageStatus: true } });
-  const count = (s: string) => opts.filter((o) => o.imageStatus === s).length;
-  return { total: opts.length, done: count("DONE"), failed: count("FAILED"), pending: opts.length - count("DONE") - count("FAILED"), failedIds: opts.filter((o) => o.imageStatus === "FAILED").map((o) => o.id) };
+  // every sentence has 5 pictures: its own scene and the 4 variants
+  const [opts, items] = await Promise.all([
+    db.pictureOption.findMany({ where: { item: { exerciseId } }, select: { id: true, imageStatus: true } }),
+    db.pictureItem.findMany({ where: { exerciseId }, select: { id: true, sceneStatus: true } }),
+  ]);
+  const all = [...opts.map((o) => ({ id: o.id, s: o.imageStatus })), ...items.map((i) => ({ id: i.id, s: i.sceneStatus }))];
+  const count = (st: string) => all.filter((x) => x.s === st).length;
+  return { total: all.length, done: count("DONE"), failed: count("FAILED"), pending: all.length - count("DONE") - count("FAILED"), failedIds: all.filter((x) => x.s === "FAILED").map((x) => x.id) };
 }
 
 /** A real picture only: sharp refuses anything else. Stored small (webp, at most 768 px) to keep the disk and the phones light. */
@@ -158,24 +165,53 @@ async function storePicture(exerciseId: string, optionId: string, version: numbe
   return key;
 }
 
-async function drawOne(exerciseId: string, character: string, o: { id: string; imagePrompt: string; imageKey: string | null; imageVersion: number }, deps: Deps): Promise<{ status: "DONE" | "FAILED" | "QUOTA" | "NOKEY"; message?: string }> {
-  const r: ImageResult = await generateImage(buildImagePrompt(character, o.imagePrompt), deps.fetch);
+/** One picture to draw: a variant of a sentence ("option") or the big scene of the sentence ("scene"). */
+interface Slot { kind: "option" | "scene"; id: string; prompt: string; key: string | null; version: number }
+async function setSlot(slot: Pick<Slot, "kind" | "id">, d: { status?: string; error?: string; key?: string; version?: number }) {
+  if (slot.kind === "option") await db.pictureOption.update({ where: { id: slot.id }, data: { ...(d.status && { imageStatus: d.status }), ...(d.error !== undefined && { imageError: d.error }), ...(d.key && { imageKey: d.key }), ...(d.version !== undefined && { imageVersion: d.version }) } });
+  else await db.pictureItem.update({ where: { id: slot.id }, data: { ...(d.status && { sceneStatus: d.status }), ...(d.error !== undefined && { sceneError: d.error }), ...(d.key && { sceneKey: d.key }), ...(d.version !== undefined && { sceneVersion: d.version }) } });
+}
+
+async function drawOne(exerciseId: string, character: string, o: Slot, deps: Deps): Promise<{ status: "DONE" | "FAILED" | "QUOTA" | "NOKEY"; message?: string }> {
+  const r: ImageResult = await generateImage(buildImagePrompt(character, o.prompt), deps.fetch);
   if (!r.ok) {
-    if (r.code === "quota") { await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); return { status: "QUOTA", message: r.message }; }
-    if (r.code === "noKey") { await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); return { status: "NOKEY", message: r.message }; }
-    await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "FAILED", imageError: r.message.slice(0, 200) } });
+    if (r.code === "quota") { await setSlot(o, { status: "PENDING" }); return { status: "QUOTA", message: r.message }; }
+    if (r.code === "noKey") { await setSlot(o, { status: "PENDING" }); return { status: "NOKEY", message: r.message }; }
+    await setSlot(o, { status: "FAILED", error: r.message.slice(0, 200) });
     return { status: "FAILED", message: r.message };
   }
   try {
-    const version = o.imageVersion + 1;
+    const version = o.version + 1;
     const key = await storePicture(exerciseId, o.id, version, r.image);
-    if (o.imageKey) await deletePictureImage(o.imageKey);
-    await db.pictureOption.update({ where: { id: o.id }, data: { imageKey: key, imageVersion: version, imageStatus: "DONE", imageError: "" } });
+    if (o.key) await deletePictureImage(o.key);
+    await setSlot(o, { key, version, status: "DONE", error: "" });
     return { status: "DONE" };
   } catch {
-    await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "FAILED", imageError: "not a valid picture" } });
+    await setSlot(o, { status: "FAILED", error: "not a valid picture" });
     return { status: "FAILED", message: "not a valid picture" };
   }
+}
+
+/** The next pictures still to draw, sentence by sentence: the scene first, then its four variants. */
+async function pendingSlots(exerciseId: string, take: number): Promise<Slot[]> {
+  const items = await db.pictureItem.findMany({
+    where: { exerciseId, OR: [{ sceneStatus: "PENDING" }, { options: { some: { imageStatus: "PENDING" } } }] },
+    orderBy: { order: "asc" }, take: take + 1,
+    select: { id: true, scenePrompt: true, sceneKey: true, sceneVersion: true, sceneStatus: true, options: { where: { imageStatus: "PENDING" }, orderBy: { order: "asc" }, select: { id: true, imagePrompt: true, imageKey: true, imageVersion: true } } },
+  });
+  const out: Slot[] = [];
+  for (const i of items) {
+    if (i.sceneStatus === "PENDING") out.push({ kind: "scene", id: i.id, prompt: i.scenePrompt, key: i.sceneKey, version: i.sceneVersion });
+    for (const o of i.options) out.push({ kind: "option", id: o.id, prompt: o.imagePrompt, key: o.imageKey, version: o.imageVersion });
+    if (out.length >= take) break;
+  }
+  return out.slice(0, take);
+}
+async function claim(o: Slot): Promise<boolean> {
+  const n = o.kind === "option"
+    ? await db.pictureOption.updateMany({ where: { id: o.id, imageStatus: "PENDING" }, data: { imageStatus: "RUNNING" } })
+    : await db.pictureItem.updateMany({ where: { id: o.id, sceneStatus: "PENDING" }, data: { sceneStatus: "RUNNING" } });
+  return n.count === 1;
 }
 
 export type StepStop = "done" | "quota" | "noKey" | "budget";
@@ -189,19 +225,22 @@ export async function generateImagesStep(user: U, exerciseId: string, opts: { re
   const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, character: true } });
   if (!e) return fail("notFound");
   if (e.status !== "DRAFT") return fail("wrongState");
-  if (opts.retry) await db.pictureOption.updateMany({ where: { item: { exerciseId }, imageStatus: { in: ["FAILED", "RUNNING"] } }, data: { imageStatus: "PENDING", imageError: "" } });
+  if (opts.retry) await db.$transaction([
+    db.pictureOption.updateMany({ where: { item: { exerciseId }, imageStatus: { in: ["FAILED", "RUNNING"] } }, data: { imageStatus: "PENDING", imageError: "" } }),
+    db.pictureItem.updateMany({ where: { exerciseId, sceneStatus: { in: ["FAILED", "RUNNING"] } }, data: { sceneStatus: "PENDING", sceneError: "" } }),
+  ]);
   const started = Date.now(), budget = opts.budgetMs ?? 40_000, conc = Math.max(1, opts.concurrency ?? 3);
   let stop: StepStop = "done";
   for (;;) {
     if (Date.now() - started > budget) { stop = "budget"; break; }
-    const batch = await db.pictureOption.findMany({ where: { item: { exerciseId }, imageStatus: "PENDING" }, orderBy: [{ item: { order: "asc" } }, { order: "asc" }], take: conc, select: { id: true, imagePrompt: true, imageKey: true, imageVersion: true } });
+    const batch = await pendingSlots(exerciseId, conc);
     if (batch.length === 0) break;
-    const claimed = [];
-    for (const o of batch) if ((await db.pictureOption.updateMany({ where: { id: o.id, imageStatus: "PENDING" }, data: { imageStatus: "RUNNING" } })).count === 1) claimed.push(o);
+    const claimed: Slot[] = [];
+    for (const o of batch) if (await claim(o)) claimed.push(o);
     if (claimed.length === 0) { stop = "budget"; break; } // somebody else is drawing them
     const res = await Promise.all(claimed.map((o) => drawOne(exerciseId, e.character, o, deps)));
     const hard = res.find((x) => x.status === "QUOTA" || x.status === "NOKEY");
-    if (hard) { stop = hard.status === "QUOTA" ? "quota" : "noKey"; for (const o of claimed.filter((_, i) => res[i]!.status !== "DONE" && res[i]!.status !== "FAILED")) await db.pictureOption.update({ where: { id: o.id }, data: { imageStatus: "PENDING" } }); break; }
+    if (hard) { stop = hard.status === "QUOTA" ? "quota" : "noKey"; for (const o of claimed.filter((_, i) => res[i]!.status !== "DONE" && res[i]!.status !== "FAILED")) await setSlot(o, { status: "PENDING" }); break; }
   }
   const progress = (await imageProgress(user, exerciseId))!;
   await audit({ actorId: user.id, action: "picture.images.step", entityType: "PictureExercise", entityId: exerciseId, metadata: { stop, done: progress.done, failed: progress.failed, total: progress.total } });
@@ -213,11 +252,25 @@ export async function regenerateOption(user: U, optionId: string, deps: Deps = {
   const o = await db.pictureOption.findUnique({ where: { id: optionId }, select: { id: true, imagePrompt: true, imageKey: true, imageVersion: true, item: { select: { exerciseId: true, exercise: { select: { status: true, character: true } } } } } });
   if (!o) return fail("notFound");
   if (o.item.exercise.status !== "DRAFT") return fail("wrongState");
-  const r = await drawOne(o.item.exerciseId, o.item.exercise.character, o, deps);
+  const r = await drawOne(o.item.exerciseId, o.item.exercise.character, { kind: "option", id: o.id, prompt: o.imagePrompt, key: o.imageKey, version: o.imageVersion }, deps);
   if (r.status === "QUOTA") return fail("quota", r.message);
   if (r.status === "NOKEY") return fail("noKey", r.message);
   if (r.status === "FAILED") return fail("failed", r.message);
   await audit({ actorId: user.id, action: "picture.image.regenerate", entityType: "PictureOption", entityId: optionId, metadata: { exerciseId: o.item.exerciseId } });
+  return { ok: true as const };
+}
+
+/** Draws the big picture of one sentence again. */
+export async function regenerateScene(user: U, itemId: string, deps: Deps = {}) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const i = await db.pictureItem.findUnique({ where: { id: itemId }, select: { id: true, exerciseId: true, scenePrompt: true, sceneKey: true, sceneVersion: true, exercise: { select: { status: true, character: true } } } });
+  if (!i) return fail("notFound");
+  if (i.exercise.status !== "DRAFT") return fail("wrongState");
+  const r = await drawOne(i.exerciseId, i.exercise.character, { kind: "scene", id: i.id, prompt: i.scenePrompt, key: i.sceneKey, version: i.sceneVersion }, deps);
+  if (r.status === "QUOTA") return fail("quota", r.message);
+  if (r.status === "NOKEY") return fail("noKey", r.message);
+  if (r.status === "FAILED") return fail("failed", r.message);
+  await audit({ actorId: user.id, action: "picture.scene.regenerate", entityType: "PictureItem", entityId: itemId, metadata: { exerciseId: i.exerciseId } });
   return { ok: true as const };
 }
 
@@ -239,10 +292,10 @@ export async function editOption(user: U, optionId: string, patch: { text?: stri
 // ================================================================ 5. publishing
 export async function publishExercise(user: U, exerciseId: string, groupIds: string[]) {
   if (!isAdmin(user)) return fail("forbidden");
-  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, items: { select: { options: { select: { imageStatus: true } } } } } });
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, items: { select: { sceneStatus: true, options: { select: { imageStatus: true } } } } } });
   if (!e) return fail("notFound");
   if (e.status !== "DRAFT") return fail("wrongState");
-  if (e.items.length === 0 || e.items.some((i) => i.options.length !== 4 || i.options.some((o) => o.imageStatus !== "DONE"))) return fail("notReady");
+  if (e.items.length === 0 || e.items.some((i) => i.sceneStatus !== "DONE" || i.options.length !== 4 || i.options.some((o) => o.imageStatus !== "DONE"))) return fail("notReady");
   const ids = [...new Set(groupIds)];
   if (ids.length === 0) return fail("noGroups");
   const groups = await db.group.findMany({ where: { id: { in: ids }, status: { not: "ARCHIVED" } }, select: { id: true } });
@@ -296,7 +349,7 @@ export async function getExerciseAdmin(user: U, id: string) {
   return {
     id: e.id, title: e.title, status: e.status, character: e.character, error: e.error, report: JSON.parse(e.report || "{}") as Report, groupIds: e.groups.map((g) => g.groupId),
     book: e.section.book, unit: e.section.unit, words: e.section.words,
-    items: e.items.map((i) => ({ id: i.id, order: i.order, sentence: i.sentence, marks: JSON.parse(i.marks) as Mark[], selected: i.selected, question: i.question, options: i.options.map((o) => ({ id: o.id, order: o.order, kind: o.kind, isCorrect: o.isCorrect, text: o.text, imagePrompt: o.imagePrompt, note: o.note, imageStatus: o.imageStatus, imageError: o.imageError, imageVersion: o.imageVersion })) })),
+    items: e.items.map((i) => ({ id: i.id, order: i.order, sentence: i.sentence, marks: JSON.parse(i.marks) as Mark[], selected: i.selected, question: i.question, scenePrompt: i.scenePrompt, sceneStatus: i.sceneStatus, sceneError: i.sceneError, sceneVersion: i.sceneVersion, options: i.options.map((o) => ({ id: o.id, order: o.order, kind: o.kind, isCorrect: o.isCorrect, text: o.text, imagePrompt: o.imagePrompt, note: o.note, imageStatus: o.imageStatus, imageError: o.imageError, imageVersion: o.imageVersion })) })),
   };
 }
 
@@ -372,8 +425,10 @@ export async function readOptionImage(user: U, optionId: string): Promise<Buffer
   if (!isAdmin(user) && !(await accessibleExercise(user, o.item.exerciseId))) return null;
   return readPictureImage(o.imageKey);
 }
-/** The big picture that goes with a sentence: the picture of the correct variant. */
+/** The big picture that goes with a sentence: its own scene picture (never the picture of the right variant). */
 export async function readItemImage(user: U, itemId: string): Promise<Buffer | null> {
-  const o = await db.pictureOption.findFirst({ where: { itemId, isCorrect: true }, select: { id: true } });
-  return o ? readOptionImage(user, o.id) : null;
+  const i = await db.pictureItem.findUnique({ where: { id: itemId }, select: { sceneKey: true, sceneStatus: true, exerciseId: true } });
+  if (!i?.sceneKey || i.sceneStatus !== "DONE") return null;
+  if (!isAdmin(user) && !(await accessibleExercise(user, i.exerciseId))) return null;
+  return readPictureImage(i.sceneKey);
 }

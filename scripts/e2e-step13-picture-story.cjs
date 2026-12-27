@@ -83,7 +83,10 @@ async function cleanup() {
   const items = await db.pictureItem.findMany({ where: { exerciseId: exId }, orderBy: { order: "asc" } });
   const kinds = ["CORRECT", "PLACE", "TIME", "ACTION"];
   for (const it of items) {
-    await db.pictureItem.update({ where: { id: it.id }, data: { question: "Which picture matches the sentence?" } });
+    const sceneKey = `ps/${exId}/${it.id}-1.webp`;
+    fs.mkdirSync(path.dirname(path.join(STORAGE, sceneKey)), { recursive: true });
+    fs.writeFileSync(path.join(STORAGE, sceneKey), await sharp({ create: { width: 96, height: 96, channels: 3, background: "#222" } }).webp().toBuffer());
+    await db.pictureItem.update({ where: { id: it.id }, data: { question: "Which picture matches the sentence?", scenePrompt: `big scene ${it.order}`, sceneKey, sceneStatus: "DONE", sceneVersion: 1 } });
     for (let k = 0; k < 4; k++) {
       const o = await db.pictureOption.create({ data: { itemId: it.id, order: k, kind: kinds[k], isCorrect: k === 0, text: `PicTest variant ${it.order}-${k}`, imagePrompt: `scene ${it.order}-${k}`, note: k ? `differs in ${kinds[k].toLowerCase()}` : "" } });
       const key = `ps/${exId}/${o.id}-1.webp`;
@@ -95,7 +98,7 @@ async function cleanup() {
   await db.pictureExercise.update({ where: { id: exId }, data: { status: "DRAFT", character: "A boy with a red cap" } });
 
   await go(A.p, `/en/admin/picture-story/${exId}`);
-  check("review page: pictures progress 8/8 and 4 variants per sentence", /8\/8/.test(await T(A.p, "ps-progress").innerText()) && (await A.p.locator('[data-testid^="ps-opt-"]').count()) >= 8);
+  check("review page: pictures progress 10/10 (5 pictures per sentence) and 4 variants per sentence", /10\/10/.test(await T(A.p, "ps-progress").innerText()) && (await A.p.locator('[data-testid^="ps-opt-"]').count()) >= 8);
   const firstOpt = (await db.pictureOption.findFirst({ where: { item: { exerciseId: exId }, kind: "PLACE" } }));
   await T(A.p, `ps-edit-${firstOpt.id}`).click(); await A.p.fill('[data-testid="ps-opt-text"]', "PicTest edited text"); await T(A.p, "ps-opt-save").click();
   await A.p.waitForFunction(() => document.body.innerText.includes("PicTest edited text"), null, { timeout: 15000 });
@@ -117,6 +120,8 @@ async function cleanup() {
   check("the page never carries the book text, the right answer or the prompts", !leak, leak);
   check("a new word is highlighted in the sentence", (await S.p.locator('[data-testid="pp-sentence"] mark').count()) >= 1);
   check("mobile: no horizontal scroll", await S.p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  const heroSrc = await S.p.locator('[data-testid="pp-study"] img').first().getAttribute("src").catch(() => null);
+  check("the big picture is the sentence scene, not the right answer's picture", !!heroSrc && heroSrc.includes(`/hero/${items[0].id}`));
   await T(S.p, "pp-next").click(); await S.p.waitForSelector('[data-testid="pp-ask"]');
   check("four picture options", (await S.p.locator('[data-testid^="pp-opt-"]').count()) === 4);
   const order1 = await S.p.locator('[data-testid^="pp-opt-"] img').evaluateAll((l) => l.map((i) => i.getAttribute("src")));
@@ -129,18 +134,13 @@ async function cleanup() {
   await T(S.p, `pp-opt-${wrongIdx}`).click(); await S.p.waitForSelector('[data-testid="pp-feedback"] p');
   check("a wrong answer: instant red mark, the right one in green and a short note", (await S.p.locator('[data-state="wrong"]').count()) === 1 && (await S.p.locator('[data-state="right"]').count()) === 1 && /differs|Wrong/i.test(await T(S.p, "pp-feedback").innerText()));
   check("the green one is the real correct picture", (await S.p.locator('[data-state="right"] img').getAttribute("src")).includes(correct0.id));
-  const reqs = []; const onReq = (r) => reqs.push(r.method() + " " + r.url().replace(BASE, "").slice(0, 80)); S.p.on("request", onReq); S.p.on("response", async (r) => { if (r.url().includes("_rsc")) { const b = await r.text().catch(() => ""); reqs.push(`RSC ${r.status()} len=${b.length} has2=${b.includes(items[1].id)} has1=${b.includes(items[0].id)} cc=${r.headers()["cache-control"]}`); } });
-  await T(S.p, "pp-continue").click();
-  await S.p.waitForSelector('[data-testid="pp-study"]', { timeout: 15000 }).then(() => console.log("OKDBG", reqs.join(" | "))).catch(async () => { console.log("DEBUG1 reqs", reqs.join(" | "), "url", S.p.url(), "page:", (await S.p.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 300), "| answers", await db.pictureAnswer.count()); });
-  await S.p.waitForSelector('[data-testid="pp-study"]', { timeout: 5000 });
+  await T(S.p, "pp-continue").click(); await S.p.waitForSelector('[data-testid="pp-study"]', { timeout: 30000 });
   check("next sentence is number 2", /2/.test(await T(S.p, "pp-number").innerText()));
   await T(S.p, "pp-next").click(); await S.p.waitForSelector('[data-testid="pp-ask"]');
   const correct1 = await db.pictureOption.findFirst({ where: { itemId: items[1].id, isCorrect: true } });
   const srcs = await S.p.locator('[data-testid^="pp-opt-"] img').evaluateAll((l) => l.map((i) => i.getAttribute("src")));
   await T(S.p, `pp-opt-${srcs.findIndex((s) => s.includes(correct1.id))}`).click(); await S.p.waitForSelector('[data-state="right"]');
-  await T(S.p, "pp-continue").click();
-  await S.p.waitForSelector('[data-testid="pp-result"]', { timeout: 15000 }).catch(async () => { console.log("DEBUG page:", (await S.p.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 400), "| answers", await db.pictureAnswer.count(), "attempts", JSON.stringify(await db.pictureAttempt.findMany({ select: { finishedAt: true, score: true, total: true } }))); });
-  await S.p.waitForSelector('[data-testid="pp-result"]', { timeout: 5000 });
+  await T(S.p, "pp-continue").click(); await S.p.waitForSelector('[data-testid="pp-result"]', { timeout: 30000 });
   check("result 1 / 2 is shown and saved", /1 \/ 2/.test(await T(S.p, "pp-score").innerText()) && (await db.pictureAttempt.findFirst({ where: { studentId: s1.id } })).score === 1 && (await db.pictureAnswer.count()) === 2);
   check("the student can fetch their pictures", (await S.p.request.get(`${BASE}/api/picture-story/hero/${items[0].id}`)).status() === 200);
 

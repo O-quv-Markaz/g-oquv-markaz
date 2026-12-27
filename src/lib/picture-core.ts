@@ -223,14 +223,16 @@ const optionSchema = z.object({
 export const itemSchema = z.object({
   index: z.number().int().min(0),
   question: text(200),
+  /** The big picture of the sentence: its own scene, different from every variant picture. */
+  scenePrompt: text(500),
   options: z.array(optionSchema).length(4),
 }).superRefine((v, ctx) => {
   const right = v.options.filter((o) => o.kind === "CORRECT").length;
   if (right !== 1) ctx.addIssue({ code: "custom", message: `exactly one CORRECT option is required (got ${right})` });
   const texts = new Set(v.options.map((o) => o.text.toLowerCase()));
   if (texts.size !== 4) ctx.addIssue({ code: "custom", message: "the four option texts must differ" });
-  const prompts = new Set(v.options.map((o) => o.imagePrompt.toLowerCase()));
-  if (prompts.size !== 4) ctx.addIssue({ code: "custom", message: "the four image prompts must differ" });
+  const prompts = new Set([...v.options.map((o) => o.imagePrompt.toLowerCase()), v.scenePrompt.toLowerCase()]);
+  if (prompts.size !== 5) ctx.addIssue({ code: "custom", message: "the scene prompt and the four image prompts must all differ" });
 });
 export const variantsSchema = z.object({ character: text(600), items: z.array(z.unknown()) });
 export type VariantItem = z.infer<typeof itemSchema>;

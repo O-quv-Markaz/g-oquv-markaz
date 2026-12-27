@@ -83,7 +83,7 @@ describe("word list and book", () => {
 
 describe("what the language model returns", () => {
   const opt = (kind: string, n: number) => ({ kind, text: `text ${n}`, imagePrompt: `a picture ${n}`, note: "different" });
-  const item = (index: number) => ({ index, question: "Which picture matches?", options: [opt("CORRECT", 1), opt("PLACE", 2), opt("TIME", 3), opt("ACTION", 4)] });
+  const item = (index: number) => ({ index, question: "Which picture matches?", scenePrompt: `a big scene ${index}`, options: [opt("CORRECT", 1), opt("PLACE", 2), opt("TIME", 3), opt("ACTION", 4)] });
   it("accepts a valid reply", () => {
     const c = checkVariants({ character: "A boy with a red cap", items: [item(0), item(1)] }, [0, 1]);
     expect(c.character).toBe("A boy with a red cap"); expect([...c.good.keys()]).toEqual([0, 1]); expect(c.problems.size).toBe(0);
@@ -98,6 +98,13 @@ describe("what the language model returns", () => {
     expect(c.problems.get(4)).toMatch(/missing/);
     expect(checkVariants({ items: [] }, [0]).fatal).toBeTruthy();
     expect(checkVariants("nope", [0]).fatal).toBeTruthy();
+  });
+  it("every sentence needs its own scene picture, different from the four variants", () => {
+    const noScene = { ...item(1), scenePrompt: undefined };
+    const sameAsVariant = { ...item(2), scenePrompt: "A picture 2" }; // same as the second variant's prompt, ignoring case
+    const c = checkVariants({ character: "A girl", items: [item(0), noScene, sameAsVariant] }, [0, 1, 2]);
+    expect([...c.good.keys()]).toEqual([0]);
+    expect(c.problems.get(1)).toMatch(/scenePrompt/); expect(c.problems.get(2)).toMatch(/differ/);
   });
   it("accepts JSON wrapped in code fences and refuses text", () => {
     expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });

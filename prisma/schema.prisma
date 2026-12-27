@@ -1353,6 +1353,12 @@ model PictureItem {
   /// false = the admin unticked it; removed when the list is confirmed
   selected   Boolean         @default(true)
   question   String          @default("")
+  /// The big picture of the sentence (its own scene, not one of the four variants)
+  scenePrompt  String      @default("")
+  sceneKey     String?
+  sceneStatus  String      @default("PENDING")
+  sceneError   String      @default("")
+  sceneVersion Int         @default(0)
 
   options PictureOption[]
   answers PictureAnswer[]
