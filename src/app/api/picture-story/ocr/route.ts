@@ -50,8 +50,8 @@ export async function POST(req: Request) {
     if (total > MAX_TOTAL_BYTES) return NextResponse.json({ ok: false, code: "geminiTooLarge", detail: `the pictures together are ${Math.round(total / 1048576)} MB (at most ${MAX_TOTAL_BYTES / 1048576} MB per request)` }, { status: 413 });
   }
   const r = await readOcrPart(user, { ...p.data, images });
-  if (r.ok) return NextResponse.json({ ok: true, part: p.data.part, count: r.count, skipped: r.skipped, bookId: r.bookId });
+  if (r.ok) return NextResponse.json({ ok: true, part: p.data.part, count: r.count, warnings: r.warnings, bookId: r.bookId });
   const status = r.code === "quota" ? 429 : r.code === "forbidden" ? 403 : r.code === "geminiServer" || r.code === "geminiNetwork" ? 502 : 400;
   // `detail` is the error text Gemini gave (no secret in it: it is cleaned of anything like a key)
-  return NextResponse.json({ ok: false, code: r.code, detail: r.message?.slice(0, 400), pages: "pages" in r && Array.isArray(r.pages) ? r.pages.map((n: number) => p.data.from + n - 1) : undefined }, { status });
+  return NextResponse.json({ ok: false, code: r.code, detail: r.message?.slice(0, 400) }, { status });
 }

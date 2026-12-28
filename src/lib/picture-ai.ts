@@ -1,6 +1,6 @@
 import "server-only";
 import { checkVariants, extractJson, type VariantItem, type WordEntry } from "./picture-core";
-import { checkOcrStory, checkOcrWords, type OcrCheck, type OcrSentence } from "./picture-ocr";
+import { OCR_MIN_WORDS, OCR_MIN_WORDS_PER_PAGE, checkOcrStoryPage, checkOcrWordsPage, joinStoryPages, type OcrSentence, type PageKind, type PageRead } from "./picture-ocr";
 
 /**
  * The two outside services of the picture story. Keys are read from the server environment only and never leave this file
@@ -162,53 +162,103 @@ export async function generateImage(prompt: string, fetchImpl: Fetch = fetch): P
 
 
 // ================================================================ scanned books: Gemini vision reads the page pictures
+export interface PageWarning { page: number; kind: string; expected: string }
 export type OcrResult<T> =
-  | { ok: true; value: T; skipped: number[] }
-  | { ok: false; code: "noKey" | "quota" | "wrongPages" | "invalid" | "http"; message: string; pages?: number[]; kind?: GeminiKind };
+  | { ok: true; value: T; warnings: PageWarning[] }
+  | { ok: false; code: "noKey" | "quota" | "empty" | "invalid" | "http"; message: string; kind?: GeminiKind };
 
-const KINDS = 'classify EVERY picture: "WORD_LIST" (the list of new words of a unit), "STORY" (the reading text of a unit), "EXERCISE" (questions, tests, tasks) or "OTHER" (cover, contents, pictures only, blank)';
-function wordsInstructions(count: number, fix?: string): string {
-  return [
-    `You read ${count} scanned page picture${count > 1 ? "s" : ""} of an English vocabulary book (4000 Essential English Words). Reply with ONE JSON object and nothing else:`,
-    '{"pages": [{"page": number, "kind": "WORD_LIST"|"STORY"|"EXERCISE"|"OTHER"}], "words": [{"page": number, "word": string, "phonetic": string, "pos": string}]}',
-    "Rules:",
-    `- "pages": ${KINDS}. One entry per picture, "page" is the picture number (1 to ${count}).`,
-    '- "words": ONLY from pictures you classed as WORD_LIST. Every numbered headword of the list, in reading order, with "page" = the picture it is on.',
-    '- "word": the headword exactly as printed (letters only, no number). "phonetic": the transcription as printed (for example "/əˈraɪv/"), empty if there is none. "pos": the part of speech as printed (for example "v.", "n.", "adj."), empty if there is none.',
-    "- do NOT put words of a story, an exercise or a test into the list. Do not invent words. Do not translate.",
-    fix ? `Your last answer was refused: ${fix}. Answer again.` : "",
-  ].filter(Boolean).join("\n");
+const WORDS_RULES = [
+  "This is ONE scanned page from the WORD LIST of a unit of the vocabulary book 4000 Essential English Words.",
+  "On a WORD LIST page every new word (headword) is printed in BOLD. Beside each headword there is its phonetic transcription (for example /əˈraɪv/), usually its part of speech, a short definition and an example sentence.",
+  "Read the page and return EVERY bold headword, in reading order, from the top of the page to the bottom (a page normally has about 10 to 20 of them; look at every column and every block).",
+  "Take ONLY the bold headword itself. Never take a word from a definition or from an example sentence. Do not invent words. Do not translate.",
+];
+const STORY_RULES = [
+  "This is ONE scanned page of the reading story of a unit of the vocabulary book 4000 Essential English Words.",
+  "On a story page there is a title and then the story text. The new words of the unit are printed in BOLD (or in red) inside the text.",
+  "Read the text of the story and return EVERY sentence, in reading order, one entry per sentence. Skip the title, page numbers and any question, exercise or word list.",
+  "A sentence that starts on the previous page or goes on to the next page is returned as printed on this page (the pieces are joined later).",
+  "For every sentence give the words of THAT sentence that are printed in bold or red in \"bold\" (written as they stand in the sentence), or an empty list.",
+  "Do not invent anything. Do not translate. Do not put the title in a sentence.",
+];
+const KIND_RULE = '"kind": what you think this page is: "WORD_LIST", "STORY", "EXERCISE" (questions, tests, tasks) or "OTHER". This is only information: the teacher already knows which part this page belongs to, so ALWAYS read it as asked, whatever you think it is.';
+
+function wordsInstructions(fix?: string, hint?: string): string {
+  return [...WORDS_RULES, "Reply with ONE JSON object and nothing else:", '{"kind": "WORD_LIST", "words": [{"word": string, "phonetic": string, "pos": string}]}',
+    KIND_RULE, '"word": the headword as printed, letters only, no number. "phonetic": the transcription as printed, empty if there is none. "pos": the part of speech as printed (for example "v.", "n.", "adj."), empty if there is none.',
+    hint ?? "", fix ? `Your last answer was refused: ${fix}. Answer again.` : ""].filter(Boolean).join("\n");
 }
-function storyInstructions(count: number, fix?: string): string {
-  return [
-    `You read ${count} scanned page picture${count > 1 ? "s" : ""} of an English vocabulary book (4000 Essential English Words). Reply with ONE JSON object and nothing else:`,
-    '{"pages": [{"page": number, "kind": "WORD_LIST"|"STORY"|"EXERCISE"|"OTHER"}], "sentences": [{"page": number, "text": string, "bold": [string]}]}',
-    "Rules:",
-    `- "pages": ${KINDS}. One entry per picture, "page" is the picture number (1 to ${count}).`,
-    '- "sentences": ONLY from pictures you classed as STORY. Every sentence of the story text, in reading order, one entry per sentence, with "page" = the picture where the sentence STARTS. A sentence that continues on the next picture is joined into one entry. Do not include headings, page numbers, word lists, questions or tests.',
-    '- "text": the sentence exactly as printed (fix only line breaks and hyphenation at line ends). "bold": the words of THIS sentence that are printed in red or in bold type (new words of the unit), written as they stand in the sentence; empty list if none.',
-    "- do NOT put words from a WORD LIST, an exercise or a test into the sentences. Do not invent or translate anything.",
-    fix ? `Your last answer was refused: ${fix}. Answer again.` : "",
-  ].filter(Boolean).join("\n");
+function storyInstructions(fix?: string, hint?: string): string {
+  return [...STORY_RULES, "Reply with ONE JSON object and nothing else:", '{"kind": "STORY", "sentences": [{"text": string, "bold": [string]}]}',
+    KIND_RULE, '"text": the sentence exactly as printed (fix only line breaks and hyphenation at line ends).',
+    hint ?? "", fix ? `Your last answer was refused: ${fix}. Answer again.` : ""].filter(Boolean).join("\n");
+}
+
+type PageOk<T> = { ok: true; kind: PageKind; value: T[] };
+/**
+ * ONE page, ONE Gemini call (two pages are never mixed in a request). A broken answer is asked for again, twice at most.
+ * The page is logged: its number, the kind Gemini gave and how many words/sentences came out.
+ */
+async function readPage<T>(part: "words" | "story", image: Buffer, page: number, fetchImpl: Fetch, instr: (fix?: string, hint?: string) => string, check: (raw: unknown) => PageRead<T>, hint?: string): Promise<PageOk<T> | Extract<OcrResult<never>, { ok: false }>> {
+  let fix: string | undefined, last = "no answer", lastKind: GeminiKind | undefined, lastCode: "invalid" | "http" = "invalid";
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const r = await gemini(instr(fix, hint), fetchImpl, [image], 0, `ocr page ${page}`);
+    if (!r.ok) {
+      if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind };
+      last = r.message; lastCode = "http"; lastKind = r.kind; continue;
+    }
+    let raw: unknown;
+    try { raw = extractJson(r.text); } catch { fix = "the reply was not valid JSON"; last = fix; lastCode = "invalid"; continue; }
+    const c = check(raw);
+    if (c.ok) { console.info(`[gemini-ocr] part=${part} page=${page} kind=${c.kind} ${part === "words" ? "words" : "sentences"}=${c.value.length}${attempt ? ` (try ${attempt + 1})` : ""}`); return c; }
+    fix = c.message; last = c.message; lastCode = "invalid";
+  }
+  console.error(`[gemini-ocr] part=${part} page=${page} FAILED after ${MAX_RETRIES + 1} tries: ${last}`);
+  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer for page ${page} after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, kind: lastKind };
 }
 
 /**
- * Reads the pictures of ONE part of a unit (the WORD LIST pages, or the story pages) with Gemini vision.
- * The pictures live in memory only: they are not stored anywhere. A broken or refused answer is asked for again, twice at most.
+ * Reads the pages of ONE part (the admin says which part a page belongs to), page by page. The kind Gemini gives a page only makes a warning.
+ * When the whole part gives too little (fewer than `min` items) the thin pages are read again, up to twice, and the best read of each page is kept.
  */
-async function ocrPart<T>(images: Buffer[], fetchImpl: Fetch, instr: (n: number, fix?: string) => string, check: (raw: unknown, n: number) => OcrCheck<T>): Promise<OcrResult<T>> {
+async function readPart<T>(part: "words" | "story", images: Buffer[], from: number, fetchImpl: Fetch, instr: (fix?: string, hint?: string) => string, check: (raw: unknown) => PageRead<T>, min: number, perPage: number): Promise<{ ok: true; pages: PageOk<T>[]; warnings: PageWarning[] } | Extract<OcrResult<never>, { ok: false }>> {
   if (!process.env.GEMINI_API_KEY) return { ok: false, code: "noKey", message: "GEMINI_API_KEY is not set" };
-  let fix: string | undefined, last = "no answer", lastPages: number[] | undefined, lastCode: "invalid" | "wrongPages" | "http" = "invalid", kindOf: GeminiKind | undefined;
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const r = await gemini(instr(images.length, fix), fetchImpl, images, 0, "ocr");
-    if (!r.ok) { if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind }; last = r.message; lastCode = "http"; kindOf = r.kind; continue; }
-    let raw: unknown;
-    try { raw = extractJson(r.text); } catch { fix = "the reply was not valid JSON"; last = fix; lastCode = "invalid"; continue; }
-    const c = check(raw, images.length);
-    if (c.ok) return { ok: true, value: c.value, skipped: c.skipped };
-    fix = c.message; last = c.message; lastCode = c.code; lastPages = c.pages;
+  const best: (PageOk<T> | null)[] = images.map(() => null);
+  let todo = images.map((_, i) => i), hints = new Map<number, string>();
+  for (let round = 0; round <= MAX_RETRIES; round++) {
+    for (const i of todo) {
+      const r = await readPage(part, images[i]!, from + i, fetchImpl, instr, check, hints.get(i));
+      if (!r.ok) return r;
+      if (!best[i] || r.value.length > best[i]!.value.length) best[i] = r;
+    }
+    const total = best.reduce((a, b) => a + (b?.value.length ?? 0), 0);
+    if (total >= min) break;
+    // too little came out: that is a bad read, not an empty page. Read the thin pages again, saying so.
+    todo = images.map((_, i) => i).filter((i) => (best[i]?.value.length ?? 0) < perPage);
+    if (todo.length === 0) todo = images.map((_, i) => i);
+    hints = new Map(todo.map((i) => [i, `A previous read of this page found only ${best[i]?.value.length ?? 0} ${part === "words" ? "words" : "sentences"}, which is too few. Look at the whole page again, every block and column, and return everything.`]));
   }
-  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, pages: lastPages, kind: kindOf };
+  const total = best.reduce((a, b) => a + (b?.value.length ?? 0), 0);
+  const pages = best.map((b) => b!);
+  const expected = part === "words" ? "WORD_LIST" : "STORY";
+  const warnings = pages.map((p, i) => ({ page: from + i, kind: p.kind, expected })).filter((w) => w.kind !== w.expected);
+  if (total < min) {
+    const detail = pages.map((p, i) => `page ${from + i}: kind=${p.kind}, ${p.value.length}`).join("; ");
+    console.error(`[gemini-ocr] part=${part} only ${total} ${part === "words" ? "words" : "sentences"} (need ${min}) after ${MAX_RETRIES + 1} reads: ${detail}`);
+    return { ok: false, code: "empty", message: `Only ${total} ${part === "words" ? "words" : "sentences"} could be read from the pages (at least ${min} needed). ${detail}` };
+  }
+  return { ok: true, pages, warnings };
 }
-export const ocrWordList = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<WordEntry[]>> => ocrPart(images, fetchImpl, wordsInstructions, checkOcrWords);
-export const ocrStory = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<OcrSentence[]>> => ocrPart(images, fetchImpl, storyInstructions, checkOcrStory);
+
+export async function ocrWordList(images: Buffer[], fetchImpl: Fetch = fetch, from = 1): Promise<OcrResult<WordEntry[]>> {
+  const r = await readPart("words", images, from, fetchImpl, wordsInstructions, checkOcrWordsPage, OCR_MIN_WORDS, OCR_MIN_WORDS_PER_PAGE);
+  if (!r.ok) return r;
+  const seen = new Set<string>(), words: WordEntry[] = [];
+  for (const p of r.pages) for (const w of p.value) if (!seen.has(w.word.toLowerCase())) { seen.add(w.word.toLowerCase()); words.push(w); }
+  return { ok: true, value: words, warnings: r.warnings };
+}
+export async function ocrStory(images: Buffer[], fetchImpl: Fetch = fetch, from = 1): Promise<OcrResult<OcrSentence[]>> {
+  const r = await readPart("story", images, from, fetchImpl, storyInstructions, checkOcrStoryPage, 1, 1);
+  if (!r.ok) return r;
+  return { ok: true, value: joinStoryPages(r.pages.map((p) => p.value)), warnings: r.warnings };
+}

@@ -68,7 +68,7 @@ async function cleanup() {
     seen.push({ body, text: body.toString("latin1") });
     const part = /name="part"\r\n\r\n(\w+)/.exec(body.toString("latin1"))?.[1];
     if (part === "story" && ++storyTry === 1) return route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ ok: false, code: "quota" }) });
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, part, count: part === "words" ? 4 : 6, skipped: [], bookId: "x" }) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, part, count: part === "words" ? 4 : 6, warnings: [], bookId: "x" }) });
   });
   const fill = async (b, u, w, st) => { await A.p.fill('[data-testid="ps-ocr-book"]', b); await A.p.fill('[data-testid="ps-ocr-unit"]', u); await A.p.fill('[data-testid="ps-ocr-words"]', w); await A.p.fill('[data-testid="ps-ocr-story"]', st); };
   await fill("1", "1", "1-2", "2"); await T(A.p, "ps-ocr-go").click(); await A.p.waitForSelector('[data-testid="ps-ocr-error"]');

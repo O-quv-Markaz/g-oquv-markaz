@@ -17,7 +17,7 @@ import { can } from "./permissions";
  * The book text (BookSection.wordList / storyText) is never returned by any student function.
  */
 type U = { id: string; role: string };
-export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "wrongPages" | "badRange" | "tooManyPages"
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "ocrEmpty" | "badRange" | "tooManyPages"
   | "geminiKey" | "geminiModel" | "geminiTooLarge" | "geminiBadRequest" | "geminiServer" | "geminiNetwork";
 export type Err = { ok: false; code: Code; message?: string };
 const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
@@ -25,7 +25,8 @@ type Fetch = typeof fetch;
 export interface Deps { fetch?: Fetch }
 /** The reason the admin sees: what Gemini said, not "something went wrong". */
 function aiCode(r: { code: string; kind?: string }): Code {
-  if (r.code === "noKey" || r.code === "quota" || r.code === "wrongPages") return r.code;
+  if (r.code === "noKey" || r.code === "quota") return r.code;
+  if (r.code === "empty") return "ocrEmpty";
   switch (r.kind) {
     case "badKey": return "geminiKey";
     case "modelNotFound": return "geminiModel";
@@ -94,7 +95,7 @@ export async function readOcrPart(user: U, input: OcrInput, deps: Deps = {}) {
   const base = { user: user.id, number: input.number, unit: input.unit, pages: count };
 
   if (input.part === "words") {
-    const r = await ocrWordList(input.images, deps.fetch);
+    const r = await ocrWordList(input.images, deps.fetch, input.from);
     if (!r.ok) return ocrFail(user, "words", base, r);
     const section = await upsertOcrSection(user, input, title);
     const list = r.value.map((w, i) => `${i + 1}. ${w.word}${w.phonetic ? ` ${w.phonetic}` : ""}${w.pos ? ` ${w.pos}` : ""}`).join("\n");
@@ -103,22 +104,22 @@ export async function readOcrPart(user: U, input: OcrInput, deps: Deps = {}) {
       db.bookWord.createMany({ data: r.value.map((w, i) => ({ sectionId: section.id, word: w.word, phonetic: w.phonetic, pos: w.pos, order: i })) }),
       db.bookSection.update({ where: { id: section.id }, data: { wordList: list, wordPages: range, warnings: warningsOf(true, section.storyText) } }),
     ]);
-    await audit({ actorId: user.id, action: "picture.ocr.words", entityType: "BookSection", entityId: section.id, metadata: { ...base, words: r.value.length, skippedPictures: r.skipped } });
-    return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, skipped: r.skipped.map((n) => input.from + n - 1) };
+    await audit({ actorId: user.id, action: "picture.ocr.words", entityType: "BookSection", entityId: section.id, metadata: { ...base, words: r.value.length, pageWarnings: r.warnings.length } });
+    return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, warnings: r.warnings };
   }
-  const r = await ocrStory(input.images, deps.fetch);
+  const r = await ocrStory(input.images, deps.fetch, input.from);
   if (!r.ok) return ocrFail(user, "story", base, r);
   const section = await upsertOcrSection(user, input, title);
   const text = r.value.map((x) => x.text).join(" ");
   await db.bookSection.update({ where: { id: section.id }, data: { storyText: text, storyMarks: JSON.stringify(r.value), storyPages: range, warnings: warningsOf(section.wordList.trim().length > 0, text) } });
-  await audit({ actorId: user.id, action: "picture.ocr.story", entityType: "BookSection", entityId: section.id, metadata: { ...base, sentences: r.value.length, skippedPictures: r.skipped } });
-  return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, skipped: r.skipped.map((n) => input.from + n - 1) };
+  await audit({ actorId: user.id, action: "picture.ocr.story", entityType: "BookSection", entityId: section.id, metadata: { ...base, sentences: r.value.length, pageWarnings: r.warnings.length } });
+  return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.value.length, warnings: r.warnings };
 }
 const warningsOf = (hasWords: boolean, story: string) => [hasWords ? "" : "noWordList", story.trim() ? "" : "noStory"].filter(Boolean).join(",");
 
-async function ocrFail(user: U, part: string, base: object, r: { code: string; kind?: string; message: string; pages?: number[] }) {
+async function ocrFail(user: U, part: string, base: object, r: { code: string; kind?: string; message: string }) {
   await audit({ actorId: user.id, action: "picture.ocr.fail", entityType: "PictureBook", entityId: "-", metadata: { ...base, part, code: r.code, kind: r.kind } });
-  return { ...fail(aiCode(r), r.message), pages: r.pages };
+  return fail(aiCode(r), r.message);
 }
 
 /** The book (found by its number, or made) and the unit of it. A scanned book has no PDF to keep: only its text. */

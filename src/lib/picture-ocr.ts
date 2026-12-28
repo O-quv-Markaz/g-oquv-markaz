@@ -28,54 +28,46 @@ export function checkRanges(a: PageRange, b: PageRange): { ok: true } | { ok: fa
 }
 export const formatRange = (r: PageRange) => (r.from === r.to ? String(r.from) : `${r.from}-${r.to}`);
 
-// ------------------------------------------------------------------ the answers of Gemini
+// ------------------------------------------------------------------ the answers of Gemini (ONE page per call)
+/** What Gemini thinks a page is. It is only a hint for a warning: the admin decides which part a page belongs to, so a "wrong" kind never rejects anything. */
 export const PAGE_KINDS = ["WORD_LIST", "STORY", "EXERCISE", "OTHER"] as const;
-const pageInfo = z.object({ page: z.number().int().min(1).max(OCR_MAX_PAGES), kind: z.enum(PAGE_KINDS) });
-const wordsReply = z.object({ pages: z.array(pageInfo).min(1).max(OCR_MAX_PAGES), words: z.array(z.unknown()).max(120) });
-const storyReply = z.object({ pages: z.array(pageInfo).min(1).max(OCR_MAX_PAGES), sentences: z.array(z.unknown()).max(200) });
+export type PageKind = (typeof PAGE_KINDS)[number];
+const pageKind = (raw: unknown): PageKind => { const k = String(raw ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_"); return (PAGE_KINDS as readonly string[]).includes(k) ? (k as PageKind) : "OTHER"; };
+
+/** A WORD LIST needs at least this many words in all; fewer is treated as a bad read and the pages are read again (a unit has about 20). */
+export const OCR_MIN_WORDS = 5;
+/** A page that gave fewer words than this is read again when the total is too small. */
+export const OCR_MIN_WORDS_PER_PAGE = 5;
+
 const wordItem = z.object({
-  page: z.number().int().min(1).max(OCR_MAX_PAGES),
   word: z.string().trim().min(1).max(60).regex(/^[A-Za-z][A-Za-z' -]*$/, "a headword has letters only"),
   phonetic: z.string().trim().max(80).default(""),
   pos: z.string().trim().max(40).default(""),
 });
+const wordsPage = z.object({ kind: z.unknown().optional(), words: z.array(z.unknown()).max(80) });
 const sentenceItem = z.object({
-  page: z.number().int().min(1).max(OCR_MAX_PAGES),
   text: z.string().trim().min(8).max(800),
   bold: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
 });
+const storyPage = z.object({ kind: z.unknown().optional(), sentences: z.array(z.unknown()).max(120) });
 
 export interface OcrSentence { text: string; bold: string[] }
-export type OcrCheck<T> = { ok: true; value: T; skipped: number[] } | { ok: false; code: "invalid" | "wrongPages"; message: string; pages?: number[] };
+export type PageRead<T> = { ok: true; kind: PageKind; value: T[] } | { ok: false; message: string };
 
-function checkPages(reply: { pages: { page: number; kind: string }[] }, count: number, want: "WORD_LIST" | "STORY"): { ok: true; good: Set<number>; skipped: number[] } | { ok: false; code: "invalid" | "wrongPages"; message: string; pages?: number[] } {
-  const seen = new Set(reply.pages.map((p) => p.page));
-  if (reply.pages.length !== count || seen.size !== count || [...seen].some((p) => p > count)) return { ok: false, code: "invalid", message: `"pages" must list each of the ${count} pictures exactly once` };
-  const good = new Set(reply.pages.filter((p) => p.kind === want).map((p) => p.page));
-  const skipped = reply.pages.filter((p) => p.kind !== want).map((p) => p.page);
-  if (good.size === 0) return { ok: false, code: "wrongPages", message: `none of the pages is a ${want === "WORD_LIST" ? "WORD LIST" : "story"} page`, pages: skipped };
-  return { ok: true, good, skipped };
-}
-
-/** The WORD LIST part: words, transcriptions and parts of speech, only from pages that Gemini itself classed as WORD_LIST. `skipped` = picture numbers that were something else. */
-export function checkOcrWords(raw: unknown, count: number): OcrCheck<WordEntry[]> {
-  const base = wordsReply.safeParse(raw);
-  if (!base.success) return { ok: false, code: "invalid", message: 'reply must be {"pages":[{page,kind}], "words":[{page,word,phonetic,pos}]}' };
-  const pg = checkPages(base.data, count, "WORD_LIST");
-  if (!pg.ok) return pg;
+/** One WORD LIST page: every bold headword with its transcription and part of speech. An empty page is a valid answer (the caller decides). */
+export function checkOcrWordsPage(raw: unknown): PageRead<WordEntry> {
+  const base = wordsPage.safeParse(raw);
+  if (!base.success) return { ok: false, message: 'reply must be {"kind": ..., "words": [{"word","phonetic","pos"}]}' };
   const out: WordEntry[] = [], seen = new Set<string>();
   for (const it of base.data.words) {
-    const page = typeof (it as { page?: unknown })?.page === "number" ? (it as { page: number }).page : -1;
-    if (!pg.good.has(page)) continue; // a word read from a page that is not a WORD LIST page is dropped, never mixed in
     const p = wordItem.safeParse(it);
-    if (!p.success) return { ok: false, code: "invalid", message: `word: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
+    if (!p.success) return { ok: false, message: `word: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
     const key = p.data.word.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ word: p.data.word, phonetic: p.data.phonetic, pos: p.data.pos });
   }
-  if (out.length === 0) return { ok: false, code: "invalid", message: "no words were read from the WORD LIST pages" };
-  return { ok: true, value: out, skipped: pg.skipped };
+  return { ok: true, kind: pageKind(base.data.kind), value: out };
 }
 
 const lower = (s: string) => s.toLowerCase().replace(/’/g, "'");
@@ -87,23 +79,33 @@ function boldIn(text: string, bold: string[]): string[] {
   return out;
 }
 
-/** The story part: whole sentences in reading order, each with the words printed in red or bold. */
-export function checkOcrStory(raw: unknown, count: number): OcrCheck<OcrSentence[]> {
-  const base = storyReply.safeParse(raw);
-  if (!base.success) return { ok: false, code: "invalid", message: 'reply must be {"pages":[{page,kind}], "sentences":[{page,text,bold}]}' };
-  const pg = checkPages(base.data, count, "STORY");
-  if (!pg.ok) return pg;
+/** One story page: the sentences in reading order, each with its bold/red words. */
+export function checkOcrStoryPage(raw: unknown): PageRead<OcrSentence> {
+  const base = storyPage.safeParse(raw);
+  if (!base.success) return { ok: false, message: 'reply must be {"kind": ..., "sentences": [{"text","bold"}]}' };
   const out: OcrSentence[] = [];
   for (const it of base.data.sentences) {
-    const page = typeof (it as { page?: unknown })?.page === "number" ? (it as { page: number }).page : -1;
-    if (!pg.good.has(page)) continue;
     const p = sentenceItem.safeParse(it);
-    if (!p.success) return { ok: false, code: "invalid", message: `sentence: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
+    if (!p.success) return { ok: false, message: `sentence: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
     const text = p.data.text.replace(/\s+/g, " ");
     out.push({ text, bold: boldIn(text, p.data.bold) });
   }
-  if (out.length === 0) return { ok: false, code: "invalid", message: "no sentences were read from the story pages" };
-  return { ok: true, value: out, skipped: pg.skipped };
+  return { ok: true, kind: pageKind(base.data.kind), value: out };
+}
+
+/** The story of several pages in one list. A sentence that runs over to the next page (no end mark, next one starts in lower case) is joined. */
+export function joinStoryPages(pages: OcrSentence[][]): OcrSentence[] {
+  const out: OcrSentence[] = [];
+  let carry = false; // the last sentence of the previous page was left open
+  for (const page of pages) {
+    page.forEach((s, i) => {
+      const last = out[out.length - 1];
+      if (i === 0 && carry && last && /^[a-z]/.test(s.text)) { last.text = `${last.text} ${s.text}`; last.bold = [...new Set([...last.bold, ...s.bold])]; }
+      else out.push({ text: s.text, bold: [...s.bold] });
+    });
+    if (page.length > 0) carry = !/[.!?…"”’')]$/.test(out[out.length - 1]!.text);
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ choosing the sentences from two sources

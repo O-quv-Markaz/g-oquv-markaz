@@ -4186,7 +4186,6 @@
       "failed": "Something went wrong. Please try again.",
       "already": "This question has already been answered.",
       "finished": "The exercise is finished.",
-      "wrongPages": "The pages are not the expected kind.",
       "badRange": "The page range is not valid.",
       "badImage": "The page picture is not valid (JPEG needed).",
       "geminiKey": "The Gemini key is not valid or has no access (check GEMINI_API_KEY).",
@@ -4194,7 +4193,8 @@
       "geminiTooLarge": "The pictures are too large for Gemini (use fewer pages).",
       "geminiBadRequest": "Gemini rejected the format of the request.",
       "geminiServer": "Gemini did not answer for now, please try again.",
-      "geminiNetwork": "Could not reach Gemini (network)."
+      "geminiNetwork": "Could not reach Gemini (network).",
+      "ocrEmpty": "Too little could be read from the pages (at least 5 WORD LIST words, or 1 story sentence, are needed). Check the page numbers."
     },
     "admin": {
       "pages": "{n} pages",
@@ -4338,7 +4338,7 @@
     },
     "ocr": {
       "title": "Scanned book (OCR)",
-      "hint": "The PDF is not uploaded: this browser turns only the pages you name into pictures and sends them. Give the WORD LIST pages and the story pages separately, at most {max} pages together. Exercise and test pages are not read.",
+      "hint": "The PDF is not uploaded: this browser turns only the pages you name into pictures and sends them. Give the WORD LIST pages and the story pages separately, at most {max} pages together. You decide which part a page belongs to; every page goes to Gemini on its own.",
       "close": "Close",
       "file": "PDF file (stays on your computer)",
       "book": "Book number",
@@ -4353,9 +4353,6 @@
       "reading": "Gemini is reading, please wait...",
       "doneWords": "{n} words read.",
       "doneStory": "{n} sentences read.",
-      "skipped": "These pages are not the right kind and were skipped: {list}.",
-      "wrongWords": "These pages are not WORD LIST pages: {list}. Check the page numbers.",
-      "wrongStory": "These pages are not story pages: {list}. Check the page numbers.",
       "badNumbers": "Book and unit numbers must be 1 to 99.",
       "badPdf": "The PDF could not be opened.",
       "offer": "This PDF has no text layer (it is a scan). That is not an error: use the OCR mode, Gemini will read the page pictures.",
@@ -4366,7 +4363,8 @@
         "outOfBook": "This page is not in the PDF.",
         "overlap": "The pages of the two parts must not overlap."
       },
-      "reason": "Gemini: {text}"
+      "reason": "Gemini: {text}",
+      "looksLike": "Warning: page {page} looks like {kind}, but it was read as the part you chose."
     }
   }
 }

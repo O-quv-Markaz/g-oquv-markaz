@@ -4186,7 +4186,6 @@
       "failed": "Xato yuz berdi. Qayta urinib ko‘ring.",
       "already": "Bu savolga javob berilgan.",
       "finished": "Mashq tugagan.",
-      "wrongPages": "Sahifalar kutilgan turda emas.",
       "badRange": "Sahifa oralig‘i noto‘g‘ri.",
       "badImage": "Sahifa rasmi noto‘g‘ri (JPEG kerak).",
       "geminiKey": "Gemini kaliti noto‘g‘ri yoki unga ruxsat yo‘q (GEMINI_API_KEY ni tekshiring).",
@@ -4194,7 +4193,8 @@
       "geminiTooLarge": "Rasmlar Gemini uchun juda katta (sahifalar sonini kamaytiring).",
       "geminiBadRequest": "Gemini so‘rov formatini rad etdi.",
       "geminiServer": "Gemini vaqtincha javob bermadi, qayta urinib ko‘ring.",
-      "geminiNetwork": "Gemini bilan aloqa o‘rnatilmadi (tarmoq)."
+      "geminiNetwork": "Gemini bilan aloqa o‘rnatilmadi (tarmoq).",
+      "ocrEmpty": "Sahifalardan yetarli matn o‘qilmadi (WORD LIST dan kamida 5 ta so‘z, hikoyadan kamida 1 ta gap kerak). Sahifa raqamlarini tekshiring."
     },
     "admin": {
       "pages": "{n} bet",
@@ -4338,7 +4338,7 @@
     },
     "ocr": {
       "title": "Skaner qilingan kitob (OCR)",
-      "hint": "PDF serverga yuklanmaydi: brauzer faqat siz yozgan sahifalarni rasmga aylantirib yuboradi. WORD LIST va hikoya sahifalarini alohida yozing, ikkalasi birgalikda {max} sahifadan oshmasin. Mashq va test sahifalari o‘qilmaydi.",
+      "hint": "PDF serverga yuklanmaydi: brauzer faqat siz yozgan sahifalarni rasmga aylantirib yuboradi. WORD LIST va hikoya sahifalarini alohida yozing, ikkalasi birgalikda {max} sahifadan oshmasin. Sahifa qaysi qismga tegishli ekanini siz belgilaysiz, har sahifa Gemini ga alohida yuboriladi.",
       "close": "Yopish",
       "file": "PDF fayl (kompyuteringizda qoladi)",
       "book": "Kitob raqami",
@@ -4353,9 +4353,6 @@
       "reading": "Gemini o‘qimoqda, bir oz kuting...",
       "doneWords": "{n} ta so‘z o‘qildi.",
       "doneStory": "{n} ta gap o‘qildi.",
-      "skipped": "Bu sahifalar kerakli turda emas va o‘tkazib yuborildi: {list}.",
-      "wrongWords": "Bu sahifalar WORD LIST emas: {list}. Sahifa raqamlarini tekshiring.",
-      "wrongStory": "Bu sahifalar hikoya emas: {list}. Sahifa raqamlarini tekshiring.",
       "badNumbers": "Kitob va unit raqamlari 1 dan 99 gacha bo‘lsin.",
       "badPdf": "PDF ochilmadi.",
       "offer": "Bu PDF da matn qatlami yo‘q (skaner). Xato emas: OCR rejimidan foydalaning, Gemini sahifa rasmlarini o‘qiydi.",
@@ -4366,7 +4363,8 @@
         "outOfBook": "Bu sahifa PDF da yo‘q.",
         "overlap": "Ikki qism sahifalari bir-biriga tegmasin."
       },
-      "reason": "Gemini: {text}"
+      "reason": "Gemini: {text}",
+      "looksLike": "Ogohlantirish: {page}-bet {kind} ga o‘xshaydi, lekin siz aytgan qism sifatida o‘qildi."
     }
   }
 }
