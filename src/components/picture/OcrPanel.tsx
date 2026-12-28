@@ -2,15 +2,16 @@
 
 import { Camera, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Field, TextInput } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
 import { checkRanges, parsePageRange, OCR_MAX_PAGES, type PageRange } from "@/lib/picture-ocr";
 import { openPdf, renderPageJpeg, type OpenPdf } from "@/lib/picture-ocr-client";
+import { joinPages, readPagesWithTesseract, stopScanWorker, type ScanProgress } from "@/lib/picture-scan-client";
 
 type PartState = { status: "idle" | "working" | "done" | "failed"; text?: string; count?: number };
-interface Job { part: "words" | "story"; range: PageRange; pictures?: Blob[] }
+interface Job { part: "words" | "story"; range: PageRange; pictures?: Blob[]; text?: string }
 
 /**
  * Scanned book: the admin gives the book and unit numbers and TWO page ranges (the WORD LIST pages and the story pages, at most 10 pages together).
@@ -24,11 +25,16 @@ export function OcrPanel({ file: initial, onClose }: { file: File | null; onClos
   const [file, setFile] = useState<File | null>(initial);
   const [book, setBook] = useState(""), [title, setTitle] = useState(""), [unit, setUnit] = useState(""), [words, setWords] = useState(""), [story, setStory] = useState("");
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>();
+  const [gemini, setGemini] = useState(false); // default: Tesseract in this browser. Gemini vision stays as the other way.
   const [parts, setParts] = useState<Record<"words" | "story", PartState>>({ words: { status: "idle" }, story: { status: "idle" } });
   const jobs = useRef<Partial<Record<"words" | "story", Job>>>({});
   const doc = useRef<OpenPdf | null>(null);
   const meta = useRef<{ number: number; unit: number; title: string }>({ number: 0, unit: 0, title: "" });
   const set = (part: "words" | "story", s: PartState) => setParts((p) => ({ ...p, [part]: s }));
+
+  useEffect(() => () => { void doc.current?.destroy(); void stopScanWorker(); }, []);
+
+  const progressText = (p: ScanProgress) => p.kind === "loading" ? t("loadingEngine", { percent: p.percent }) : t("readingPage", { index: p.index, total: p.total, page: p.page, percent: p.percent });
 
   const errText = (code: string | undefined) => te(`err.${code ?? "failed"}` as never);
 
@@ -36,6 +42,26 @@ export function OcrPanel({ file: initial, onClose }: { file: File | null; onClos
     const job = jobs.current[part]!;
     set(part, { status: "working", text: t("rendering", { n: 0, total: job.range.count }) });
     try {
+      if (!gemini) {
+        // the default way: Tesseract reads the pages in this browser; only the text goes to the server
+        if (job.text === undefined) {
+          const texts = await readPagesWithTesseract(doc.current!, job.range.from, job.range.to, (p) => set(part, { status: "working", text: progressText(p) }));
+          job.text = joinPages(job.range.from, texts);
+        }
+        set(part, { status: "working", text: t("splitting") });
+        const fd = new FormData();
+        fd.set("number", String(meta.current.number)); fd.set("unit", String(meta.current.unit)); fd.set("part", part);
+        fd.set("from", String(job.range.from)); fd.set("to", String(job.range.to)); if (meta.current.title) fd.set("title", meta.current.title);
+        fd.set("text", job.text);
+        const res = await fetch("/api/picture-story/ocr", { method: "POST", body: fd });
+        const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; detail?: string; count?: number; low?: boolean; title?: string };
+        if (j.ok) {
+          set(part, { status: "done", count: j.count, text: [t(part === "words" ? "doneWords" : "doneStory", { n: j.count ?? 0 }), part === "story" && j.title ? t("storyTitleFound", { title: j.title }) : "", j.low ? t("lowCount") : "", t("checkText")].filter(Boolean).join(" ") });
+          return true;
+        }
+        set(part, { status: "failed", text: `${errText(j.code ?? "failed")}${j.detail ? ` — ${t("reason", { text: j.detail })}` : ""}` });
+        return false;
+      }
       if (!job.pictures) {
         const pics: Blob[] = [];
         for (let n = job.range.from; n <= job.range.to; n++) {
@@ -96,7 +122,7 @@ export function OcrPanel({ file: initial, onClose }: { file: File | null; onClos
   return (
     <form onSubmit={start} className="card space-y-4 p-5 sm:p-6" data-testid="ps-ocr">
       <div className="flex items-start justify-between gap-3">
-        <div><h2 className="flex items-center gap-2 text-xl font-semibold"><Camera className="h-5 w-5 text-primary" />{t("title")}</h2><p className="mt-1 text-sm text-muted">{t("hint", { max: OCR_MAX_PAGES })}</p></div>
+        <div><h2 className="flex items-center gap-2 text-xl font-semibold"><Camera className="h-5 w-5 text-primary" />{t("title")}</h2><p className="mt-1 text-sm text-muted">{t("hint", { max: OCR_MAX_PAGES })}</p><p className="mt-1 text-sm text-muted">{t("tesseractHint")}</p></div>
         {onClose && <Button type="button" variant="ghost" className="!px-3 !py-1.5 !text-sm" onClick={onClose}>{t("close")}</Button>}
       </div>
       <Field label={t("file")} htmlFor="ps-ocr-file">
@@ -110,6 +136,10 @@ export function OcrPanel({ file: initial, onClose }: { file: File | null; onClos
         <Field label={t("wordsPages")} htmlFor="ps-ocr-words" hint={t("example", { v: "8-9" })}><TextInput id="ps-ocr-words" value={words} maxLength={9} onChange={(e) => setWords(e.target.value)} data-testid="ps-ocr-words" /></Field>
         <Field label={t("storyPages")} htmlFor="ps-ocr-story" hint={t("example", { v: "12" })}><TextInput id="ps-ocr-story" value={story} maxLength={9} onChange={(e) => setStory(e.target.value)} data-testid="ps-ocr-story" /></Field>
       </div>
+      <label className="flex items-start gap-2 text-sm" htmlFor="ps-ocr-gemini">
+        <input id="ps-ocr-gemini" type="checkbox" checked={gemini} onChange={(e) => setGemini(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" data-testid="ps-ocr-gemini" />
+        <span><b>{t("useGemini")}</b> <span className="text-muted">{t("geminiHint")}</span></span>
+      </label>
       {error && <p role="alert" className="text-sm font-semibold text-pink" data-testid="ps-ocr-error">{error}</p>}
       <ul className="space-y-2" aria-live="polite">
         {(["words", "story"] as const).map((k) => parts[k].status !== "idle" && (

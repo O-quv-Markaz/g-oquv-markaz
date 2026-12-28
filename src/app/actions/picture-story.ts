@@ -89,3 +89,17 @@ export async function restartAction(exerciseId: unknown) {
   revalidatePath("/", "layout");
   return r.ok ? { ok: true as const } : r;
 }
+
+/** Scanned book: the raw text of a unit (as Tesseract read it), for the admin to look at. */
+export async function scanTextAction(sectionId: unknown) {
+  const u = await adminActor(), i = id.safeParse(sectionId);
+  if (!u || !i.success) return null;
+  return P.getScanText(u, i.data);
+}
+/** The admin corrected the raw text: cut it into words / sentences again. */
+export async function reparseScanAction(sectionId: unknown, part: unknown, text: unknown) {
+  const u = await adminActor(), i = id.safeParse(sectionId), p = z.enum(["words", "story"]).safeParse(part), t = z.string().max(P.MAX_SCAN_TEXT).safeParse(text);
+  if (!u || !i.success || !p.success || !t.success) return bad;
+  if (!rateLimit(`picture-scan-edit:${u.id}`, 60, 10 * 60_000).ok) return { ok: false as const, code: "failed" as const, message: "rateLimited" };
+  return done(await P.reparseScan(u, i.data, p.data, t.data));
+}

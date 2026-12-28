@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { z } from "zod";
 import { can } from "@/lib/permissions";
-import { readOcrPart } from "@/lib/picture-db";
+import { readOcrPart, readScanPart } from "@/lib/picture-db";
 import { OCR_MAX_PAGES } from "@/lib/picture-ocr";
 import { rateLimit } from "@/lib/rate-limit";
 import { userForAction } from "@/lib/session";
@@ -36,6 +36,14 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   if (p.data.to < p.data.from) return NextResponse.json({ ok: false, code: "badRange" }, { status: 400 });
   if (p.data.to - p.data.from + 1 > OCR_MAX_PAGES) return NextResponse.json({ ok: false, code: "tooManyPages" }, { status: 400 });
+  // the default way: the browser read the pages with Tesseract and sends only the text (no picture, no PDF)
+  if (form.get("method") !== "gemini") {
+    const text = form.get("text");
+    if (typeof text !== "string") return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
+    const s = await readScanPart(user, { ...p.data, text });
+    if (s.ok) return NextResponse.json({ ok: true, part: p.data.part, count: s.count, low: s.low, title: s.title, sectionId: s.sectionId, bookId: s.bookId });
+    return NextResponse.json({ ok: false, code: s.code, detail: s.message?.slice(0, 400) }, { status: s.code === "forbidden" ? 403 : 400 });
+  }
   const files = form.getAll("page");
   if (files.length !== p.data.to - p.data.from + 1 || !files.every((f): f is File => f instanceof File)) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   const images: Buffer[] = [];

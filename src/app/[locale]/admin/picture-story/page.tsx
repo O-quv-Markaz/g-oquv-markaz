@@ -28,7 +28,7 @@ export default async function PictureStoryAdminPage({ params }: { params: Promis
         <span className={cn("rounded-full px-3 py-1", keys.images ? "bg-mint/20 text-[#058a68] dark:text-mint" : "bg-pink/15 text-pink")}>{t("admin.keyImages")}: {keys.images ? t("admin.keyOk") : t("admin.keyMissing")}</span>
       </div>
       <BookUpload />
-      <BookList books={(books ?? []).map((b) => ({ id: b.id, title: b.title, pages: b.pages, sections: b.sections.map((s) => ({ id: s.id, unit: s.unit, words: s._count.words, storyChars: s.storyText.length, warnings: s.warnings ? s.warnings.split(",") : [], exercises: s._count.exercises })) }))} />
+      <BookList books={(books ?? []).map((b) => ({ id: b.id, title: b.title, pages: b.pages, sections: b.sections.map((s) => ({ id: s.id, unit: s.unit, words: s._count.words, storyChars: s.storyText.length, scanned: s.source === "TESSERACT", warnings: s.warnings ? s.warnings.split(",") : [], exercises: s._count.exercises })) }))} />
       <section className="card p-5 sm:p-6">
         <h2 className="mb-3 text-xl font-semibold">{t("admin.exercises")}</h2>
         {(exercises ?? []).length === 0 ? <p className="text-muted" data-testid="ps-no-exercises">{t("admin.noExercises")}</p> : (

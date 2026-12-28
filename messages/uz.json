@@ -4338,7 +4338,7 @@
     },
     "ocr": {
       "title": "Skaner qilingan kitob (OCR)",
-      "hint": "PDF serverga yuklanmaydi: brauzer faqat siz yozgan sahifalarni rasmga aylantirib yuboradi. WORD LIST va hikoya sahifalarini alohida yozing, ikkalasi birgalikda {max} sahifadan oshmasin. Sahifa qaysi qismga tegishli ekanini siz belgilaysiz, har sahifa Gemini ga alohida yuboriladi.",
+      "hint": "PDF serverga yuklanmaydi: faqat siz yozgan sahifalar brauzerda o‘qiladi. WORD LIST va hikoya sahifalarini alohida yozing, ikkalasi birgalikda {max} sahifadan oshmasin. Sahifa qaysi qismga tegishli ekanini siz belgilaysiz.",
       "close": "Yopish",
       "file": "PDF fayl (kompyuteringizda qoladi)",
       "book": "Kitob raqami",
@@ -4364,7 +4364,31 @@
         "overlap": "Ikki qism sahifalari bir-biriga tegmasin."
       },
       "reason": "Gemini: {text}",
-      "looksLike": "Ogohlantirish: {page}-bet {kind} ga o‘xshaydi, lekin siz aytgan qism sifatida o‘qildi."
+      "looksLike": "Ogohlantirish: {page}-bet {kind} ga o‘xshaydi, lekin siz aytgan qism sifatida o‘qildi.",
+      "tesseractHint": "Sahifalar shu brauzerning o‘zida Tesseract bilan o‘qiladi (ingliz tili). Serverga faqat matn boradi. Birinchi marta til fayli yuklanadi, biroz kutasiz.",
+      "loadingEngine": "Tesseract va ingliz tili fayli yuklanmoqda… {percent}%",
+      "readingPage": "Sahifa {index}/{total} o‘qilmoqda (bet {page}) — {percent}%",
+      "splitting": "Matn so‘z va gaplarga ajratilmoqda…",
+      "storyTitleFound": "Sarlavha: {title}.",
+      "lowCount": "Juda kam topildi — «Matnni ko‘rish» orqali tekshiring.",
+      "checkText": "Xom matnni «Matnni ko‘rish» tugmasi bilan ko‘rib, xatosini tuzatish mumkin.",
+      "useGemini": "Tesseract o‘rniga Gemini ishlatish",
+      "geminiHint": "(tekin kvota kuniga taxminan 15 so‘rov, sahifa boshiga bitta)"
+    },
+    "scan": {
+      "view": "Matnni ko‘rish",
+      "title": "{unit}-unit: o‘qilgan matn",
+      "titleShort": "O‘qilgan matn",
+      "none": "Bu unit uchun o‘qilgan matn topilmadi.",
+      "loading": "Yuklanmoqda…",
+      "hint": "Bu Tesseract sahifalardan o‘qigan xom matn. Xato o‘qilgan joyni tuzating va «Qayta ajratish» ni bosing. Sahifa belgilari (--- page 8 ---) qolsa bo‘ladi.",
+      "wordsText": "WORD LIST matni",
+      "storyText": "Hikoya matni",
+      "resplit": "Qayta ajratish",
+      "foundWords": "Topilgan so‘zlar: {n}",
+      "foundStory": "Topilgan gaplar: {n}",
+      "storyTitle": "sarlavha: {title}",
+      "saved": "Saqlandi va qayta ajratildi"
     }
   }
 }

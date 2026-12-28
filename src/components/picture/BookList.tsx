@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, Wand2 } from "lucide-react";
+import { FileText, Trash2, Wand2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -8,8 +8,9 @@ import { createExerciseAction, deleteBookAction } from "@/app/actions/picture-st
 import { ConfirmDialog } from "@/components/admin/common";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
+import { ScanTextEditor } from "./ScanTextEditor";
 
-export interface BookRow { id: string; title: string; pages: number; sections: { id: string; unit: number; words: number; storyChars: number; warnings: string[]; exercises: number }[] }
+export interface BookRow { id: string; title: string; pages: number; sections: { id: string; unit: number; words: number; storyChars: number; scanned?: boolean; warnings: string[]; exercises: number }[] }
 
 /** Books with their units. "Make exercise" picks that unit: the system chooses the sentences by itself. */
 export function BookList({ books }: { books: BookRow[] }) {
@@ -18,6 +19,7 @@ export function BookList({ books }: { books: BookRow[] }) {
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
   const [del, setDel] = useState<BookRow | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   function make(sectionId: string) {
     setBusy(sectionId);
@@ -45,12 +47,16 @@ export function BookList({ books }: { books: BookRow[] }) {
                   <p className="text-sm text-muted">{t("admin.unitFacts", { words: s.words, chars: s.storyChars })}{s.exercises > 0 && ` · ${t("admin.exercisesMade", { n: s.exercises })}`}</p>
                   {s.warnings.length > 0 && <p className="text-sm font-semibold text-[#8a6100] dark:text-sun">{s.warnings.map((w) => t(`admin.warn.${w}` as never)).join(" · ")}</p>}
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                {s.scanned && <Button type="button" variant="ghost" onClick={() => setViewing(s.id)} data-testid={`ps-viewtext-${s.unit}`}><FileText className="h-4 w-4" />{t("scan.view")}</Button>}
                 <Button type="button" variant="ghost" loading={busy === s.id && pending} disabled={pending || s.words === 0 || s.storyChars === 0} onClick={() => make(s.id)} data-testid={`ps-make-${s.unit}`}>{!(busy === s.id && pending) && <Wand2 className="h-4 w-4" />}{t("admin.make")}</Button>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       ))}
+      <ScanTextEditor sectionId={viewing} onClose={() => setViewing(null)} />
       <ConfirmDialog open={!!del} onClose={() => setDel(null)} title={t("admin.deleteBook")} text={t("admin.deleteBookText", { title: del?.title ?? "" })} confirmLabel={t("admin.delete")} danger
         onConfirm={async () => { const r = await deleteBookAction(del!.id); if (r.ok) { toast.success(t("admin.deleted")); setDel(null); router.refresh(); } else toast.error(t(`err.${"code" in r ? r.code : "failed"}` as never)); }} />
     </div>

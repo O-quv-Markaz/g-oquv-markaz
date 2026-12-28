@@ -70,6 +70,7 @@ async function cleanup() {
     if (part === "story" && ++storyTry === 1) return route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ ok: false, code: "quota" }) });
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, part, count: part === "words" ? 4 : 6, warnings: [], bookId: "x" }) });
   });
+  await A.p.check('[data-testid="ps-ocr-gemini"]'); // Tesseract is the default; this part of the test is the Gemini way
   const fill = async (b, u, w, st) => { await A.p.fill('[data-testid="ps-ocr-book"]', b); await A.p.fill('[data-testid="ps-ocr-unit"]', u); await A.p.fill('[data-testid="ps-ocr-words"]', w); await A.p.fill('[data-testid="ps-ocr-story"]', st); };
   await fill("1", "1", "1-2", "2"); await T(A.p, "ps-ocr-go").click(); await A.p.waitForSelector('[data-testid="ps-ocr-error"]');
   check("the two parts must not share a page", /overlap|must not/i.test(await T(A.p, "ps-ocr-error").innerText()));

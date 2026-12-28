@@ -4338,7 +4338,7 @@
     },
     "ocr": {
       "title": "Scanned book (OCR)",
-      "hint": "The PDF is not uploaded: this browser turns only the pages you name into pictures and sends them. Give the WORD LIST pages and the story pages separately, at most {max} pages together. You decide which part a page belongs to; every page goes to Gemini on its own.",
+      "hint": "The PDF is not uploaded: only the pages you name are read in this browser. Give the WORD LIST pages and the story pages separately, at most {max} pages together. You decide which part a page belongs to.",
       "close": "Close",
       "file": "PDF file (stays on your computer)",
       "book": "Book number",
@@ -4364,7 +4364,31 @@
         "overlap": "The pages of the two parts must not overlap."
       },
       "reason": "Gemini: {text}",
-      "looksLike": "Warning: page {page} looks like {kind}, but it was read as the part you chose."
+      "looksLike": "Warning: page {page} looks like {kind}, but it was read as the part you chose.",
+      "tesseractHint": "The pages are read right in this browser with Tesseract (English). Only the text goes to the server. The first time the language file is downloaded, so wait a little.",
+      "loadingEngine": "Loading Tesseract and the English language file… {percent}%",
+      "readingPage": "Reading page {index}/{total} (book page {page}) — {percent}%",
+      "splitting": "Splitting the text into words and sentences…",
+      "storyTitleFound": "Title: {title}.",
+      "lowCount": "Very few found — check it with “View text”.",
+      "checkText": "You can look at the raw text with “View text” and correct mistakes.",
+      "useGemini": "Use Gemini instead of Tesseract",
+      "geminiHint": "(the free quota is about 15 requests a day, one per page)"
+    },
+    "scan": {
+      "view": "View text",
+      "title": "Unit {unit}: text as read",
+      "titleShort": "Text as read",
+      "none": "There is no text read for this unit.",
+      "loading": "Loading…",
+      "hint": "This is the raw text Tesseract read from the pages. Correct a mistake and press “Split again”. The page marks (--- page 8 ---) can stay.",
+      "wordsText": "WORD LIST text",
+      "storyText": "Story text",
+      "resplit": "Split again",
+      "foundWords": "Words found: {n}",
+      "foundStory": "Sentences found: {n}",
+      "storyTitle": "title: {title}",
+      "saved": "Saved and split again"
     }
   }
 }

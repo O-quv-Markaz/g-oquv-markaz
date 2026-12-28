@@ -7,6 +7,7 @@ import { getNow } from "./now";
 import { generateImage, generateVariants, type ImageResult } from "./picture-ai";
 import { OCR_MAX_PAGES, formatRange, selectOcrSentences, type OcrSentence } from "./picture-ocr";
 import { ocrStory, ocrWordList } from "./picture-ai";
+import { parseScanStory, parseScanWordList } from "./picture-scan";
 import { MAX_ITEMS, buildImagePrompt, parseBook, selectSentences, shuffleOptions, type Mark, type ParsedBook } from "./picture-core";
 import { deletePictureImage, pictureKey, readPictureImage, savePictureImage } from "./picture-store";
 import { can } from "./permissions";
@@ -17,7 +18,7 @@ import { can } from "./permissions";
  * The book text (BookSection.wordList / storyText) is never returned by any student function.
  */
 type U = { id: string; role: string };
-export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "ocrEmpty" | "badRange" | "tooManyPages"
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooLarge" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "ocrEmpty" | "badRange" | "tooManyPages"
   | "geminiKey" | "geminiModel" | "geminiTooLarge" | "geminiBadRequest" | "geminiServer" | "geminiNetwork";
 export type Err = { ok: false; code: Code; message?: string };
 const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
@@ -60,7 +61,7 @@ export async function listBooks(user: U) {
   if (!isAdmin(user)) return null;
   return db.pictureBook.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, pages: true, createdAt: true, sections: { orderBy: { unit: "asc" }, select: { id: true, unit: true, warnings: true, storyText: true, _count: { select: { words: true, exercises: true } } } } },
+    select: { id: true, title: true, pages: true, createdAt: true, sections: { orderBy: { unit: "asc" }, select: { id: true, unit: true, warnings: true, storyText: true, source: true, _count: { select: { words: true, exercises: true } } } } },
   });
 }
 
@@ -123,20 +124,83 @@ async function ocrFail(user: U, part: string, base: object, r: { code: string; k
 }
 
 /** The book (found by its number, or made) and the unit of it. A scanned book has no PDF to keep: only its text. */
-async function upsertOcrSection(user: U, input: OcrInput, title: string) {
+async function upsertScanSection(user: U, input: { number: number; unit: number; title?: string }, title: string, source: "OCR" | "TESSERACT") {
   let book = await db.pictureBook.findFirst({ where: { number: input.number }, orderBy: { createdAt: "asc" }, select: { id: true } });
   if (!book) book = await db.pictureBook.create({ data: { title, originalName: "scan (OCR)", pages: 0, sizeBytes: 0, number: input.number, createdById: user.id }, select: { id: true } });
   else if (input.title?.trim()) await db.pictureBook.update({ where: { id: book.id }, data: { title } });
   const old = await db.bookSection.findUnique({ where: { bookId_unit: { bookId: book.id, unit: input.unit } }, select: { id: true, source: true } });
-  if (old && old.source !== "OCR") { // this unit was read from a text layer before: start it again so the two sources are never mixed
-    await db.$transaction([db.bookWord.deleteMany({ where: { sectionId: old.id } }), db.bookSection.update({ where: { id: old.id }, data: { wordList: "", storyText: "", storyMarks: "", wordPages: "", storyPages: "", source: "OCR", warnings: "noWordList,noStory" } })]);
+  if (old && old.source !== source) { // this unit was read another way before: start it again so the sources are never mixed
+    await db.$transaction([db.bookWord.deleteMany({ where: { sectionId: old.id } }), db.bookSection.update({ where: { id: old.id }, data: { wordList: "", storyText: "", storyMarks: "", wordPages: "", storyPages: "", rawWords: "", rawStory: "", storyTitle: "", source, warnings: "noWordList,noStory" } })]);
   }
   return db.bookSection.upsert({
     where: { bookId_unit: { bookId: book.id, unit: input.unit } },
-    create: { bookId: book.id, unit: input.unit, wordList: "", storyText: "", source: "OCR", warnings: "noWordList,noStory" },
+    create: { bookId: book.id, unit: input.unit, wordList: "", storyText: "", source, warnings: "noWordList,noStory" },
     update: {},
     select: { id: true, bookId: true, wordList: true, storyText: true },
   });
+}
+const upsertOcrSection = (user: U, input: OcrInput, title: string) => upsertScanSection(user, input, title, "OCR");
+
+// ================================================================ books: scanned pages read by Tesseract in the browser (only text comes here)
+export const MAX_SCAN_TEXT = 120_000;
+export interface ScanInput { number: number; title?: string; unit: number; part: "words" | "story"; from: number; to: number; text: string }
+
+/** Cuts the raw text by rules and saves both the raw text (the admin can look at it and correct it) and the result. */
+async function applyScanText(sectionId: string, part: "words" | "story", text: string, range?: string) {
+  const sec = await db.bookSection.findUniqueOrThrow({ where: { id: sectionId }, select: { storyText: true, _count: { select: { words: true } } } });
+  if (part === "words") {
+    const p = parseScanWordList(text);
+    await db.$transaction([
+      db.bookWord.deleteMany({ where: { sectionId } }),
+      db.bookWord.createMany({ data: p.words.map((w, i) => ({ sectionId, word: w.word, phonetic: w.phonetic, pos: w.pos, order: i })) }),
+      db.bookSection.update({ where: { id: sectionId }, data: { rawWords: text, wordList: text, ...(range && { wordPages: range }), warnings: warningsOf(p.words.length > 0, sec.storyText) } }),
+    ]);
+    return { count: p.words.length, low: p.words.length < 5, title: "" };
+  }
+  const p = parseScanStory(text);
+  await db.bookSection.update({ where: { id: sectionId }, data: { rawStory: text, storyTitle: p.title, storyText: p.body, storyMarks: "", ...(range && { storyPages: range }), warnings: warningsOf(sec._count.words > 0, p.body) } });
+  return { count: p.sentences.length, low: p.sentences.length === 0, title: p.title };
+}
+
+/** One part of a unit from text the browser read with Tesseract: the WORD LIST pages or the story pages. */
+export async function readScanPart(user: U, input: ScanInput) {
+  if (!isAdmin(user)) return fail("forbidden");
+  const count = input.to - input.from + 1;
+  if (!Number.isInteger(input.number) || input.number < 1 || input.number > 99 || !Number.isInteger(input.unit) || input.unit < 1 || input.unit > 99) return fail("invalid");
+  if (input.from < 1 || input.to < input.from) return fail("badRange");
+  if (count > OCR_MAX_PAGES) return fail("tooManyPages");
+  if (input.text.length > MAX_SCAN_TEXT) return fail("tooLarge");
+  if (!input.text.trim()) return fail("ocrEmpty", "the pages gave no text");
+  const title = (input.title ?? "").trim().slice(0, 120) || `Book ${input.number}`;
+  const section = await upsertScanSection(user, input, title, "TESSERACT");
+  const r = await applyScanText(section.id, input.part, input.text, formatRange({ from: input.from, to: input.to, count }));
+  await audit({ actorId: user.id, action: `picture.scan.${input.part}`, entityType: "BookSection", entityId: section.id, metadata: { number: input.number, unit: input.unit, pages: count, chars: input.text.length, count: r.count } });
+  return { ok: true as const, bookId: section.bookId, sectionId: section.id, count: r.count, low: r.low, title: r.title };
+}
+
+/** The admin corrected the raw text of a unit: cut it again. (Exercises that were already made keep their sentences.) */
+export async function reparseScan(user: U, sectionId: string, part: "words" | "story", text: string) {
+  if (!isAdmin(user)) return fail("forbidden");
+  if (text.length > MAX_SCAN_TEXT) return fail("tooLarge");
+  const sec = await db.bookSection.findUnique({ where: { id: sectionId }, select: { source: true } });
+  if (!sec) return fail("notFound");
+  if (sec.source !== "TESSERACT") return fail("wrongState");
+  const r = await applyScanText(sectionId, part, text);
+  await audit({ actorId: user.id, action: `picture.scan.${part}.edit`, entityType: "BookSection", entityId: sectionId, metadata: { chars: text.length, count: r.count } });
+  return { ok: true as const, ...r, ...(await scanPreview(sectionId)) };
+}
+
+async function scanPreview(sectionId: string) {
+  const s = await db.bookSection.findUniqueOrThrow({ where: { id: sectionId }, select: { storyText: true, storyTitle: true, words: { orderBy: { order: "asc" }, select: { word: true, phonetic: true, pos: true } } } });
+  return { words: s.words, sentences: s.storyText.trim() ? parseScanStory(s.storyText).sentences.length : 0, storyTitle: s.storyTitle };
+}
+
+/** The raw text as read, for the admin only ("view text"). */
+export async function getScanText(user: U, sectionId: string) {
+  if (!isAdmin(user)) return null;
+  const s = await db.bookSection.findUnique({ where: { id: sectionId }, select: { id: true, unit: true, source: true, rawWords: true, rawStory: true, book: { select: { title: true } } } });
+  if (!s || s.source !== "TESSERACT") return null;
+  return { id: s.id, unit: s.unit, book: s.book.title, rawWords: s.rawWords, rawStory: s.rawStory, ...(await scanPreview(sectionId)) };
 }
 
 // ================================================================ 2. choosing sentences

@@ -449,6 +449,84 @@ describe("scanned book (OCR by Gemini vision, page by page)", () => {
   });
 });
 
+describe("scanned book (Tesseract text from the browser, cut by rules)", () => {
+  const WORDS = `--- page 8 ---
+WORD LIST
+1. arrive [ə-ráyv] v. to get to a place
+   They will arrive at noon.
+2. boat [bówt] n. a small ship
+3. harbor [hár-bər] n. a safe place for ships
+
+--- page 9 ---
+4. castle [kás-əl] n. a large old building
+5. quiet [kwáy-ət] adj. making little noise
+   It was a quiet day.`;
+  const STORY = `--- page 12 ---
+A Day at the Harbor
+
+Tom arrived at the harbor early. His boat was small and old.
+A seagull sang a happy song. The castle was quiet.`;
+  let book = 80;
+  const nb = () => ++book;
+
+  it("only text is saved: words by rules (examples dropped), the story title kept apart; then an exercise is made from it", async () => {
+    const n = nb();
+    const w = await P.readScanPart(who(admin), { number: n, title: "Scanned", unit: 1, part: "words", from: 8, to: 9, text: WORDS });
+    expect(w).toMatchObject({ ok: true, count: 5, low: false });
+    const s = await P.readScanPart(who(admin), { number: n, unit: 1, part: "story", from: 12, to: 12, text: STORY });
+    expect(s).toMatchObject({ ok: true, count: 4, title: "A Day at the Harbor" });
+    const sec = await db.bookSection.findFirstOrThrow({ where: { unit: 1, book: { number: n } }, include: { words: { orderBy: { order: "asc" } } } });
+    expect(sec).toMatchObject({ source: "TESSERACT", wordPages: "8-9", storyPages: "12", storyTitle: "A Day at the Harbor", warnings: "" });
+    expect(sec.words.map((x) => x.word)).toEqual(["arrive", "boat", "harbor", "castle", "quiet"]);
+    expect(sec.words[0]).toMatchObject({ phonetic: "[ə-ráyv]", pos: "v." });
+    expect(sec.storyText).not.toContain("A Day at the Harbor"); expect(sec.rawWords).toBe(WORDS); expect(sec.rawStory).toBe(STORY);
+    const c = await P.createExercise(who(admin), sec.id); if (!c.ok) throw new Error("create");
+    const e = (await P.getExerciseAdmin(who(admin), c.id))!;
+    expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small and old.", "The castle was quiet."]);
+    expect(await db.auditLog.count({ where: { action: { startsWith: "picture.scan" }, entityId: sec.id } })).toBe(2);
+  });
+
+  it("the raw text can be seen by the admin only, corrected and cut again", async () => {
+    const n = nb();
+    const w = await P.readScanPart(who(admin), { number: n, unit: 2, part: "words", from: 8, to: 9, text: WORDS.replace("harbor [hár-bər]", "harbor hár-bər") });
+    if (!w.ok) throw new Error("scan");
+    expect(w.count).toBe(4); // the line with a damaged transcription is not a word
+    expect(await P.getScanText(who(teacher), w.sectionId)).toBeNull(); expect(await P.getScanText(who(s1), w.sectionId)).toBeNull();
+    const seen = (await P.getScanText(who(admin), w.sectionId))!;
+    expect(seen.rawWords).toContain("harbor hár-bər"); expect(seen.words).toHaveLength(4);
+    expect(await P.reparseScan(who(teacher), w.sectionId, "words", "x")).toMatchObject({ ok: false, code: "forbidden" });
+    const fixed = await P.reparseScan(who(admin), w.sectionId, "words", seen.rawWords.replace("harbor hár-bər", "harbor [hár-bər]"));
+    expect(fixed).toMatchObject({ ok: true, count: 5 });
+    expect((await db.bookWord.findMany({ where: { sectionId: w.sectionId } })).map((x) => x.word).sort()).toEqual(["arrive", "boat", "castle", "harbor", "quiet"]);
+    const st = await P.reparseScan(who(admin), w.sectionId, "story", "My Title\n\nOne two three. Four five six.");
+    expect(st).toMatchObject({ ok: true, count: 2, storyTitle: "My Title" });
+    expect(await db.bookSection.findUniqueOrThrow({ where: { id: w.sectionId } })).toMatchObject({ storyText: "One two three. Four five six.", rawStory: "My Title\n\nOne two three. Four five six." });
+    expect(await db.auditLog.count({ where: { action: "picture.scan.words.edit", entityId: w.sectionId } })).toBe(1);
+  });
+
+  it("too few words are saved but flagged low; an empty page and bad numbers are refused; students and teachers cannot", async () => {
+    const n = nb();
+    expect(await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 8, text: "1. arrive [ə-ráyv] v. to get" })).toMatchObject({ ok: true, count: 1, low: true });
+    expect(await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 8, text: "   \n " })).toMatchObject({ ok: false, code: "ocrEmpty" });
+    expect(await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 18, text: "x" })).toMatchObject({ ok: false, code: "tooManyPages" }); // 11 pages
+    expect(await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 9, to: 8, text: "x" })).toMatchObject({ ok: false, code: "badRange" });
+    expect(await P.readScanPart(who(admin), { number: 0, unit: 1, part: "words", from: 8, to: 8, text: "x" })).toMatchObject({ ok: false, code: "invalid" });
+    expect(await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 8, text: "x".repeat(P.MAX_SCAN_TEXT + 1) })).toMatchObject({ ok: false, code: "tooLarge" });
+    for (const u of [teacher, s1]) expect(await P.readScanPart(who(u), { number: n, unit: 1, part: "words", from: 8, to: 8, text: WORDS })).toMatchObject({ ok: false, code: "forbidden" });
+  });
+
+  it("a unit read another way before starts again (sources never mixed); a retry replaces the earlier result", async () => {
+    const n = nb();
+    const w1 = await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 9, text: WORDS }); if (!w1.ok) throw new Error("scan");
+    await P.readScanPart(who(admin), { number: n, unit: 1, part: "words", from: 8, to: 9, text: WORDS.replace("5. quiet [kwáy-ət] adj. making little noise", "") });
+    expect(await db.bookWord.count({ where: { sectionId: w1.sectionId } })).toBe(4);
+    await db.bookSection.update({ where: { id: w1.sectionId }, data: { source: "OCR" } });
+    const again = await P.readScanPart(who(admin), { number: n, unit: 1, part: "story", from: 12, to: 12, text: STORY }); if (!again.ok) throw new Error("scan");
+    expect(await db.bookWord.count({ where: { sectionId: w1.sectionId } })).toBe(0);
+    expect(await db.bookSection.findUniqueOrThrow({ where: { id: w1.sectionId } })).toMatchObject({ source: "TESSERACT", rawWords: "", warnings: "noWordList" });
+  });
+});
+
 describe("Gemini errors are shown with their reason (OCR and variants)", () => {
   const apiErr = (status: number, apiStatus: string, message: string) => () => new Response(JSON.stringify({ error: { code: status, message, status: apiStatus } }), { status });
   const read = (g: () => Response) => P.readOcrPart(who(admin), { number: 60, unit: 1, part: "words", from: 8, to: 9, images: [Buffer.from("a"), Buffer.from("b")] }, { fetch: fakeFetch({ gemini: g }).f });
