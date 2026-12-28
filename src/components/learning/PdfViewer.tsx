@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ZoomIn, ZoomOut } from
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<{ getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void>; cancel: () => void } }>; destroy: () => Promise<void> };
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<{ getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void>; cancel: () => void } }> };
 
 /** PDF.js renders one page at a time into a canvas: page navigation, zoom, fullscreen. The bytes come from the authorized, Range-aware file route. */
 export default function PdfViewer({ src }: { src: string }) {
@@ -19,17 +19,19 @@ export default function PdfViewer({ src }: { src: string }) {
   const [full, setFull] = useState(false);
 
   useEffect(() => {
-    let dead = false; let loaded: PdfDoc | null = null;
+    let dead = false; let task: { destroy: () => Promise<void> } | null = null; // pdf.js 6: the loading task owns the document (the document itself has no destroy())
     (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-        const d = (await pdfjs.getDocument({ url: src, withCredentials: true }).promise) as unknown as PdfDoc;
-        if (dead) { void d.destroy(); return; }
-        loaded = d; setDoc(d);
+        const lt = pdfjs.getDocument({ url: src, withCredentials: true });
+        task = lt;
+        const d = (await lt.promise) as unknown as PdfDoc;
+        if (dead) { void lt.destroy(); return; }
+        setDoc(d);
       } catch { if (!dead) setError(true); }
     })();
-    return () => { dead = true; void loaded?.destroy(); };
+    return () => { dead = true; void task?.destroy(); };
   }, [src]);
 
   useEffect(() => {
