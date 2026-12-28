@@ -9,7 +9,12 @@ import { checkOcrStory, checkOcrWords, type OcrCheck, type OcrSentence } from ".
  *   Cloudflare Workers AI   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN      the pictures (flux-1-schnell)
  */
 type Fetch = typeof fetch;
+/** Only a hiccup is tried again; a wrong key, a missing model, a too big or malformed request would fail the same way every time. */
+const RETRY = new Set<GeminiKind>(["server", "network", "empty"]);
 export const MAX_RETRIES = 2; // after the first answer: at most two more tries, then the admin sees the error
+/** The Gemini model used for the variants and for reading scanned pages (vision). `GEMINI_MODEL` overrides it. gemini-2.5-flash accepts images. */
+export const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+export const geminiModel = () => process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
 export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
 export const aiConfigured = () => ({ gemini: !!process.env.GEMINI_API_KEY, images: !!process.env.CLOUDFLARE_ACCOUNT_ID && !!process.env.CLOUDFLARE_AI_TOKEN });
@@ -17,7 +22,7 @@ export const aiConfigured = () => ({ gemini: !!process.env.GEMINI_API_KEY, image
 export interface AskItem { index: number; sentence: string; words: string[] }
 export type VariantsResult =
   | { ok: true; character: string; items: Map<number, VariantItem> }
-  | { ok: false; code: "noKey" | "quota" | "invalid" | "http"; message: string };
+  | { ok: false; code: "noKey" | "quota" | "invalid" | "http"; message: string; kind?: GeminiKind };
 
 function instructions(story: string, items: AskItem[], fix?: Map<number, string>): string {
   const list = items.map((i) => `${i.index}. "${i.sentence}"  [new words: ${i.words.join(", ")}]`).join("\n");
@@ -49,8 +54,29 @@ function partsOf(prompt: string, images: Buffer[]): Part[] {
   images.forEach((img, i) => { parts.push({ text: `Picture ${i + 1}:` }, { inline_data: { mime_type: "image/jpeg", data: img.toString("base64") } }); });
   return parts;
 }
-async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], temperature = 0.6): Promise<{ ok: true; text: string } | { ok: false; code: "quota" | "http"; message: string }> {
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+export type GeminiKind = "badKey" | "modelNotFound" | "quota" | "tooLarge" | "badRequest" | "server" | "network" | "empty";
+/** What a Gemini HTTP error means for the admin. Only `server`, `network` and `empty` are worth trying again. */
+export function classifyGemini(status: number, apiStatus: string, message: string): GeminiKind {
+  const m = `${apiStatus} ${message}`;
+  if (status === 429 || /RESOURCE_EXHAUSTED/i.test(m)) return "quota";
+  if (status === 401 || status === 403 || /API_KEY_INVALID|api key (not valid|expired|not found)|PERMISSION_DENIED|UNAUTHENTICATED/i.test(m)) return "badKey";
+  if (status === 404 || /models\/\S+ is not found|not supported for generateContent|NOT_FOUND/i.test(m)) return "modelNotFound";
+  if (status === 413 || /too large|exceeds the maximum|payload size|request size|request payload/i.test(m)) return "tooLarge";
+  if (status >= 500) return "server";
+  return "badRequest";
+}
+/** The error text of Gemini is not a secret, but a key must never reach a log or a screen: any key-looking text is blanked. */
+export function cleanGeminiText(text: string): string {
+  let t = text;
+  const key = process.env.GEMINI_API_KEY;
+  if (key && key.length >= 8) t = t.split(key).join("[key]");
+  return t.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]").replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
+type GeminiFail = { ok: false; code: "quota" | "http"; kind: GeminiKind; message: string };
+async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], temperature = 0.6, what = "text"): Promise<{ ok: true; text: string } | GeminiFail> {
+  const model = geminiModel();
+  const fail = (kind: GeminiKind, message: string): GeminiFail => ({ ok: false, code: kind === "quota" ? "quota" : "http", kind, message });
   let res: Response;
   try {
     res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -59,14 +85,29 @@ async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], t
       body: JSON.stringify({ contents: [{ role: "user", parts: partsOf(prompt, images) }], generationConfig: { responseMimeType: "application/json", temperature } }),
       signal: AbortSignal.timeout(90_000),
     });
-  } catch { return { ok: false, code: "http", message: "network" }; }
-  if (res.status === 429) return { ok: false, code: "quota", message: "Gemini quota" };
-  if (!res.ok) return { ok: false, code: "http", message: `Gemini HTTP ${res.status}` };
+  } catch (e) {
+    const msg = cleanGeminiText(e instanceof Error ? `${e.name}: ${e.message}` : "network");
+    console.error(`[gemini] ${what} model=${model} no answer: ${msg}`);
+    return fail("network", `network: ${msg}`);
+  }
+  if (!res.ok) {
+    // Gemini answers {"error": {"code", "message", "status"}}: log it (never the key) and hand the same text to the admin
+    let apiStatus = "", apiMessage = "";
+    const raw = await res.text().catch(() => "");
+    try { const j = JSON.parse(raw) as { error?: { message?: string; status?: string } }; apiStatus = j.error?.status ?? ""; apiMessage = j.error?.message ?? ""; } catch { apiMessage = raw; }
+    const message = cleanGeminiText(apiMessage) || "(no error text)";
+    const kind = classifyGemini(res.status, apiStatus, message);
+    console.error(`[gemini] ${what} model=${model} HTTP ${res.status}${apiStatus ? ` ${apiStatus}` : ""}: ${message}${images.length ? ` (pictures: ${images.length}, ${Math.round(images.reduce((a, b) => a + b.length, 0) / 1024)} KB)` : ""}`);
+    return fail(kind, `Gemini HTTP ${res.status}${apiStatus ? ` ${apiStatus}` : ""}: ${message}`);
+  }
   try {
-    const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string } };
     const t = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    return t ? { ok: true, text: t } : { ok: false, code: "http", message: "empty reply" };
-  } catch { return { ok: false, code: "http", message: "bad reply" }; }
+    if (t) return { ok: true, text: t };
+    const why = j.promptFeedback?.blockReason ?? j.candidates?.[0]?.finishReason ?? "empty reply";
+    console.error(`[gemini] ${what} model=${model} HTTP 200 but no text: ${why}`);
+    return fail("empty", `Gemini returned no text (${why})`);
+  } catch { return fail("empty", "Gemini reply was not JSON"); }
 }
 
 /** Asks Gemini for the variants of all sentences; a broken or incomplete answer is asked for again (only the broken items), twice at most. */
@@ -78,8 +119,8 @@ export async function generateVariants(story: string, items: AskItem[], fetchImp
   let fix: Map<number, string> | undefined;
   let last = "no answer";
   for (let attempt = 0; attempt <= MAX_RETRIES && todo.length > 0; attempt++) {
-    const r = await gemini(instructions(story, items.filter((i) => todo.includes(i.index)), fix), fetchImpl);
-    if (!r.ok) { if (r.code === "quota") return { ok: false, code: "quota", message: r.message }; last = r.message; continue; }
+    const r = await gemini(instructions(story, items.filter((i) => todo.includes(i.index)), fix), fetchImpl, [], 0.6, "variants");
+    if (!r.ok) { if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind }; last = r.message; continue; }
     let raw: unknown;
     try { raw = extractJson(r.text); } catch { last = "the reply is not JSON"; fix = new Map(todo.map((i) => [i, "the reply was not valid JSON"])); continue; }
     const c = checkVariants(raw, todo);
@@ -123,7 +164,7 @@ export async function generateImage(prompt: string, fetchImpl: Fetch = fetch): P
 // ================================================================ scanned books: Gemini vision reads the page pictures
 export type OcrResult<T> =
   | { ok: true; value: T; skipped: number[] }
-  | { ok: false; code: "noKey" | "quota" | "wrongPages" | "invalid" | "http"; message: string; pages?: number[] };
+  | { ok: false; code: "noKey" | "quota" | "wrongPages" | "invalid" | "http"; message: string; pages?: number[]; kind?: GeminiKind };
 
 const KINDS = 'classify EVERY picture: "WORD_LIST" (the list of new words of a unit), "STORY" (the reading text of a unit), "EXERCISE" (questions, tests, tasks) or "OTHER" (cover, contents, pictures only, blank)';
 function wordsInstructions(count: number, fix?: string): string {
@@ -157,17 +198,17 @@ function storyInstructions(count: number, fix?: string): string {
  */
 async function ocrPart<T>(images: Buffer[], fetchImpl: Fetch, instr: (n: number, fix?: string) => string, check: (raw: unknown, n: number) => OcrCheck<T>): Promise<OcrResult<T>> {
   if (!process.env.GEMINI_API_KEY) return { ok: false, code: "noKey", message: "GEMINI_API_KEY is not set" };
-  let fix: string | undefined, last = "no answer", lastPages: number[] | undefined, lastCode: "invalid" | "wrongPages" | "http" = "invalid";
+  let fix: string | undefined, last = "no answer", lastPages: number[] | undefined, lastCode: "invalid" | "wrongPages" | "http" = "invalid", kindOf: GeminiKind | undefined;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const r = await gemini(instr(images.length, fix), fetchImpl, images, 0);
-    if (!r.ok) { if (r.code === "quota") return { ok: false, code: "quota", message: r.message }; last = r.message; lastCode = "http"; continue; }
+    const r = await gemini(instr(images.length, fix), fetchImpl, images, 0, "ocr");
+    if (!r.ok) { if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind }; last = r.message; lastCode = "http"; kindOf = r.kind; continue; }
     let raw: unknown;
     try { raw = extractJson(r.text); } catch { fix = "the reply was not valid JSON"; last = fix; lastCode = "invalid"; continue; }
     const c = check(raw, images.length);
     if (c.ok) return { ok: true, value: c.value, skipped: c.skipped };
     fix = c.message; last = c.message; lastCode = c.code; lastPages = c.pages;
   }
-  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, pages: lastPages };
+  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, pages: lastPages, kind: kindOf };
 }
 export const ocrWordList = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<WordEntry[]>> => ocrPart(images, fetchImpl, wordsInstructions, checkOcrWords);
 export const ocrStory = (images: Buffer[], fetchImpl: Fetch = fetch): Promise<OcrResult<OcrSentence[]>> => ocrPart(images, fetchImpl, storyInstructions, checkOcrStory);

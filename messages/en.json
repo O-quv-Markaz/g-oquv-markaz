@@ -4188,7 +4188,13 @@
       "finished": "The exercise is finished.",
       "wrongPages": "The pages are not the expected kind.",
       "badRange": "The page range is not valid.",
-      "badImage": "The page picture is not valid (JPEG needed)."
+      "badImage": "The page picture is not valid (JPEG needed).",
+      "geminiKey": "The Gemini key is not valid or has no access (check GEMINI_API_KEY).",
+      "geminiModel": "The Gemini model was not found (check GEMINI_MODEL).",
+      "geminiTooLarge": "The pictures are too large for Gemini (use fewer pages).",
+      "geminiBadRequest": "Gemini rejected the format of the request.",
+      "geminiServer": "Gemini did not answer for now, please try again.",
+      "geminiNetwork": "Could not reach Gemini (network)."
     },
     "admin": {
       "pages": "{n} pages",
@@ -4359,7 +4365,8 @@
         "tooManyPages": "At most 10 pages at a time (both parts together).",
         "outOfBook": "This page is not in the PDF.",
         "overlap": "The pages of the two parts must not overlap."
-      }
+      },
+      "reason": "Gemini: {text}"
     }
   }
 }

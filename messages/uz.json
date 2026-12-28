@@ -4188,7 +4188,13 @@
       "finished": "Mashq tugagan.",
       "wrongPages": "Sahifalar kutilgan turda emas.",
       "badRange": "Sahifa oralig‘i noto‘g‘ri.",
-      "badImage": "Sahifa rasmi noto‘g‘ri (JPEG kerak)."
+      "badImage": "Sahifa rasmi noto‘g‘ri (JPEG kerak).",
+      "geminiKey": "Gemini kaliti noto‘g‘ri yoki unga ruxsat yo‘q (GEMINI_API_KEY ni tekshiring).",
+      "geminiModel": "Gemini modeli topilmadi (GEMINI_MODEL nomini tekshiring).",
+      "geminiTooLarge": "Rasmlar Gemini uchun juda katta (sahifalar sonini kamaytiring).",
+      "geminiBadRequest": "Gemini so‘rov formatini rad etdi.",
+      "geminiServer": "Gemini vaqtincha javob bermadi, qayta urinib ko‘ring.",
+      "geminiNetwork": "Gemini bilan aloqa o‘rnatilmadi (tarmoq)."
     },
     "admin": {
       "pages": "{n} bet",
@@ -4359,7 +4365,8 @@
         "tooManyPages": "Bir martada ko‘pi bilan 10 sahifa (ikkala qism birgalikda).",
         "outOfBook": "Bu sahifa PDF da yo‘q.",
         "overlap": "Ikki qism sahifalari bir-biriga tegmasin."
-      }
+      },
+      "reason": "Gemini: {text}"
     }
   }
 }

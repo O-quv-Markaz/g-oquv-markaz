@@ -11,6 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_PICTURE_BYTES = 3 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 15 * 1024 * 1024; // Gemini accepts about 20 MB per request, with the text and base64 overhead
 const input = z.object({
   number: z.coerce.number().int().min(1).max(99),
   unit: z.coerce.number().int().min(1).max(99),
@@ -38,15 +39,19 @@ export async function POST(req: Request) {
   const files = form.getAll("page");
   if (files.length !== p.data.to - p.data.from + 1 || !files.every((f): f is File => f instanceof File)) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   const images: Buffer[] = [];
+  let total = 0;
   for (const f of files as File[]) {
     if (f.size === 0 || f.size > MAX_PICTURE_BYTES) return NextResponse.json({ ok: false, code: "badImage" }, { status: 400 });
     const buf = Buffer.from(await f.arrayBuffer());
     const meta = await sharp(buf, { limitInputPixels: 40_000_000 }).metadata().catch(() => null); // must really be a JPEG picture
     if (!meta || meta.format !== "jpeg" || !meta.width || meta.width > 4000) return NextResponse.json({ ok: false, code: "badImage" }, { status: 400 });
     images.push(buf);
+    total += buf.length;
+    if (total > MAX_TOTAL_BYTES) return NextResponse.json({ ok: false, code: "geminiTooLarge", detail: `the pictures together are ${Math.round(total / 1048576)} MB (at most ${MAX_TOTAL_BYTES / 1048576} MB per request)` }, { status: 413 });
   }
   const r = await readOcrPart(user, { ...p.data, images });
   if (r.ok) return NextResponse.json({ ok: true, part: p.data.part, count: r.count, skipped: r.skipped, bookId: r.bookId });
-  const status = r.code === "quota" ? 429 : r.code === "forbidden" ? 403 : 400;
-  return NextResponse.json({ ok: false, code: r.code, pages: "pages" in r && Array.isArray(r.pages) ? r.pages.map((n: number) => p.data.from + n - 1) : undefined }, { status });
+  const status = r.code === "quota" ? 429 : r.code === "forbidden" ? 403 : r.code === "geminiServer" || r.code === "geminiNetwork" ? 502 : 400;
+  // `detail` is the error text Gemini gave (no secret in it: it is cleaned of anything like a key)
+  return NextResponse.json({ ok: false, code: r.code, detail: r.message?.slice(0, 400), pages: "pages" in r && Array.isArray(r.pages) ? r.pages.map((n: number) => p.data.from + n - 1) : undefined }, { status });
 }

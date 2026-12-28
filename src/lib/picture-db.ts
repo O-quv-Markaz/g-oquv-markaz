@@ -17,11 +17,26 @@ import { can } from "./permissions";
  * The book text (BookSection.wordList / storyText) is never returned by any student function.
  */
 type U = { id: string; role: string };
-export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "wrongPages" | "badRange" | "tooManyPages";
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "wrongPages" | "badRange" | "tooManyPages"
+  | "geminiKey" | "geminiModel" | "geminiTooLarge" | "geminiBadRequest" | "geminiServer" | "geminiNetwork";
 export type Err = { ok: false; code: Code; message?: string };
 const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
 type Fetch = typeof fetch;
 export interface Deps { fetch?: Fetch }
+/** The reason the admin sees: what Gemini said, not "something went wrong". */
+function aiCode(r: { code: string; kind?: string }): Code {
+  if (r.code === "noKey" || r.code === "quota" || r.code === "wrongPages") return r.code;
+  switch (r.kind) {
+    case "badKey": return "geminiKey";
+    case "modelNotFound": return "geminiModel";
+    case "tooLarge": return "geminiTooLarge";
+    case "badRequest": return "geminiBadRequest";
+    case "quota": return "quota";
+    case "server": case "empty": return "geminiServer";
+    case "network": return "geminiNetwork";
+    default: return "failed";
+  }
+}
 const isAdmin = (u: U) => can(u as never, "picture:manage");
 
 // ================================================================ books
@@ -101,10 +116,9 @@ export async function readOcrPart(user: U, input: OcrInput, deps: Deps = {}) {
 }
 const warningsOf = (hasWords: boolean, story: string) => [hasWords ? "" : "noWordList", story.trim() ? "" : "noStory"].filter(Boolean).join(",");
 
-async function ocrFail(user: U, part: string, base: object, r: { code: string; message: string; pages?: number[] }) {
-  await audit({ actorId: user.id, action: "picture.ocr.fail", entityType: "PictureBook", entityId: "-", metadata: { ...base, part, code: r.code } });
-  const code: Code = r.code === "noKey" || r.code === "quota" || r.code === "wrongPages" ? r.code : "failed";
-  return { ...fail(code, r.message), pages: r.pages };
+async function ocrFail(user: U, part: string, base: object, r: { code: string; kind?: string; message: string; pages?: number[] }) {
+  await audit({ actorId: user.id, action: "picture.ocr.fail", entityType: "PictureBook", entityId: "-", metadata: { ...base, part, code: r.code, kind: r.kind } });
+  return { ...fail(aiCode(r), r.message), pages: r.pages };
 }
 
 /** The book (found by its number, or made) and the unit of it. A scanned book has no PDF to keep: only its text. */
@@ -201,7 +215,7 @@ export async function makeVariants(user: U, exerciseId: string, deps: Deps = {})
   if (!r.ok) {
     await db.pictureExercise.update({ where: { id: exerciseId }, data: { error: r.message.slice(0, 500) } });
     await audit({ actorId: user.id, action: "picture.variants.fail", entityType: "PictureExercise", entityId: exerciseId, metadata: { code: r.code } });
-    return fail(r.code === "noKey" || r.code === "quota" ? r.code : "failed", r.message);
+    return fail(aiCode(r), r.message);
   }
   await removeExerciseFiles(exerciseId); // a repeated run replaces the earlier variants and pictures
   await db.$transaction([

@@ -50,14 +50,15 @@ export function OcrPanel({ file: initial, onClose }: { file: File | null; onClos
       fd.set("from", String(job.range.from)); fd.set("to", String(job.range.to)); if (meta.current.title) fd.set("title", meta.current.title);
       job.pictures.forEach((b, i) => fd.append("page", b, `p${job.range.from + i}.jpg`));
       const res = await fetch("/api/picture-story/ocr", { method: "POST", body: fd });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; count?: number; skipped?: number[]; pages?: number[] };
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; detail?: string; count?: number; skipped?: number[]; pages?: number[] };
+      if (!j.ok && !j.code) { j.code = "failed"; j.detail = `HTTP ${res.status}`; }
       if (j.ok) {
         job.pictures = undefined; // the page pictures are not needed any more
         set(part, { status: "done", count: j.count, text: [t(part === "words" ? "doneWords" : "doneStory", { n: j.count ?? 0 }), j.skipped?.length ? t("skipped", { list: j.skipped.join(", ") }) : ""].filter(Boolean).join(" ") });
         return true;
       }
       const extra = j.code === "wrongPages" ? ` ${t(part === "words" ? "wrongWords" : "wrongStory", { list: (j.pages ?? []).join(", ") })}` : "";
-      set(part, { status: "failed", text: `${errText(j.code)}${extra}` });
+      set(part, { status: "failed", text: `${errText(j.code)}${extra}${j.detail && j.code !== "wrongPages" ? ` — ${t("reason", { text: j.detail })}` : ""}` });
     } catch { set(part, { status: "failed", text: te("err.failed") }); }
     return false;
   }

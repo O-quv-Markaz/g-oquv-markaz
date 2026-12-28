@@ -277,7 +277,7 @@ describe("keys stay on the server", () => {
   it("no client file mentions a key", () => {
     const root = path.join(__dirname, "..");
     const hits: string[] = [];
-    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && /GEMINI_API_KEY|CLOUDFLARE_AI_TOKEN/.test(fs.readFileSync(p, "utf8")) && !/picture-ai\.ts$|picture-db\.test\.ts$|picture-pdf/.test(p)) hits.push(path.relative(root, p)); } };
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && /GEMINI_API_KEY|CLOUDFLARE_AI_TOKEN/.test(fs.readFileSync(p, "utf8")) && !/picture-ai(\.test)?\.ts$|picture-db\.test\.ts$|picture-pdf/.test(p)) hits.push(path.relative(root, p)); } };
     walk(root);
     expect(hits).toEqual([]);
   });
@@ -410,5 +410,26 @@ describe("scanned book (OCR by Gemini vision)", () => {
     const c = await P.createExercise(who(admin), sectionId); if (!c.ok) throw new Error("create");
     const e = (await P.getExerciseAdmin(who(admin), c.id))!;
     expect(e.report.source).toBeUndefined(); expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small.", "Two boats were already there."]);
+  });
+});
+
+describe("Gemini errors are shown with their reason (OCR and variants)", () => {
+  const apiErr = (status: number, apiStatus: string, message: string) => () => new Response(JSON.stringify({ error: { code: status, message, status: apiStatus } }), { status });
+  const read = (g: () => Response) => P.readOcrPart(who(admin), { number: 60, unit: 1, part: "words", from: 8, to: 9, images: [Buffer.from("a"), Buffer.from("b")] }, { fetch: fakeFetch({ gemini: g }).f });
+  it("each reason has its own code and Gemini's own text", async () => {
+    expect(await read(apiErr(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key."))).toMatchObject({ ok: false, code: "geminiKey", message: expect.stringContaining("API key not valid") });
+    expect(await read(apiErr(404, "NOT_FOUND", "models/nope is not found"))).toMatchObject({ ok: false, code: "geminiModel", message: expect.stringContaining("models/nope is not found") });
+    expect(await read(apiErr(413, "", "Request payload size exceeds the limit"))).toMatchObject({ ok: false, code: "geminiTooLarge" });
+    expect(await read(apiErr(400, "INVALID_ARGUMENT", "Invalid JSON payload received."))).toMatchObject({ ok: false, code: "geminiBadRequest" });
+    expect(await read(apiErr(429, "RESOURCE_EXHAUSTED", "Quota exceeded"))).toMatchObject({ ok: false, code: "quota" });
+    expect(await read(apiErr(503, "UNAVAILABLE", "overloaded"))).toMatchObject({ ok: false, code: "geminiServer" });
+    const a = await db.auditLog.findFirst({ where: { action: "picture.ocr.fail" }, orderBy: { createdAt: "desc" } });
+    expect(a?.metadata).not.toContain("API key not valid"); // the audit trail keeps the reason code only
+  });
+  it("the variants step shows the reason too, and stores the text for the page", async () => {
+    const r = await P.createExercise(who(admin), sectionId); if (!r.ok) throw new Error("create");
+    await P.confirmSentences(who(admin), r.id);
+    expect(await P.makeVariants(who(admin), r.id, { fetch: fakeFetch({ gemini: apiErr(400, "INVALID_ARGUMENT", "API key not valid.") }).f })).toMatchObject({ ok: false, code: "geminiKey", message: expect.stringContaining("API key not valid") });
+    expect((await db.pictureExercise.findUniqueOrThrow({ where: { id: r.id } })).error).toContain("API key not valid");
   });
 });
