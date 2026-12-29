@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Field, TextInput } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
+import { DOCX_PICK_MAX_BYTES, StripError, formatSize, stripDocx } from "@/lib/docx-strip";
 import type { DocxReport } from "@/lib/picture-db-types";
 
 /** The main way to bring a book in: ONE .docx with all the units. Only the text is saved; the file itself is not. */
@@ -18,23 +19,34 @@ export function DocxImport() {
   const [book, setBook] = useState(""), [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>();
   const [report, setReport] = useState<DocxReport | null>(null);
+  const [stage, setStage] = useState<"cleaning" | "sending" | null>(null);
+  const [sizes, setSizes] = useState<{ before: number; after: number; removed: number } | null>(null);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    setError(undefined); setReport(null);
+    setError(undefined); setReport(null); setSizes(null);
     const n = Number(book);
     if (!file) { setError(t("noFile")); return; }
     if (!Number.isInteger(n) || n < 1 || n > 99) { setError(t("badNumber")); return; }
+    if (file.size > DOCX_PICK_MAX_BYTES) { setError(t("err.tooBigPick", { size: formatSize(DOCX_PICK_MAX_BYTES) })); return; }
     setBusy(true);
     try {
+      // 1) in this browser: the pictures, embedded objects and fonts are taken out (the text, tables and bold marks stay). If that fails nothing is sent.
+      setStage("cleaning");
+      let clean;
+      try { clean = await stripDocx(await file.arrayBuffer()); }
+      catch (err) { setError(t(`err.${err instanceof StripError ? err.code : "failed"}` as never)); return; }
+      setSizes({ before: clean.before, after: clean.after, removed: clean.removed });
+      // 2) only the small, cleaned file goes to the server
+      setStage("sending");
       const fd = new FormData();
-      fd.set("file", file); fd.set("number", String(n)); if (title.trim()) fd.set("title", title.trim());
+      fd.set("file", new File([clean.bytes as BlobPart], file.name, { type: file.type })); fd.set("number", String(n)); if (title.trim()) fd.set("title", title.trim());
       const res = await fetch("/api/picture-story/docx", { method: "POST", body: fd });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; report?: DocxReport };
       if (j.ok && j.report) { setReport(j.report); router.refresh(); }
       else setError(te(`err.${j.code ?? "failed"}` as never));
     } catch { setError(te("err.failed")); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setStage(null); }
   }
 
   return (
@@ -50,6 +62,9 @@ export function DocxImport() {
         <Field label={t("book")} htmlFor="ps-docx-book" hint={t("bookHint")}><TextInput id="ps-docx-book" inputMode="numeric" value={book} maxLength={2} onChange={(e) => setBook(e.target.value)} data-testid="ps-docx-book" /></Field>
         <Field label={t("bookTitle")} htmlFor="ps-docx-title" optional><TextInput id="ps-docx-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} data-testid="ps-docx-title" /></Field>
       </div>
+      {file && <p className="text-sm text-muted" data-testid="ps-docx-picked">{file.name} · {formatSize(file.size)}</p>}
+      {stage && <p className="text-sm font-semibold" role="status" data-testid="ps-docx-stage">{t(stage === "cleaning" ? "cleaning" : "sending")}</p>}
+      {sizes && <p className="text-sm font-semibold text-[#058a68] dark:text-mint" data-testid="ps-docx-sizes">{t("sizes", { before: formatSize(sizes.before), after: formatSize(sizes.after), n: sizes.removed })}</p>}
       {error && <p role="alert" className="text-sm font-semibold text-pink" data-testid="ps-docx-error">{error}</p>}
       <div className="flex justify-end"><Button type="submit" loading={busy} data-testid="ps-docx-go">{!busy && <Upload className="h-5 w-5" />}{t("go")}</Button></div>
       {report && <ReportView r={report} />}

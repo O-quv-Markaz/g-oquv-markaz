@@ -29,7 +29,8 @@ export function unitXml(u: UnitSpec): string {
   return x;
 }
 
-export async function buildDocx(units: UnitSpec[], extraBody = ""): Promise<Buffer> {
+/** `files`: more parts of the package, e.g. { "word/media/image1.png": bytes } (they make a file big, like the pictures of a real book). */
+export async function buildDocx(units: UnitSpec[], extraBody = "", files: Record<string, Buffer> = {}): Promise<Buffer> {
   const body = extraBody + units.map(unitXml).join("");
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -41,6 +42,11 @@ export async function buildDocx(units: UnitSpec[], extraBody = ""): Promise<Buff
   zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
   zip.file("word/document.xml", document);
   zip.file("word/styles.xml", styles);
+  const media = Object.keys(files);
+  if (media.length) {
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${media.map((n, i) => `<Relationship Id="rIdM${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${n.replace(/^word\//, "")}"/>`).join("")}</Relationships>`);
+    for (const [n, b] of Object.entries(files)) zip.file(n, b);
+  }
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 

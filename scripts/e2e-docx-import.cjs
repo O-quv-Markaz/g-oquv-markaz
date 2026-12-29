@@ -38,6 +38,8 @@ async function makeDocx() {
   z.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
   z.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`);
   z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style></w:styles>`);
+  z.file("word/media/image1.png", crypto.randomBytes(15 * 1024 * 1024)); // pictures make the file bigger than the server limit (10 MB): the browser must clean it first
+  z.file("word/fonts/font1.odttf", crypto.randomBytes(1024 * 1024));
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "docx-")), "book.docx");
   fs.writeFileSync(f, await z.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   return f;
@@ -70,12 +72,22 @@ async function cleanup() {
   check("no raw message keys", !RAW.test(await p.locator("body").innerText()));
   await T(p, "ps-docx-go").click();
   check("no file: a clear message", /file/i.test(await T(p, "ps-docx-error").innerText()));
+  // cleaning cannot work on a file that is not a docx: a clear error, and nothing is sent to the server
+  const bad = path.join(path.dirname(file), "bad.docx"); fs.writeFileSync(bad, "this is not a zip file");
+  let posts = 0; p.on("request", (r) => { if (r.url().includes("/api/picture-story/docx") && r.method() === "POST") posts++; });
+  await p.setInputFiles('[data-testid="ps-docx-file"]', bad); await p.fill('[data-testid="ps-docx-book"]', "96");
+  await T(p, "ps-docx-go").click(); await p.waitForSelector('[data-testid="ps-docx-error"]');
+  check("a file that cannot be cleaned: a clear error and nothing is sent", /Nothing was sent/.test(await T(p, "ps-docx-error").innerText()) && posts === 0);
+  await p.fill('[data-testid="ps-docx-book"]', "");
   await p.setInputFiles('[data-testid="ps-docx-file"]', file);
   await T(p, "ps-docx-go").click();
   check("a bad book number is refused", /number/i.test(await T(p, "ps-docx-error").innerText()));
   await p.fill('[data-testid="ps-docx-book"]', "96"); await p.fill('[data-testid="ps-docx-title"]', "PicDocx Book");
   await T(p, "ps-docx-go").click();
   await p.waitForSelector('[data-testid="ps-docx-report"]', { timeout: 60000 });
+  const sizes = await T(p, "ps-docx-sizes").innerText();
+  check("the user sees the size before and after cleaning (about 16 MB -> a few KB)", /Size: 1[56] MB → \d+ KB \(files removed: 2\)/.test(sizes), sizes);
+  check("the original file is named with its size", /book\.docx · 1[56] MB/.test(await T(p, "ps-docx-picked").innerText()));
   const sum = await T(p, "ps-docx-summary").innerText();
   check("the report says how many units, words and sentences", /Units saved: 3, words: 14, story sentences: 8/.test(sum), sum);
   check("the missing unit number (3) is shown", /3/.test(await T(p, "ps-docx-missing").innerText()));

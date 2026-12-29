@@ -4196,7 +4196,7 @@
       "geminiNetwork": "Gemini bilan aloqa o‘rnatilmadi (tarmoq).",
       "ocrEmpty": "Sahifalardan yetarli matn o‘qilmadi (WORD LIST dan kamida 5 ta so‘z, hikoyadan kamida 1 ta gap kerak). Sahifa raqamlarini tekshiring.",
       "notDocx": "Bu fayl .docx emas yoki ochilmadi. Kitobni Word (.docx) formatida yuklang.",
-      "docxTooLarge": "Fayl juda katta (20 MB gacha)."
+      "docxTooLarge": "Tozalangan fayl ham juda katta (10 MB gacha)."
     },
     "admin": {
       "pages": "{n} bet",
@@ -4395,7 +4395,7 @@
     },
     "docx": {
       "title": "Kitobni DOCX fayl bilan yuklash",
-      "hint": "Asosiy usul. Bitta .docx faylda hamma unitlar bo‘ladi: har unit «UNIT n» sarlavhasi, WORD LIST jadvali (so‘z, [transkripsiya], so‘z turkumi, ta’rif, misol gap) va hikoya (sarlavha va abzatslar, yangi so‘zlar qalin) bilan. Faylning o‘zi saqlanmaydi, faqat undan ajratilgan matn. Kitob matni o‘quvchiga ko‘rsatilmaydi.",
+      "hint": "Asosiy usul. Bitta .docx faylda hamma unitlar bo‘ladi: har unit «UNIT n» sarlavhasi, WORD LIST jadvali (so‘z, [transkripsiya], so‘z turkumi, ta’rif, misol gap) va hikoya (sarlavha va abzatslar, yangi so‘zlar qalin) bilan. Fayl 150 MB gacha bo‘lishi mumkin: yuborishdan oldin brauzerning o‘zida rasmlar, ichiga qo‘yilgan obyektlar va shriftlar olib tashlanadi, matn, jadval va qalin yozuv o‘zgarmaydi. Faylning o‘zi saqlanmaydi, faqat undan ajratilgan matn. Kitob matni o‘quvchiga ko‘rsatilmaydi.",
       "file": "DOCX fayl",
       "noFile": "Avval .docx faylni tanlang.",
       "book": "Kitob raqami",
@@ -4426,6 +4426,15 @@
         "noPos": "{n} ta so‘zda turkum yo‘q",
         "rowsSkipped": "{n} ta jadval qatori so‘z deb olinmadi",
         "duplicate": "{unit}-unit raqami takrorlangan, ikkinchisi saqlanmadi"
+      },
+      "cleaning": "Brauzerda tozalanmoqda: rasmlar, obyektlar va shriftlar olib tashlanmoqda…",
+      "sending": "Tozalangan fayl serverga yuborilmoqda va ajratilmoqda…",
+      "sizes": "Hajmi: {before} → {after} (olib tashlangan fayllar: {n})",
+      "err": {
+        "tooBigPick": "Fayl juda katta: {size} dan oshmasligi kerak. Hech narsa yuborilmadi.",
+        "notDocx": "Bu fayl .docx emas yoki ochilmadi. Hech narsa yuborilmadi.",
+        "stillTooLarge": "Rasmlar olib tashlangandan keyin ham fayl 10 MB dan katta. Hech narsa yuborilmadi.",
+        "failed": "Faylni brauzerda tozalab bo‘lmadi (xotira yetmagan bo‘lishi mumkin). Hech narsa yuborilmadi."
       }
     }
   }

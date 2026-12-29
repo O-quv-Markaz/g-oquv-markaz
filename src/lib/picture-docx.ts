@@ -11,7 +11,7 @@ import type { OcrSelection } from "./picture-ocr";
  * conversion to plain text would lose them. The .docx itself is never stored: only the text that is cut out here.
  */
 
-export const DOCX_MAX_BYTES = 20 * 1024 * 1024;
+export const DOCX_MAX_BYTES = 10 * 1024 * 1024; // the server takes the CLEANED file (the browser removes pictures, embeddings and fonts first)
 const XML_MAX_CHARS = 60_000_000; // a document.xml bigger than this (after unzipping) is refused: a zip bomb is not a book
 export const MIN_UNIT_WORDS = 5; // a WORD LIST usually has about 20 words; fewer than this is shown as a shortage in the report
 

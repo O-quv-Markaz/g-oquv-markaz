@@ -4196,7 +4196,7 @@
       "geminiNetwork": "Could not reach Gemini (network).",
       "ocrEmpty": "Too little could be read from the pages (at least 5 WORD LIST words, or 1 story sentence, are needed). Check the page numbers.",
       "notDocx": "This is not a .docx file or it could not be opened. Upload the book as Word (.docx).",
-      "docxTooLarge": "The file is too large (up to 20 MB)."
+      "docxTooLarge": "Even the cleaned file is too large (up to 10 MB)."
     },
     "admin": {
       "pages": "{n} pages",
@@ -4395,7 +4395,7 @@
     },
     "docx": {
       "title": "Upload the book as a DOCX file",
-      "hint": "The main way. One .docx file holds all the units: each with a “UNIT n” heading, a WORD LIST table (word, [transcription], part of speech, definition, example) and the story (title and paragraphs, new words in bold). The file itself is not kept, only the text cut out of it. The book text is never shown to a student.",
+      "hint": "The main way. One .docx file holds all the units: each with a “UNIT n” heading, a WORD LIST table (word, [transcription], part of speech, definition, example) and the story (title and paragraphs, new words in bold). The file may be up to 150 MB: before it is sent, this browser takes out the pictures, embedded objects and fonts, and the text, tables and bold marks do not change. The file itself is not kept, only the text cut out of it. The book text is never shown to a student.",
       "file": "DOCX file",
       "noFile": "Pick a .docx file first.",
       "book": "Book number",
@@ -4426,6 +4426,15 @@
         "noPos": "{n} words have no part of speech",
         "rowsSkipped": "{n} table rows were not taken as words",
         "duplicate": "unit number {unit} is repeated, the second was not saved"
+      },
+      "cleaning": "Cleaning in the browser: removing pictures, objects and fonts…",
+      "sending": "Sending the cleaned file to the server and splitting it…",
+      "sizes": "Size: {before} → {after} (files removed: {n})",
+      "err": {
+        "tooBigPick": "The file is too large: at most {size}. Nothing was sent.",
+        "notDocx": "This is not a .docx file or it could not be opened. Nothing was sent.",
+        "stillTooLarge": "Even without the pictures the file is over 10 MB. Nothing was sent.",
+        "failed": "The file could not be cleaned in the browser (maybe it ran out of memory). Nothing was sent."
       }
     }
   }

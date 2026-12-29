@@ -529,7 +529,7 @@ describe("book from one DOCX file (units, WORD LIST table, bold words)", () => {
     expect(await P.importDocx(who(admin), { number: n, buffer: await buildDocx([], "<w:p><w:r><w:t>just text</w:t></w:r></w:p>") })).toMatchObject({ ok: false, code: "noUnits" });
     expect(await P.importDocx(who(admin), { number: 0, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
     expect(await P.importDocx(who(admin), { number: 100, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
-    expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.alloc(20 * 1024 * 1024 + 1, 1) })).toMatchObject({ ok: false, code: "tooLarge" });
+    expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 1) })).toMatchObject({ ok: false, code: "tooLarge" });
     expect(await db.pictureBook.count({ where: { number: n } })).toBe(0); // nothing half done
   });
 
