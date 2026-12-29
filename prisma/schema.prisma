@@ -1286,7 +1286,7 @@ model BookSection {
   storyText String
   /// comma separated warning codes from the parser (noStory, noWords, ...)
   warnings  String      @default("")
-  /// "TEXT" = read from the text layer of the PDF, "TESSERACT" = scanned pages read in the browser by Tesseract, "OCR" = page pictures read by Gemini vision
+  /// "TEXT" = read from the text layer of the PDF, "TESSERACT" = scanned pages read in the browser by Tesseract, "OCR" = page pictures read by Gemini vision, "DOCX" = imported from a .docx book (WORD LIST table + story with bold words)
   source    String      @default("TEXT")
   /// OCR only: JSON [{text, bold:[word,...]}], the story sentences with the words printed in red or bold
   storyMarks String     @default("")

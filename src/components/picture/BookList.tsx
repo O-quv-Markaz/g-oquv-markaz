@@ -36,7 +36,7 @@ export function BookList({ books }: { books: BookRow[] }) {
       {books.map((b) => (
         <section key={b.id} className="card p-5 sm:p-6" data-testid={`ps-book-${b.id}`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-semibold">{b.title} <span className="text-sm font-normal text-muted">· {t("admin.pages", { n: b.pages })}</span></h3>
+            <h3 className="text-lg font-semibold">{b.title} {b.pages > 0 && <span className="text-sm font-normal text-muted">· {t("admin.pages", { n: b.pages })}</span>}</h3>
             <button type="button" onClick={() => setDel(b)} aria-label={t("admin.deleteBook")} title={t("admin.deleteBook")} className="grid h-9 w-9 place-items-center rounded-xl text-pink hover:bg-pink/10"><Trash2 className="h-4 w-4" /></button>
           </div>
           <ul className="divide-y divide-line/70">

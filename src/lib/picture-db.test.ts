@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { buildDocx, sampleUnit } from "../test/docx-builder";
 import { createTestSchema } from "../test/test-db";
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn() }));
@@ -446,6 +447,98 @@ describe("scanned book (OCR by Gemini vision, page by page)", () => {
     const c = await P.createExercise(who(admin), sectionId); if (!c.ok) throw new Error("create");
     const e = (await P.getExerciseAdmin(who(admin), c.id))!;
     expect(e.report.source).toBeUndefined(); expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small.", "Two boats were already there."]);
+  });
+});
+
+describe("book from one DOCX file (units, WORD LIST table, bold words)", () => {
+  let book = 60;
+  const nb = () => ++book;
+  const upload = async (units: Parameters<typeof buildDocx>[0], number: number, who_ = admin, extra = "") => P.importDocx(who(who_), { number, title: "Docx book", fileName: "b.docx", buffer: await buildDocx(units, extra) });
+
+  it("30 units come in at once; every unit has its words (word, transcription, part of speech) and its story with the bold marks; a report says what was found", async () => {
+    const n = nb();
+    const r = await upload(Array.from({ length: 30 }, (_, i) => sampleUnit(i + 1)), n);
+    if (!r.ok) throw new Error(r.code);
+    expect(r.report).toMatchObject({ number: n, totalWords: 180, totalSentences: 150, problems: 0, missingUnits: [] });
+    expect(r.report.units).toHaveLength(30);
+    expect(r.report.units[0]).toMatchObject({ unit: 1, words: 6, sentences: 5, boldWords: 6, hasStory: true, title: "A Day at the Harbor", saved: true, replaced: false, issues: [] });
+    const secs = await db.bookSection.findMany({ where: { book: { number: n } }, include: { words: { orderBy: { order: "asc" } } }, orderBy: { unit: "asc" } });
+    expect(secs).toHaveLength(30);
+    expect(secs[2]).toMatchObject({ unit: 3, source: "DOCX", storyTitle: "A Day at the Harbor", warnings: "" });
+    expect(secs[2]!.words[0]).toMatchObject({ word: "arrive", phonetic: "[ə-ráyv]", pos: "v." });
+    expect(secs[2]!.storyText).not.toContain("A Day at the Harbor");
+    const marks = JSON.parse(secs[2]!.storyMarks) as { text: string; bold: string[] }[];
+    expect(marks[0]).toEqual({ text: "Tom arrived at the harbor early.", bold: ["arrived", "harbor"] });
+    expect(await db.pictureBook.findFirstOrThrow({ where: { number: n } })).toMatchObject({ title: "Docx book", pages: 0, sizeBytes: 0 });
+    expect(await db.auditLog.count({ where: { action: "picture.docx.import", entityId: secs[0]!.bookId } })).toBe(1);
+  });
+
+  it("the file itself is not kept anywhere: nothing on disk, nothing in the database but the text", async () => {
+    const n = nb();
+    const buf = await buildDocx([sampleUnit(1)]);
+    const before = fs.existsSync(storageDir) ? fs.readdirSync(storageDir).sort().join() : "";
+    const r = await P.importDocx(who(admin), { number: n, buffer: buf, fileName: "secret-name.docx" });
+    if (!r.ok) throw new Error(r.code);
+    expect(fs.existsSync(storageDir) ? fs.readdirSync(storageDir).sort().join() : "").toBe(before);
+    const dump = JSON.stringify(await db.bookSection.findMany({ where: { book: { number: n } } })) + JSON.stringify(await db.pictureBook.findMany({ where: { number: n } })) + JSON.stringify(await db.auditLog.findMany({ where: { action: { startsWith: "picture.docx" } } }));
+    expect(dump).not.toContain("UEsDB"); // a zip file in base64
+    expect(dump).not.toContain("secret-name");
+  });
+
+  it("shortcomings are reported with the unit they are in: no words, few words, no story, no bold, a missing and a repeated unit", async () => {
+    const n = nb();
+    const r = await upload([sampleUnit(1), sampleUnit(2, { words: undefined }), sampleUnit(4, { words: [["boat", "[bówt]", "n.", "x", "y"]] }), sampleUnit(5, { title: null, paras: [] }), sampleUnit(6, { paras: ["Tom came to the harbor early. His boat was old."] }), sampleUnit(6)], n);
+    if (!r.ok) throw new Error(r.code);
+    const codes = (u: number, i = 0) => r.report.units.filter((x) => x.unit === u)[i]!.issues.map((x) => x.code);
+    expect(r.report.missingUnits).toEqual([3]);
+    expect(codes(2)).toEqual(["noWords"]); expect(codes(4)).toEqual(["fewWords"]); expect(codes(5)).toEqual(["noStory"]); expect(codes(6)).toEqual(["noBold"]); expect(codes(6, 1)).toEqual(["duplicate"]);
+    expect(r.report.problems).toBe(6); // units 2, 4, 5, 6 (no bold), 6 again (repeated) and the missing unit 3
+  });
+
+  it("a second upload of the same book number updates its units (and keeps the exercises already made)", async () => {
+    const n = nb();
+    const a = await upload([sampleUnit(1), sampleUnit(2)], n); if (!a.ok) throw new Error(a.code);
+    const sec = await db.bookSection.findFirstOrThrow({ where: { book: { number: n }, unit: 1 } });
+    const c = await P.createExercise(who(admin), sec.id); if (!c.ok) throw new Error(c.code);
+    const b = await upload([sampleUnit(1, { paras: ["Tom **arrived** at the **harbor** early. A new story was told."] })], n); if (!b.ok) throw new Error(b.code);
+    expect(b.report.units[0]).toMatchObject({ unit: 1, replaced: true, saved: true });
+    expect(await db.pictureBook.count({ where: { number: n } })).toBe(1);
+    expect(await db.bookSection.count({ where: { book: { number: n } } })).toBe(2);
+    expect(await db.bookWord.count({ where: { sectionId: sec.id } })).toBe(6);
+    expect(await db.pictureExercise.count({ where: { sectionId: sec.id } })).toBe(1);
+    expect((await db.bookSection.findUniqueOrThrow({ where: { id: sec.id } })).storyText).toContain("A new story was told.");
+  });
+
+  it("the exercise takes the sentences with a bold word that is in the WORD LIST; the report shows the difference between the two sources", async () => {
+    const n = nb();
+    const r = await upload([sampleUnit(1, { paras: ["Tom **arrived** at the **harbor** early. A **seagull** sang a happy song. The boat was **quiet** and very old. He **quickly** left the castle."] })], n);
+    if (!r.ok) throw new Error(r.code);
+    const sec = await db.bookSection.findFirstOrThrow({ where: { book: { number: n }, unit: 1 } });
+    const c = await P.createExercise(who(admin), sec.id); if (!c.ok) throw new Error(c.code);
+    const e = (await P.getExerciseAdmin(who(admin), c.id))!;
+    expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "The boat was quiet and very old.", "He quickly left the castle."]);
+    expect(e.report).toMatchObject({ source: "DOCX", words: 6, sentences: 4, picked: 3, markedNotInList: ["seagull"], listNotMarked: ["boat", "castle"], boldMissing: false });
+    expect(e.report.missing).toEqual(["boat", "castle"]); // in the list, but no sentence with that word in bold
+  });
+
+  it("only an admin can import; a teacher and a student cannot; bad files and numbers are refused", async () => {
+    const n = nb();
+    for (const u of [teacher, s1]) expect(await upload([sampleUnit(1)], n, u)).toMatchObject({ ok: false, code: "forbidden" });
+    expect(await db.pictureBook.count({ where: { number: n } })).toBe(0);
+    expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.from("not a docx at all") })).toMatchObject({ ok: false, code: "notDocx" });
+    expect(await P.importDocx(who(admin), { number: n, buffer: await buildDocx([], "<w:p><w:r><w:t>just text</w:t></w:r></w:p>") })).toMatchObject({ ok: false, code: "noUnits" });
+    expect(await P.importDocx(who(admin), { number: 0, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
+    expect(await P.importDocx(who(admin), { number: 100, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
+    expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.alloc(20 * 1024 * 1024 + 1, 1) })).toMatchObject({ ok: false, code: "tooLarge" });
+    expect(await db.pictureBook.count({ where: { number: n } })).toBe(0); // nothing half done
+  });
+
+  it("the student side never gets the book text (the story, the WORD LIST and the bold marks stay with the admin)", async () => {
+    const n = nb();
+    const r = await upload([sampleUnit(1)], n); if (!r.ok) throw new Error(r.code);
+    const sec = await db.bookSection.findFirstOrThrow({ where: { book: { number: n }, unit: 1 } });
+    expect(await P.getExerciseAdmin(who(s1), sec.id)).toBeNull();
+    expect(await P.listBooks(who(s1))).toBeNull();
   });
 });
 

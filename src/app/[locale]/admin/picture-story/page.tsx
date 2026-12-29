@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/admin/common";
 import { requireCan } from "@/components/admin/guard";
 import { BookList } from "@/components/picture/BookList";
 import { BookUpload } from "@/components/picture/BookUpload";
+import { DocxImport } from "@/components/picture/DocxImport";
 import { Link } from "@/i18n/navigation";
 import { aiConfigured } from "@/lib/picture-ai";
 import { listBooks, listExercises } from "@/lib/picture-db";
@@ -27,6 +28,7 @@ export default async function PictureStoryAdminPage({ params }: { params: Promis
         <span className={cn("rounded-full px-3 py-1", keys.gemini ? "bg-mint/20 text-[#058a68] dark:text-mint" : "bg-pink/15 text-pink")}>{t("admin.keyGemini")}: {keys.gemini ? t("admin.keyOk") : t("admin.keyMissing")}</span>
         <span className={cn("rounded-full px-3 py-1", keys.images ? "bg-mint/20 text-[#058a68] dark:text-mint" : "bg-pink/15 text-pink")}>{t("admin.keyImages")}: {keys.images ? t("admin.keyOk") : t("admin.keyMissing")}</span>
       </div>
+      <DocxImport />
       <BookUpload />
       <BookList books={(books ?? []).map((b) => ({ id: b.id, title: b.title, pages: b.pages, sections: b.sections.map((s) => ({ id: s.id, unit: s.unit, words: s._count.words, storyChars: s.storyText.length, scanned: s.source === "TESSERACT", warnings: s.warnings ? s.warnings.split(",") : [], exercises: s._count.exercises })) }))} />
       <section className="card p-5 sm:p-6">

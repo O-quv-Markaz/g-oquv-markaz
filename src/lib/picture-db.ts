@@ -8,6 +8,7 @@ import { generateImage, generateVariants, type ImageResult } from "./picture-ai"
 import { OCR_MAX_PAGES, formatRange, selectOcrSentences, type OcrSentence } from "./picture-ocr";
 import { ocrStory, ocrWordList } from "./picture-ai";
 import { parseScanStory, parseScanWordList } from "./picture-scan";
+import { parseDocx, selectDocxSentences, type StorySentence, type UnitIssue } from "./picture-docx";
 import { MAX_ITEMS, buildImagePrompt, parseBook, selectSentences, shuffleOptions, type Mark, type ParsedBook } from "./picture-core";
 import { deletePictureImage, pictureKey, readPictureImage, savePictureImage } from "./picture-store";
 import { can } from "./permissions";
@@ -18,7 +19,7 @@ import { can } from "./permissions";
  * The book text (BookSection.wordList / storyText) is never returned by any student function.
  */
 type U = { id: string; role: string };
-export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooLarge" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "ocrEmpty" | "badRange" | "tooManyPages"
+export type Code = "forbidden" | "notFound" | "invalid" | "wrongState" | "tooLarge" | "notDocx" | "noUnits" | "tooMany" | "noSentences" | "notReady" | "noGroups" | "inUse" | "noKey" | "quota" | "failed" | "already" | "finished" | "ocrEmpty" | "badRange" | "tooManyPages"
   | "geminiKey" | "geminiModel" | "geminiTooLarge" | "geminiBadRequest" | "geminiServer" | "geminiNetwork";
 export type Err = { ok: false; code: Code; message?: string };
 const fail = (code: Code, message?: string): Err => ({ ok: false, code, message });
@@ -203,11 +204,55 @@ export async function getScanText(user: U, sectionId: string) {
   return { id: s.id, unit: s.unit, book: s.book.title, rawWords: s.rawWords, rawStory: s.rawStory, ...(await scanPreview(sectionId)) };
 }
 
+// ================================================================ books: one DOCX file with all the units (the file itself is never kept)
+export interface DocxUnitReport { unit: number; words: number; sentences: number; boldWords: number; hasStory: boolean; title: string; replaced: boolean; saved: boolean; issues: { code: UnitIssue; n?: number }[] }
+export interface DocxReport { bookId: string; number: number; units: DocxUnitReport[]; missingUnits: number[]; ignoredBlocks: number; totalWords: number; totalSentences: number; problems: number }
+
+/** The admin uploads the book as .docx: every unit becomes a BookSection (WORD LIST rows + story with its bold words). Only the text is saved. */
+export async function importDocx(user: U, input: { number: number; title?: string; fileName?: string; buffer: Buffer }) {
+  if (!isAdmin(user)) return fail("forbidden");
+  if (!Number.isInteger(input.number) || input.number < 1 || input.number > 99) return fail("invalid");
+  const parsed = await parseDocx(input.buffer);
+  if (!parsed.ok) {
+    await audit({ actorId: user.id, action: "picture.docx.reject", entityType: "PictureBook", entityId: "-", metadata: { code: parsed.code, number: input.number } });
+    return fail(parsed.code === "tooLarge" ? "tooLarge" : parsed.code === "noUnits" ? "noUnits" : "notDocx");
+  }
+  const d = parsed.value;
+  const title = (input.title ?? "").trim().slice(0, 120) || (input.fileName ?? "").replace(/\.docx$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 120) || `Book ${input.number}`;
+  const save = d.units.filter((u) => !u.issues.some((i) => i.code === "duplicate")); // a unit number that comes twice: the first one is kept
+  const out = await db.$transaction(async (tx) => {
+    let book = await tx.pictureBook.findFirst({ where: { number: input.number }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    if (!book) book = await tx.pictureBook.create({ data: { title, originalName: "DOCX import", pages: 0, sizeBytes: 0, number: input.number, createdById: user.id }, select: { id: true } });
+    else if (input.title?.trim()) await tx.pictureBook.update({ where: { id: book.id }, data: { title } });
+    const reports: DocxUnitReport[] = [];
+    for (const u of d.units) {
+      const base = { unit: u.unit, words: u.words.length, sentences: u.sentences.length, boldWords: u.sentences.reduce((n, x) => n + x.bold.length, 0), hasStory: u.sentences.length > 0, title: u.title, issues: u.issues };
+      if (!save.includes(u)) { reports.push({ ...base, replaced: false, saved: false }); continue; }
+      const old = await tx.bookSection.findUnique({ where: { bookId_unit: { bookId: book.id, unit: u.unit } }, select: { id: true } });
+      const storyText = u.paragraphs.join("\n\n");
+      const data = {
+        wordList: u.words.map((w) => `${w.word} ${w.phonetic} ${w.pos}`.trim()).join("\n"), storyText, storyMarks: JSON.stringify(u.sentences), storyTitle: u.title,
+        source: "DOCX", wordPages: "", storyPages: "", rawWords: "", rawStory: "", warnings: warningsOf(u.words.length > 0, storyText),
+      };
+      const sec = old ? await tx.bookSection.update({ where: { id: old.id }, data, select: { id: true } }) : await tx.bookSection.create({ data: { bookId: book.id, unit: u.unit, ...data }, select: { id: true } });
+      await tx.bookWord.deleteMany({ where: { sectionId: sec.id } });
+      if (u.words.length) await tx.bookWord.createMany({ data: u.words.map((w, i) => ({ sectionId: sec.id, word: w.word, phonetic: w.phonetic, pos: w.pos, order: i })) });
+      reports.push({ ...base, replaced: !!old, saved: true });
+    }
+    return { bookId: book.id, reports };
+  }, { timeout: 120_000, maxWait: 20_000 });
+  const units = out.reports;
+  const problems = units.filter((u) => u.issues.some((i) => !["rowsSkipped", "noPos", "noTitle"].includes(i.code))).length + d.missingUnits.length;
+  const report: DocxReport = { bookId: out.bookId, number: input.number, units, missingUnits: d.missingUnits, ignoredBlocks: d.ignoredBlocks, totalWords: units.filter((u) => u.saved).reduce((n, u) => n + u.words, 0), totalSentences: units.filter((u) => u.saved).reduce((n, u) => n + u.sentences, 0), problems };
+  await audit({ actorId: user.id, action: "picture.docx.import", entityType: "PictureBook", entityId: out.bookId, metadata: { number: input.number, units: units.filter((u) => u.saved).length, words: report.totalWords, sentences: report.totalSentences, problems, missing: d.missingUnits.length } });
+  return { ok: true as const, report };
+}
+
 // ================================================================ 2. choosing sentences
 export interface Report {
   words: number; sentences: number; picked: number; missing: string[]; foundWords: number;
   /** scanned book only: the two sources compared (WORD LIST and the red/bold words of the story) */
-  source?: "OCR"; markedNotInList?: string[]; listNotMarked?: string[];
+  source?: "OCR" | "DOCX"; markedNotInList?: string[]; listNotMarked?: string[]; /** DOCX only: the story has no bold word at all, so the WORD LIST alone was used */ boldMissing?: boolean;
 }
 
 export async function createExercise(user: U, sectionId: string) {
@@ -219,6 +264,11 @@ export async function createExercise(user: U, sectionId: string) {
   if (s.source === "OCR") {
     sel = selectOcrSentences(JSON.parse(s.storyMarks || "[]") as OcrSentence[], s.words);
     report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length, source: "OCR", markedNotInList: sel.markedNotInList, listNotMarked: sel.listNotMarked };
+  } else if (s.source === "DOCX") {
+    // two sources: the WORD LIST table and the words written in bold in the story; the difference goes to the report
+    const d = selectDocxSentences(JSON.parse(s.storyMarks || "[]") as StorySentence[], s.words);
+    sel = d;
+    report = { words: d.wordCount, sentences: d.totalSentences, picked: d.sentences.length, missing: d.missingWords, foundWords: d.foundWords.length, source: "DOCX", markedNotInList: d.markedNotInList, listNotMarked: d.listNotMarked, boldMissing: d.boldMissing };
   } else {
     sel = selectSentences(s.storyText, s.words);
     report = { words: sel.wordCount, sentences: sel.totalSentences, picked: sel.sentences.length, missing: sel.missingWords, foundWords: sel.foundWords.length };
@@ -231,7 +281,7 @@ export async function createExercise(user: U, sectionId: string) {
     },
     select: { id: true },
   });
-  await audit({ actorId: user.id, action: "picture.exercise.create", entityType: "PictureExercise", entityId: ex.id, metadata: { sectionId, source: report.source ?? "TEXT", words: report.words, sentences: report.sentences, picked: report.picked, missing: report.missing.length, markedNotInList: report.markedNotInList?.length, listNotMarked: report.listNotMarked?.length } });
+  await audit({ actorId: user.id, action: "picture.exercise.create", entityType: "PictureExercise", entityId: ex.id, metadata: { sectionId, source: report.source ?? "TEXT", words: report.words, sentences: report.sentences, picked: report.picked, missing: report.missing.length, markedNotInList: report.markedNotInList?.length, listNotMarked: report.listNotMarked?.length, boldMissing: report.boldMissing } });
   return { ok: true as const, id: ex.id };
 }
 

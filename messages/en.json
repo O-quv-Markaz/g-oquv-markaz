@@ -4194,7 +4194,9 @@
       "geminiBadRequest": "Gemini rejected the format of the request.",
       "geminiServer": "Gemini did not answer for now, please try again.",
       "geminiNetwork": "Could not reach Gemini (network).",
-      "ocrEmpty": "Too little could be read from the pages (at least 5 WORD LIST words, or 1 story sentence, are needed). Check the page numbers."
+      "ocrEmpty": "Too little could be read from the pages (at least 5 WORD LIST words, or 1 story sentence, are needed). Check the page numbers.",
+      "notDocx": "This is not a .docx file or it could not be opened. Upload the book as Word (.docx).",
+      "docxTooLarge": "The file is too large (up to 20 MB)."
     },
     "admin": {
       "pages": "{n} pages",
@@ -4245,7 +4247,8 @@
         "markedNotInList": "Marked in the story but not in the WORD LIST ({n}): {list}",
         "markedOk": "Every word marked in the story is in the WORD LIST.",
         "listNotMarked": "In the WORD LIST but not marked in the story ({n}): {list}",
-        "listOk": "Every WORD LIST word is also marked in the story."
+        "listOk": "Every WORD LIST word is also marked in the story.",
+        "boldMissing": "No word written in bold was found in the story, so the sentences were chosen by the WORD LIST alone."
       },
       "sentences": {
         "title": "Sentences with new words",
@@ -4389,6 +4392,41 @@
       "foundStory": "Sentences found: {n}",
       "storyTitle": "title: {title}",
       "saved": "Saved and split again"
+    },
+    "docx": {
+      "title": "Upload the book as a DOCX file",
+      "hint": "The main way. One .docx file holds all the units: each with a “UNIT n” heading, a WORD LIST table (word, [transcription], part of speech, definition, example) and the story (title and paragraphs, new words in bold). The file itself is not kept, only the text cut out of it. The book text is never shown to a student.",
+      "file": "DOCX file",
+      "noFile": "Pick a .docx file first.",
+      "book": "Book number",
+      "bookHint": "1 to 99. If a book with this number exists, its units are updated.",
+      "badNumber": "The book number must be a whole number from 1 to 99.",
+      "bookTitle": "Book title",
+      "go": "Upload and split",
+      "report": {
+        "title": "Import report",
+        "summary": "Units saved: {units}, words: {words}, story sentences: {sentences}.",
+        "missingUnits": "Unit numbers that are missing: {list}.",
+        "unit": "Unit",
+        "words": "Words",
+        "story": "Story",
+        "bold": "Bold words",
+        "notes": "Problems",
+        "replaced": "updated",
+        "storyYes": "yes, {n} sentences",
+        "storyNo": "none"
+      },
+      "issue": {
+        "noWords": "no WORD LIST words found",
+        "fewWords": "only {n} words in the WORD LIST",
+        "noStory": "no story found",
+        "noTitle": "story title not found",
+        "noBold": "no bold words in the story",
+        "allBold": "the whole story is bold, the marks were not used",
+        "noPos": "{n} words have no part of speech",
+        "rowsSkipped": "{n} table rows were not taken as words",
+        "duplicate": "unit number {unit} is repeated, the second was not saved"
+      }
     }
   }
 }

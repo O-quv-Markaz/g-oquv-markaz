@@ -4194,7 +4194,9 @@
       "geminiBadRequest": "Gemini so‘rov formatini rad etdi.",
       "geminiServer": "Gemini vaqtincha javob bermadi, qayta urinib ko‘ring.",
       "geminiNetwork": "Gemini bilan aloqa o‘rnatilmadi (tarmoq).",
-      "ocrEmpty": "Sahifalardan yetarli matn o‘qilmadi (WORD LIST dan kamida 5 ta so‘z, hikoyadan kamida 1 ta gap kerak). Sahifa raqamlarini tekshiring."
+      "ocrEmpty": "Sahifalardan yetarli matn o‘qilmadi (WORD LIST dan kamida 5 ta so‘z, hikoyadan kamida 1 ta gap kerak). Sahifa raqamlarini tekshiring.",
+      "notDocx": "Bu fayl .docx emas yoki ochilmadi. Kitobni Word (.docx) formatida yuklang.",
+      "docxTooLarge": "Fayl juda katta (20 MB gacha)."
     },
     "admin": {
       "pages": "{n} bet",
@@ -4245,7 +4247,8 @@
         "markedNotInList": "Hikoyada belgilangan, lekin WORD LIST da yo‘q ({n}): {list}",
         "markedOk": "Hikoyada belgilangan hamma so‘z WORD LIST da bor.",
         "listNotMarked": "WORD LIST da bor, lekin hikoyada belgilanmagan ({n}): {list}",
-        "listOk": "WORD LIST dagi hamma so‘z hikoyada ham belgilangan."
+        "listOk": "WORD LIST dagi hamma so‘z hikoyada ham belgilangan.",
+        "boldMissing": "Hikoyada qalin yozilgan so‘z topilmadi, shuning uchun gaplar faqat WORD LIST bo‘yicha tanlandi."
       },
       "sentences": {
         "title": "Yangi so‘z qatnashgan gaplar",
@@ -4389,6 +4392,41 @@
       "foundStory": "Topilgan gaplar: {n}",
       "storyTitle": "sarlavha: {title}",
       "saved": "Saqlandi va qayta ajratildi"
+    },
+    "docx": {
+      "title": "Kitobni DOCX fayl bilan yuklash",
+      "hint": "Asosiy usul. Bitta .docx faylda hamma unitlar bo‘ladi: har unit «UNIT n» sarlavhasi, WORD LIST jadvali (so‘z, [transkripsiya], so‘z turkumi, ta’rif, misol gap) va hikoya (sarlavha va abzatslar, yangi so‘zlar qalin) bilan. Faylning o‘zi saqlanmaydi, faqat undan ajratilgan matn. Kitob matni o‘quvchiga ko‘rsatilmaydi.",
+      "file": "DOCX fayl",
+      "noFile": "Avval .docx faylni tanlang.",
+      "book": "Kitob raqami",
+      "bookHint": "1 dan 99 gacha. Shu raqamli kitob bo‘lsa, unitlari yangilanadi.",
+      "badNumber": "Kitob raqami 1 dan 99 gacha butun son bo‘lishi kerak.",
+      "bookTitle": "Kitob nomi",
+      "go": "Yuklash va ajratish",
+      "report": {
+        "title": "Yuklash hisoboti",
+        "summary": "Saqlangan unitlar: {units}, so‘zlar: {words}, hikoya gaplari: {sentences}.",
+        "missingUnits": "Raqamlarda tushib qolgan unitlar: {list}.",
+        "unit": "Unit",
+        "words": "So‘zlar",
+        "story": "Hikoya",
+        "bold": "Qalin so‘zlar",
+        "notes": "Kamchiliklar",
+        "replaced": "yangilandi",
+        "storyYes": "bor, {n} gap",
+        "storyNo": "yo‘q"
+      },
+      "issue": {
+        "noWords": "WORD LIST so‘zlari topilmadi",
+        "fewWords": "WORD LIST da faqat {n} ta so‘z",
+        "noStory": "hikoya topilmadi",
+        "noTitle": "hikoya sarlavhasi topilmadi",
+        "noBold": "hikoyada qalin so‘z yo‘q",
+        "allBold": "hikoya butunlay qalin, belgilar hisobga olinmadi",
+        "noPos": "{n} ta so‘zda turkum yo‘q",
+        "rowsSkipped": "{n} ta jadval qatori so‘z deb olinmadi",
+        "duplicate": "{unit}-unit raqami takrorlangan, ikkinchisi saqlanmadi"
+      }
     }
   }
 }
