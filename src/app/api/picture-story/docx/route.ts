@@ -28,5 +28,5 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ ok: false, code: "invalid" }, { status: 400 });
   const r = await importDocx(user, { ...p.data, fileName: file.name, buffer: Buffer.from(await file.arrayBuffer()) });
   if (r.ok) return NextResponse.json({ ok: true, report: r.report });
-  return NextResponse.json({ ok: false, code: r.code === "tooLarge" ? "docxTooLarge" : r.code, detail: r.message?.slice(0, 300) }, { status: r.code === "forbidden" ? 403 : r.code === "tooLarge" ? 413 : 400 });
+  return NextResponse.json({ ok: false, code: r.code === "tooLarge" ? "docxTooLarge" : r.code, detail: r.message?.slice(0, 1200) }, { status: r.code === "forbidden" ? 403 : r.code === "tooLarge" ? 413 : 400 });
 }

@@ -19,12 +19,13 @@ export function DocxImport() {
   const [book, setBook] = useState(""), [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>();
   const [report, setReport] = useState<DocxReport | null>(null);
+  const [seen, setSeen] = useState<string[]>([]);
   const [stage, setStage] = useState<"cleaning" | "sending" | null>(null);
   const [sizes, setSizes] = useState<{ before: number; after: number; removed: number } | null>(null);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    setError(undefined); setReport(null); setSizes(null);
+    setError(undefined); setReport(null); setSizes(null); setSeen([]);
     const n = Number(book);
     if (!file) { setError(t("noFile")); return; }
     if (!Number.isInteger(n) || n < 1 || n > 99) { setError(t("badNumber")); return; }
@@ -42,9 +43,9 @@ export function DocxImport() {
       const fd = new FormData();
       fd.set("file", new File([clean.bytes as BlobPart], file.name, { type: file.type })); fd.set("number", String(n)); if (title.trim()) fd.set("title", title.trim());
       const res = await fetch("/api/picture-story/docx", { method: "POST", body: fd });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; report?: DocxReport };
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; detail?: string; report?: DocxReport };
       if (j.ok && j.report) { setReport(j.report); router.refresh(); }
-      else setError(te(`err.${j.code ?? "failed"}` as never));
+      else { setError(te(`err.${j.code ?? "failed"}` as never)); if (j.code === "noUnits" && j.detail) setSeen(j.detail.split("\n").filter(Boolean).slice(0, 10)); }
     } catch { setError(te("err.failed")); }
     finally { setBusy(false); setStage(null); }
   }
@@ -66,6 +67,13 @@ export function DocxImport() {
       {stage && <p className="text-sm font-semibold" role="status" data-testid="ps-docx-stage">{t(stage === "cleaning" ? "cleaning" : "sending")}</p>}
       {sizes && <p className="text-sm font-semibold text-[#058a68] dark:text-mint" data-testid="ps-docx-sizes">{t("sizes", { before: formatSize(sizes.before), after: formatSize(sizes.after), n: sizes.removed })}</p>}
       {error && <p role="alert" className="text-sm font-semibold text-pink" data-testid="ps-docx-error">{error}</p>}
+      {seen.length > 0 && (
+        <div className="rounded-2xl bg-surface-2 p-3 text-sm ring-1 ring-line" data-testid="ps-docx-seen">
+          <p className="mb-1 font-semibold">{t("seenTitle")}</p>
+          <ol className="list-decimal space-y-0.5 pl-5 font-mono text-xs">{seen.map((x, i) => <li key={i} className="break-words">{x}</li>)}</ol>
+          <p className="mt-2 text-muted">{t("seenLegend")}</p>
+        </div>
+      )}
       <div className="flex justify-end"><Button type="submit" loading={busy} data-testid="ps-docx-go">{!busy && <Upload className="h-5 w-5" />}{t("go")}</Button></div>
       {report && <ReportView r={report} />}
     </form>

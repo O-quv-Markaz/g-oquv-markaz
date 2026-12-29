@@ -12,7 +12,8 @@ export function runs(text: string, opts: { allBold?: boolean; styleBold?: boolea
   }).join("");
 }
 export const para = (text: string, o: { style?: string; allBold?: boolean; styleBold?: boolean } = {}) => `<w:p>${o.style ? `<w:pPr><w:pStyle w:val="${o.style}"/></w:pPr>` : ""}${runs(text, o)}</w:p>`;
-export const row = (cells: string[]) => `<w:tr>${cells.map((c) => `<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr>${para(c)}</w:tc>`).join("")}</w:tr>`;
+/** A cell may have several lines ("\n"): each is a paragraph of its own, like the cells of the real book. */
+export const row = (cells: string[]) => `<w:tr>${cells.map((c) => `<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr>${c.split("\n").map((l) => para(l)).join("")}</w:tc>`).join("")}</w:tr>`;
 export const table = (rows: string[][]) => `<w:tbl><w:tblPr/><w:tblGrid/>${rows.map(row).join("")}</w:tbl>`;
 
 export interface UnitSpec { heading?: string | null; words?: string[][]; header?: boolean; title?: string | null; paras?: string[]; headingInTable?: boolean }
@@ -70,3 +71,41 @@ export function sampleUnit(n: number, o: Partial<UnitSpec> = {}): UnitSpec {
     ...o,
   };
 }
+
+// ---------------------------------------------------------------- the structure of the real book
+const REAL_WORDS: [string, string, string, string, string][] = [
+  ["arrive", "ə-ráyv", "v.", "to get to a place", "They will arrive at noon."], ["boat", "bówt", "n.", "a small ship", "We went out in a boat."],
+  ["harbor", "hár-bər", "n.", "a place where ships stay", "The harbor was full."], ["castle", "kás-əl", "n.", "a large old building", "The castle is old."],
+  ["quiet", "kwáy-ət", "adj.", "making little noise", "It was a quiet night."], ["quickly", "kwík-lee", "adv.", "in a fast way", "He ran quickly."],
+  ["garden", "gár-dən", "n.", "a place with plants", "We sat in the garden."], ["bridge", "bríj", "n.", "a way over water", "The bridge is long."],
+  ["forest", "fór-əst", "n.", "a large wood", "The forest is green."], ["island", "áy-lənd", "n.", "land in the sea", "The island is small."],
+  ["window", "wín-dow", "n.", "glass in a wall", "Open the window."], ["river", "rív-ər", "n.", "water that flows", "The river is wide."],
+  ["travel", "tráv-əl", "v.", "to go far", "I like to travel."], ["famous", "féy-məs", "adj.", "known by many", "A famous song."],
+  ["early", "ə́r-lee", "adv.", "before the usual time", "We left early."], ["simple", "sím-pəl", "adj.", "easy to do", "A simple game."],
+  ["market", "már-kət", "n.", "a place to buy food", "The market opens at six."], ["neighbor", "néy-bər", "n.", "a person next door", "My neighbor is kind."],
+  ["journey", "jɚ́-nee", "n.", "a long trip", "A long journey."], ["message", "més-ij", "n.", "words you send", "I got a message."],
+];
+const realCell = (w: (typeof REAL_WORDS)[number]) => `**${w[0]}** [${w[1]}]\n${w[2]} ${w[3]}\n${w[4]}`;
+export interface RealUnitOpts { cols?: 1 | 3; track?: boolean; storyParas?: string[]; title?: string | null; trackAfterStory?: boolean; headingCells?: string[] }
+
+/**
+ * A unit exactly as the real book has it: a 4-cell heading table "UNIT" | "1" | "" | "WORD LIST"; two word tables of 10 rows x 3 columns
+ * (the entry "word [transcription] / part of speech and definition / example" stands in the first cell) with a small "Track" table between them;
+ * then the story: a short title paragraph and plain paragraphs where the new words are bold.
+ * cols = 3 puts three entries in every row instead (3 words per row).
+ */
+export function realUnitXml(n: number, o: RealUnitOpts = {}): string {
+  const heading = table([o.headingCells ?? ["UNIT", String(n), "", "WORD LIST"]]);
+  const entries = REAL_WORDS.map(realCell);
+  const mk = (list: string[]) => table(o.cols === 3
+    ? Array.from({ length: Math.ceil(list.length / 3) }, (_, r) => [list[r * 3] ?? "", list[r * 3 + 1] ?? "", list[r * 3 + 2] ?? ""])
+    : list.map((e, i) => [e, `tarjima ${i + 1}`, ""]));
+  const track = table([[`Track ${n}-1`]]);
+  const title = o.title === null ? "" : para(o.title ?? "A Day at the Harbor");
+  const story = (o.storyParas ?? [
+    "Tom **arrived** at the **harbor** early. His **boat** was small and old. Mr. Lee waved from the dock.",
+    "A seagull sang a happy song. The **castle** was **quiet** and Tom walked **quickly** home.",
+  ]).map((x) => para(x)).join("");
+  return heading + mk(entries.slice(0, 10)) + (o.track === false ? "" : track) + mk(entries.slice(10)) + title + story + (o.trackAfterStory ? track : "");
+}
+export const realBook = (units: number[], o: RealUnitOpts = {}) => buildDocx([], para("4000 Essential English Words") + units.map((n) => realUnitXml(n, o)).join(""));

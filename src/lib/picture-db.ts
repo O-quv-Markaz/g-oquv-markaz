@@ -215,7 +215,7 @@ export async function importDocx(user: U, input: { number: number; title?: strin
   const parsed = await parseDocx(input.buffer);
   if (!parsed.ok) {
     await audit({ actorId: user.id, action: "picture.docx.reject", entityType: "PictureBook", entityId: "-", metadata: { code: parsed.code, number: input.number } });
-    return fail(parsed.code === "tooLarge" ? "tooLarge" : parsed.code === "noUnits" ? "noUnits" : "notDocx");
+    return fail(parsed.code === "tooLarge" ? "tooLarge" : parsed.code === "noUnits" ? "noUnits" : "notDocx", parsed.seen?.join("\n"));
   }
   const d = parsed.value;
   const title = (input.title ?? "").trim().slice(0, 120) || (input.fileName ?? "").replace(/\.docx$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 120) || `Book ${input.number}`;

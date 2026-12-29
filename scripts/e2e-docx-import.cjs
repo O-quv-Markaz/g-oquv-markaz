@@ -26,24 +26,30 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const runs = (t) => t.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((x) => x.startsWith("**") ? `<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${esc(x.slice(2, -2))}</w:t></w:r>` : `<w:r><w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join("");
 const para = (t, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${runs(t)}</w:p>`;
 const table = (rows) => `<w:tbl><w:tblPr/><w:tblGrid/>${rows.map((r) => `<w:tr>${r.map((c) => `<w:tc>${para(c)}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
-const WORDS = [["arrive", "[ə-ráyv]", "v.", "to get to a place", "They will arrive at noon."], ["boat", "[bówt]", "n.", "a small ship", "We went out in a boat."], ["harbor", "[hár-bər]", "n.", "a place for ships", "The harbor was full."], ["castle", "[kás-əl]", "n.", "an old building", "The castle is old."], ["quiet", "[kwáy-ət]", "adj.", "making little noise", "A quiet night."], ["quickly", "[kwík-lee]", "adv.", "in a fast way", "He ran quickly."]];
-const unit = (n, words, paras) => para(`UNIT ${n}`, "Heading1") + para("WORD LIST") + table([["Word", "Pronunciation", "Part of speech", "Definition", "Example"], ...words]) + para("A Day at the Harbor", "Title") + paras.map((x) => para(x)).join("");
-async function makeDocx() {
-  const body = para("4000 Essential English Words") +
-    unit(1, WORDS, ["Tom **arrived** at the **harbor** early. A **seagull** sang a happy song.", "The **boat** was **quiet** and very old. He walked **quickly** past the castle."]) +
-    unit(2, WORDS.slice(0, 2), ["Tom **arrived** at noon. He saw the **boat**."]) +
-    unit(4, WORDS, ["Tom arrived at the harbor early. His boat was old."]);
+const WORDS = [["arrive", "ə-ráyv", "v.", "to get to a place", "They will arrive at noon."], ["boat", "bówt", "n.", "a small ship", "We went out in a boat."], ["harbor", "hár-bər", "n.", "a place for ships", "The harbor was full."], ["castle", "kás-əl", "n.", "an old building", "The castle is old."], ["quiet", "kwáy-ət", "adj.", "making little noise", "A quiet night."], ["quickly", "kwík-lee", "adv.", "in a fast way", "He ran quickly."]];
+// the layout of the real book: a 4-cell heading table, word tables of 3 columns (the whole entry in the first cell), a small "Track" table between them
+const cell = (c) => `<w:tc>${c.split("\n").map((l) => para(l)).join("")}</w:tc>`;
+const tbl = (rows) => `<w:tbl><w:tblPr/><w:tblGrid/>${rows.map((r) => `<w:tr>${r.map(cell).join("")}</w:tr>`).join("")}</w:tbl>`;
+const entry = (w) => `${w[0]} [${w[1]}]\n${w[2]} ${w[3]}\n${w[4]}`;
+const unit = (n, words, paras) => tbl([["UNIT", String(n), "", "WORD LIST"]]) + tbl(words.slice(0, 3).map((w, i) => [entry(w), `tarjima ${i}`, ""])) + tbl([[`Track ${n}-1`]]) + tbl(words.slice(3).map((w, i) => [entry(w), `tarjima ${i}`, ""])) + para("A Day at the Harbor") + paras.map((x) => para(x)).join("");
+async function docxFile(body, name, big) {
   const z = new JSZip();
   z.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
   z.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
   z.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`);
-  z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style></w:styles>`);
-  z.file("word/media/image1.png", crypto.randomBytes(15 * 1024 * 1024)); // pictures make the file bigger than the server limit (10 MB): the browser must clean it first
-  z.file("word/fonts/font1.odttf", crypto.randomBytes(1024 * 1024));
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "docx-")), "book.docx");
+  z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style></w:styles>`);
+  if (big) {
+    z.file("word/media/image1.png", crypto.randomBytes(15 * 1024 * 1024)); // pictures make the file bigger than the server limit (10 MB): the browser must clean it first
+    z.file("word/fonts/font1.odttf", crypto.randomBytes(1024 * 1024));
+  }
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "docx-")), name);
   fs.writeFileSync(f, await z.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   return f;
 }
+const makeDocx = () => docxFile(para("4000 Essential English Words") +
+  unit(1, WORDS, ["Tom **arrived** at the **harbor** early. A **seagull** sang a happy song.", "The **boat** was **quiet** and very old. He walked **quickly** past the castle."]) +
+  unit(2, WORDS.slice(0, 2), ["Tom **arrived** at noon. He saw the **boat**."]) +
+  unit(4, WORDS, ["Tom arrived at the harbor early. His boat was old."]), "book.docx", true);
 async function cleanup() {
   const users = await db.user.findMany({ where: { OR: [{ email: { endsWith: "@picdocx.invalid" } }, { fullName: { contains: "PicDocx" } }] }, select: { id: true } });
   const ids = users.map((u) => u.id);
@@ -78,6 +84,12 @@ async function cleanup() {
   await p.setInputFiles('[data-testid="ps-docx-file"]', bad); await p.fill('[data-testid="ps-docx-book"]', "96");
   await T(p, "ps-docx-go").click(); await p.waitForSelector('[data-testid="ps-docx-error"]');
   check("a file that cannot be cleaned: a clear error and nothing is sent", /Nothing was sent/.test(await T(p, "ps-docx-error").innerText()) && posts === 0);
+  // a file without a "UNIT" heading: the error shows the first texts of the file, so the admin sees where it differs
+  const odd = await docxFile(para("Book One") + tbl([["Lesson", "1", "", "WORD LIST"]]) + para("Some text"), "odd.docx", false);
+  await p.setInputFiles('[data-testid="ps-docx-file"]', odd); await p.fill('[data-testid="ps-docx-book"]', "96");
+  await T(p, "ps-docx-go").click(); await p.waitForSelector('[data-testid="ps-docx-seen"]', { timeout: 30000 });
+  const seenTxt = await T(p, "ps-docx-seen").innerText();
+  check("no unit found: the error names the problem and lists the first texts of the file", /No units found/.test(await T(p, "ps-docx-error").innerText()) && /¶ Book One/.test(seenTxt) && /▦ Lesson \| 1 \| \| WORD LIST/.test(seenTxt) && /¶ Some text/.test(seenTxt), seenTxt.replace(/\s+/g, " ").slice(0, 200));
   await p.fill('[data-testid="ps-docx-book"]', "");
   await p.setInputFiles('[data-testid="ps-docx-file"]', file);
   await T(p, "ps-docx-go").click();
@@ -98,6 +110,7 @@ async function cleanup() {
   check("unit 4: the story without bold words is named", /^4 6 /.test(r4) && /no bold words/.test(r4), r4);
   const secs = await db.bookSection.findMany({ where: { book: { number: 96 } }, include: { words: true }, orderBy: { unit: "asc" } });
   check("saved in the database: units 1, 2, 4 with source DOCX", secs.map((s) => s.unit).join() === "1,2,4" && secs.every((s) => s.source === "DOCX") && secs[0].words.length === 6);
+  check("the Track tables are not read as words and not reported", !/table rows were not taken/.test(await row(1) + await row(2) + await row(4)));
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(500);
   check("the units are listed after a reload and no text of the file is on the page", (await T(p, "ps-make-1").count()) === 1 && !/Tom arrived at the harbor/.test(await p.locator("body").innerText()));
   await T(p, "ps-make-1").click();

@@ -4435,7 +4435,9 @@
         "notDocx": "This is not a .docx file or it could not be opened. Nothing was sent.",
         "stillTooLarge": "Even without the pictures the file is over 10 MB. Nothing was sent.",
         "failed": "The file could not be cleaned in the browser (maybe it ran out of memory). Nothing was sent."
-      }
+      },
+      "seenTitle": "The first texts found in the file (see where the heading is):",
+      "seenLegend": "¶ = a paragraph, ▦ = a table row (cells separated by |). A unit heading must read like “UNIT 1”: in a paragraph or in a table row."
     }
   }
 }

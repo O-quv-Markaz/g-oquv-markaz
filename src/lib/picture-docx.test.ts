@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildDocx, para, sampleUnit, table } from "../test/docx-builder";
-import { parseDocx, parseWordRow, selectDocxSentences } from "./picture-docx";
+import { buildDocx, para, realBook, realUnitXml, sampleUnit, table } from "../test/docx-builder";
+import { parseDocx, parseWordCells, parseWordRow, selectDocxSentences } from "./picture-docx";
 
 async function read(units: Parameters<typeof buildDocx>[0], extra = "") {
   const r = await parseDocx(await buildDocx(units, extra));
@@ -39,7 +39,7 @@ describe("DOCX: units", () => {
     expect(await parseDocx(Buffer.from("PK\u0003\u0004 not really a zip"))).toEqual({ ok: false, code: "notDocx" });
     const JSZip = (await import("jszip")).default; const z = new JSZip(); z.file("a.txt", "x");
     expect(await parseDocx(await z.generateAsync({ type: "nodebuffer" }))).toEqual({ ok: false, code: "notDocx" });
-    expect(await parseDocx(await buildDocx([], para("Just text") + para("no units here")))).toEqual({ ok: false, code: "noUnits" });
+    expect(await parseDocx(await buildDocx([], para("Just text") + para("no units here")))).toEqual({ ok: false, code: "noUnits", seen: ["¶ Just text", "¶ no units here"] });
   });
 });
 
@@ -156,5 +156,69 @@ describe("DOCX: choosing the sentences (WORD LIST and the bold words)", () => {
   it("a bold word matches its other forms (arrived -> arrive); very short sentences are not taken", () => {
     const sel = selectDocxSentences([{ text: "Tom arrived.", bold: ["arrived"] }, { text: "Tom arrived at noon.", bold: ["arrived"] }], list);
     expect(sel.sentences.map((s) => s.text)).toEqual(["Tom arrived at noon."]);
+  });
+});
+
+describe("DOCX: the real book layout (4-cell heading table, word tables with the whole entry in one cell, Track tables)", () => {
+  it("the heading table 'UNIT | 1 | | WORD LIST' is read as 'UNIT 1 WORD LIST' and starts a unit", async () => {
+    const r = await parseDocx(await realBook([1, 2, 3]));
+    if (!r.ok) throw new Error(r.code);
+    expect(r.value.units.map((u) => u.unit)).toEqual([1, 2, 3]);
+    expect(r.value.units[0]!.heading).toBe("UNIT 1 WORD LIST");
+    expect(r.value.ignoredBlocks).toBe(1); // only the book name before the first unit
+  });
+  it("each unit has its 20 words from the two word tables (word, [transcription], part of speech); definition and example are not taken", async () => {
+    const r = await parseDocx(await realBook([1]));
+    if (!r.ok) throw new Error(r.code);
+    const u = r.value.units[0]!;
+    expect(u.words).toHaveLength(20);
+    expect(u.words[0]).toEqual({ word: "arrive", phonetic: "[ə-ráyv]", pos: "v." });
+    expect(u.words[4]).toEqual({ word: "quiet", phonetic: "[kwáy-ət]", pos: "adj." });
+    expect(u.words[10]).toEqual({ word: "window", phonetic: "[wín-dow]", pos: "n." }); // the first word of the table after the Track table
+    expect(JSON.stringify(u.words)).not.toMatch(/to get to a place|They will|tarjima/);
+    expect(u.issues).toEqual([]);
+  });
+  it("the small table with 'Track 1-1' is skipped: no problem is reported for it and the words around it stay in one list", async () => {
+    const r = await parseDocx(await realBook([1]));
+    if (!r.ok) throw new Error(r.code);
+    expect(r.value.units[0]!.issues.map((i) => i.code)).not.toContain("rowsSkipped");
+    expect(r.value.units[0]!.words.map((w) => w.word)).toEqual(expect.arrayContaining(["harbor", "neighbor"])); // before and after the Track table
+    const same = await parseDocx(await realBook([1], { track: false }));
+    expect(same.ok && same.value.units[0]!.words).toEqual(r.value.units[0]!.words);
+  });
+  it("a Track table after the story does not cut the story away", async () => {
+    const r = await parseDocx(await realBook([1], { trackAfterStory: true }));
+    if (!r.ok) throw new Error(r.code);
+    expect(r.value.units[0]!.sentences.length).toBe(5);
+  });
+  it("the story: the first short paragraph is the title, the others are sentences with their bold words", async () => {
+    const r = await parseDocx(await realBook([1]));
+    if (!r.ok) throw new Error(r.code);
+    const u = r.value.units[0]!;
+    expect(u.title).toBe("A Day at the Harbor");
+    expect(u.sentences.map((s) => s.bold)).toEqual([["arrived", "harbor"], ["boat"], [], [], ["castle", "quiet", "quickly"]]);
+  });
+  it("three entries in a row (3 columns of words) give three words per row", async () => {
+    const r = await parseDocx(await realBook([1], { cols: 3 }));
+    if (!r.ok) throw new Error(r.code);
+    expect(r.value.units[0]!.words.map((w) => w.word).sort()).toEqual(["arrive", "boat", "bridge", "castle", "early", "famous", "forest", "garden", "harbor", "island", "journey", "market", "message", "neighbor", "quickly", "quiet", "river", "simple", "travel", "window"]);
+    expect(parseWordCells(["a [x] n. one", "b [y] v. two", "c [z] adj. three"]).map((x) => x.word?.word)).toEqual(["a", "b", "c"]);
+  });
+  it("other ways to write the heading row: 'UNIT 1' in one cell, 'UNIT | 1', 'Unit 5 - Travel'; a word row is never a heading", async () => {
+    for (const cells of [["UNIT 1"], ["UNIT", "1"], ["Unit", "1", "", "", "WORD LIST"], ["UNIT 1 - Travel", "WORD LIST"]]) {
+      const r = await parseDocx(await buildDocx([], realUnitXml(1, { headingCells: cells })));
+      expect(r.ok && r.value.units.map((u) => u.unit)).toEqual([1]);
+    }
+    const r = await parseDocx(await buildDocx([], table([["unit [yóo-nit] n. one part of a book", "x", ""]]) + table([["UNIT", "2", "", "WORD LIST"]]) + table([["boat [bówt] n. a ship", "", ""]])));
+    expect(r.ok && r.value.units.map((u) => u.unit)).toEqual([2]);
+    expect(r.ok && r.value.units[0]!.words.map((w) => w.word)).toEqual(["boat"]);
+  });
+  it("when no unit is found, the first 10 short texts of the file are returned, so the admin can see where the file differs", async () => {
+    const xml = para("Book One") + table([["Lesson", "1", "", "WORD LIST"]]) + Array.from({ length: 12 }, (_, i) => para(`Heading number ${i + 1}`)).join("");
+    const r = await parseDocx(await buildDocx([], xml));
+    expect(r.ok).toBe(false);
+    if (r.ok || r.code !== "noUnits") throw new Error("expected noUnits");
+    expect(r.seen).toHaveLength(10);
+    expect(r.seen![0]).toBe("¶ Book One"); expect(r.seen![1]).toBe("▦ Lesson | 1 | | WORD LIST"); expect(r.seen![2]).toBe("¶ Heading number 1");
   });
 });

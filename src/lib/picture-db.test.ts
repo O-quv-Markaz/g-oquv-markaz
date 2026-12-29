@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { buildDocx, sampleUnit } from "../test/docx-builder";
+import { buildDocx, realBook, sampleUnit } from "../test/docx-builder";
 import { createTestSchema } from "../test/test-db";
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn, revalidatePath: vi.fn() }));
@@ -473,6 +473,20 @@ describe("book from one DOCX file (units, WORD LIST table, bold words)", () => {
     expect(await db.auditLog.count({ where: { action: "picture.docx.import", entityId: secs[0]!.bookId } })).toBe(1);
   });
 
+  it("the real layout (heading table UNIT | 1 | | WORD LIST, entries in one cell, Track tables) imports and an exercise can be made from it", async () => {
+    const n = nb();
+    const r = await P.importDocx(who(admin), { number: n, title: "Real layout", buffer: await realBook([1, 2, 3]) });
+    if (!r.ok) throw new Error(r.code);
+    expect(r.report).toMatchObject({ totalWords: 60, problems: 0, missingUnits: [] });
+    expect(r.report.units.map((u) => [u.unit, u.words, u.sentences, u.title])).toEqual([[1, 20, 5, "A Day at the Harbor"], [2, 20, 5, "A Day at the Harbor"], [3, 20, 5, "A Day at the Harbor"]]);
+    const sec = await db.bookSection.findFirstOrThrow({ where: { book: { number: n }, unit: 2 }, include: { words: { orderBy: { order: "asc" } } } });
+    expect(sec.words[0]).toMatchObject({ word: "arrive", phonetic: "[ə-ráyv]", pos: "v." });
+    const c = await P.createExercise(who(admin), sec.id); if (!c.ok) throw new Error(c.code);
+    const e = (await P.getExerciseAdmin(who(admin), c.id))!;
+    expect(e.items.map((i) => i.sentence)).toEqual(["Tom arrived at the harbor early.", "His boat was small and old.", "The castle was quiet and Tom walked quickly home."]);
+    expect(e.report.source).toBe("DOCX");
+  });
+
   it("the file itself is not kept anywhere: nothing on disk, nothing in the database but the text", async () => {
     const n = nb();
     const buf = await buildDocx([sampleUnit(1)]);
@@ -526,7 +540,9 @@ describe("book from one DOCX file (units, WORD LIST table, bold words)", () => {
     for (const u of [teacher, s1]) expect(await upload([sampleUnit(1)], n, u)).toMatchObject({ ok: false, code: "forbidden" });
     expect(await db.pictureBook.count({ where: { number: n } })).toBe(0);
     expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.from("not a docx at all") })).toMatchObject({ ok: false, code: "notDocx" });
-    expect(await P.importDocx(who(admin), { number: n, buffer: await buildDocx([], "<w:p><w:r><w:t>just text</w:t></w:r></w:p>") })).toMatchObject({ ok: false, code: "noUnits" });
+    const noUnits = await P.importDocx(who(admin), { number: n, buffer: await buildDocx([], "<w:p><w:r><w:t>just text</w:t></w:r><w:r><w:t> more</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Lesson</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>1</w:t></w:r></w:p></w:tc></w:tr></w:tbl>") });
+    expect(noUnits).toMatchObject({ ok: false, code: "noUnits" });
+    expect(!noUnits.ok && noUnits.message).toBe("¶ just text more\n▦ Lesson | 1"); // what the file holds first: the admin sees where it differs
     expect(await P.importDocx(who(admin), { number: 0, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
     expect(await P.importDocx(who(admin), { number: 100, buffer: await buildDocx([sampleUnit(1)]) })).toMatchObject({ ok: false, code: "invalid" });
     expect(await P.importDocx(who(admin), { number: n, buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 1) })).toMatchObject({ ok: false, code: "tooLarge" });

@@ -16,6 +16,7 @@ const XML_MAX_CHARS = 60_000_000; // a document.xml bigger than this (after unzi
 export const MIN_UNIT_WORDS = 5; // a WORD LIST usually has about 20 words; fewer than this is shown as a shortage in the report
 
 export type DocxErrorCode = "notDocx" | "tooLarge" | "noUnits";
+export type DocxFail = { ok: false; code: DocxErrorCode; seen?: string[] };
 export type UnitIssue = "noWords" | "fewWords" | "noStory" | "noTitle" | "noBold" | "allBold" | "noPos" | "rowsSkipped" | "duplicate";
 
 export interface StorySentence { text: string; bold: string[] }
@@ -175,6 +176,16 @@ export function parseWordRow(cells: string[]): RowRead {
   return { word: { word: word.replace(/\s+/g, " "), phonetic: `[${m[1]!.trim()}]`, pos }, noPos: !pos };
 }
 
+/**
+ * A row of the table gives one word, or several: when more than one cell of the row holds a `[transcription]` every such cell is an entry of its own
+ * (a table with 3 columns of words); a cell is `word [transcription]`, then on the next line the part of speech and the definition, then the example.
+ */
+export function parseWordCells(cells: string[]): RowRead[] {
+  const withBracket = cells.filter((c) => BRACKET.test(c));
+  if (withBracket.length <= 1) { const r = parseWordRow(cells); return r.word ? [r] : []; }
+  return withBracket.map((c) => parseWordRow([c])).filter((r) => r.word);
+}
+
 const HEADER_ROW = /\b(word|pronunciation|transcription|definition|meaning|example|part of speech|translation)\b/i;
 
 // ------------------------------------------------------------------ units
@@ -235,6 +246,10 @@ function readStory(paras: Para[]): { title: string; paragraphs: string[]; senten
   return { title, paragraphs, sentences, allBold, anyBold: boldLetters > 0 && !allBold };
 }
 
+const isTrackRow = (cells: string[]) => /^\s*track\b/i.test(cells.filter(Boolean).join(" "));
+/** A heading row is short: a few small cells, e.g. "UNIT" | "1" | "" | "WORD LIST" (the number may stand in a cell of its own). */
+const isHeadingRow = (cells: string[]) => { const c = cells.filter((x) => x.trim()); return c.length > 0 && c.length <= 6 && c.every((x) => x.trim().length <= 40); };
+
 export function parseBlocks(blocks: Block[]): ParsedDocx {
   const units: ParsedUnit[] = [];
   type Raw = { unit: number; heading: string; tables: Table[]; tail: Para[]; dupOf?: number };
@@ -249,13 +264,16 @@ export function parseBlocks(blocks: Block[]): ParsedDocx {
       if (!cur) { ignored++; continue; }
       cur.tail.push(b);
     } else {
+      // a small table with only "Track 1-1" rows (or nothing at all) is skipped as a whole: it must not cut the unit in two
+      if (b.rows.every((r) => isTrackRow(r) || r.every((c) => !c.trim()))) continue;
       // a unit heading may also be the first row of the table (one merged cell "UNIT 1"); the rows after it belong to that unit
       let rows: string[][] = [];
       const flush = () => { if (cur && rows.length) { cur.tables.push({ kind: "t", rows }); cur.tail = []; } rows = []; };
       for (const r of b.rows) {
-        const joined = r.filter(Boolean).join(" ");
-        const n = unitNumber(joined);
-        if (n !== null && new Set(r.filter(Boolean)).size <= 2) { flush(); open(n, joined); } else if (cur) rows.push(r); else ignored++;
+        if (isTrackRow(r)) continue; // "Track 1-1": a note about the audio, not part of the book
+        const joined = r.filter(Boolean).join(" ").replace(/\s+/g, " ");
+        const n = isHeadingRow(r) ? unitNumber(joined) : null;
+        if (n !== null) { flush(); open(n, joined); } else if (cur) rows.push(r); else ignored++;
       }
       flush();
     }
@@ -265,10 +283,12 @@ export function parseBlocks(blocks: Block[]): ParsedDocx {
     const words: WordEntry[] = []; const have = new Set<string>(); let noPos = 0, skipped = 0;
     for (const t of u.tables) t.rows.forEach((row, i) => {
       if (row.every((c) => !c.trim())) return;
-      const r = parseWordRow(row);
-      if (!r.word) { if (!(i === 0 && HEADER_ROW.test(row.join(" "))) && !isWordListLabel(row.join(" "))) skipped++; return; }
-      const key = r.word.word.toLowerCase(); if (have.has(key)) return;
-      have.add(key); words.push(r.word); if (r.noPos) noPos++;
+      const found = parseWordCells(row);
+      if (found.length === 0) { if (!(i === 0 && HEADER_ROW.test(row.join(" "))) && !isWordListLabel(row.join(" "))) skipped++; return; }
+      for (const r of found) {
+        const key = r.word!.word.toLowerCase(); if (have.has(key)) continue;
+        have.add(key); words.push(r.word!); if (r.noPos) noPos++;
+      }
     });
     const story = readStory(u.tail);
     if (u.dupOf !== undefined) issues.push({ code: "duplicate" });
@@ -288,8 +308,23 @@ export function parseBlocks(blocks: Block[]): ParsedDocx {
   return { units, missingUnits: missing, ignoredBlocks: ignored };
 }
 
+/**
+ * The first 10 short texts of the file, as they stand (¶ = a paragraph, ▦ = a table row with its cells joined by " | ").
+ * Shown when no unit was found, so the admin can see where the file differs from what was expected.
+ */
+export function firstTexts(blocks: Block[], max = 10): string[] {
+  const out: string[] = [];
+  const add = (mark: string, text: string) => { const t = text.replace(/\s+/g, " ").trim(); if (t.replace(/[|\s]/g, "") && t.length <= 90 && out.length < max) out.push(`${mark} ${t}`); };
+  for (const b of blocks) {
+    if (out.length >= max) break;
+    if (b.kind === "p") add("¶", b.text);
+    else for (const r of b.rows) add("▦", r.map((c) => c.replace(/\s+/g, " ").trim()).join(" | "));
+  }
+  return out;
+}
+
 /** Reads a .docx (a zip with word/document.xml). Nothing is written anywhere. */
-export async function parseDocx(buf: Buffer): Promise<{ ok: true; value: ParsedDocx } | { ok: false; code: DocxErrorCode }> {
+export async function parseDocx(buf: Buffer): Promise<{ ok: true; value: ParsedDocx } | DocxFail> {
   if (buf.length > DOCX_MAX_BYTES) return { ok: false, code: "tooLarge" };
   if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) return { ok: false, code: "notDocx" };
   let zip: JSZip;
@@ -303,8 +338,9 @@ export async function parseDocx(buf: Buffer): Promise<{ ok: true; value: ParsedD
     if (xml.length > XML_MAX_CHARS) return { ok: false, code: "tooLarge" };
     const st = zip.file("word/styles.xml");
     const styles = readStyles(st && size(st) < 5_000_000 ? await st.async("string") : null);
-    const value = parseBlocks(blocksOf(xml, styles));
-    return value.units.length === 0 ? { ok: false, code: "noUnits" } : { ok: true, value };
+    const blocks = blocksOf(xml, styles);
+    const value = parseBlocks(blocks);
+    return value.units.length === 0 ? { ok: false, code: "noUnits", seen: firstTexts(blocks) } : { ok: true, value };
   } catch { return { ok: false, code: "notDocx" }; }
 }
 
