@@ -46,8 +46,9 @@ const imgOk = async () => new Response(JSON.stringify({ success: true, result: {
 const quota = () => new Response(JSON.stringify({ success: false, errors: [{ code: 4006, message: "you have used up your daily free allocation of 10,000 neurons" }] }), { status: 429 });
 
 beforeAll(async () => {
+  // (the pause between two tries on a Gemini model is switched off for the tests: aiTiming.waitMs = 0 below)
   execSync("pnpm exec prisma migrate deploy", { env: { ...process.env }, stdio: "pipe" });
-  db = (await import("./db")).db; P = await import("./picture-db"); Core = await import("./picture-core"); Pdf = await import("./picture-pdf");
+  db = (await import("./db")).db; P = await import("./picture-db"); (await import("./picture-ai")).aiTiming.waitMs = 0; Core = await import("./picture-core"); Pdf = await import("./picture-pdf");
   admin = await mk("ADMIN", "Admin"); teacher = await mk("TEACHER", "Teacher"); parent = await mk("PARENT", "Parent");
   s1 = await mk("STUDENT", "Student One"); s2 = await mk("STUDENT", "Student Two"); s3 = await mk("STUDENT", "Student Three");
   gA = await db.group.create({ data: { name: "Group A", teacherId: teacher.id, startDate: new Date("2027-01-01T00:00:00Z"), capacity: 10, monthlyFee: 1 } });
@@ -141,7 +142,18 @@ describe("choosing the sentences", () => {
     it("a quota answer is reported as quota", async () => {
       const f = fakeFetch({ gemini: () => new Response("{}", { status: 429 }) });
       expect(await P.makeVariants(who(admin), ex, { fetch: f.f })).toMatchObject({ ok: false, code: "quota" });
-      expect(f.log.gemini).toBe(1);
+      expect(f.log.gemini).toBe(4); // two tries on the main model, two on the fallback model, then the admin sees it
+    });
+    it("the report names the model that wrote the variants; when the main model was busy the fallback is named", async () => {
+      const ok = fakeFetch({}); expect(await P.makeVariants(who(admin), ex, { fetch: ok.f })).toMatchObject({ ok: true });
+      expect(ok.log.urls[0]).toContain("models/gemini-3.5-flash:generateContent");
+      expect((await P.getExerciseAdmin(who(admin), ex))!.report.variants).toEqual({ model: "gemini-3.5-flash", fallback: false });
+      const busy = fakeFetch({ gemini: (call) => call <= 2 ? new Response(JSON.stringify({ error: { code: 503, status: "UNAVAILABLE", message: "high demand" } }), { status: 503 }) : good([0, 1, 2]) });
+      expect(await P.makeVariants(who(admin), ex, { fetch: busy.f })).toMatchObject({ ok: true });
+      expect(busy.log.urls.map((u) => /models\/([^:]+):/.exec(u)![1])).toEqual(["gemini-3.5-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]);
+      expect((await P.getExerciseAdmin(who(admin), ex))!.report.variants).toEqual({ model: "gemini-3.5-flash-lite", fallback: true });
+      const rows = await db.auditLog.findMany({ where: { action: "picture.variants.make", entityId: ex }, orderBy: { createdAt: "asc" } });
+      expect(rows.map((r) => JSON.parse(r.metadata))).toEqual(expect.arrayContaining([expect.objectContaining({ model: "gemini-3.5-flash-lite", fallback: true })]));
     });
   });
 
@@ -425,7 +437,7 @@ describe("scanned book (OCR by Gemini vision, page by page)", () => {
     const book = nextBook();
     const q = pages([() => new Response("{}", { status: 429 })], [st()]);
     expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: q.f })).toMatchObject({ ok: false, code: "quota" });
-    expect(q.calls.words).toBe(1);
+    expect(q.calls.words).toBe(4); // two tries on the main model and two on the fallback model; the second page is never asked
     expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "words", from: 8, to: 9, images: pic(2) }, { fetch: pages([w(6)], [st()]).f })).toMatchObject({ ok: true, count: 6 });
     const key = process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_KEY;
     try { expect(await P.readOcrPart(who(admin), { number: book, unit: 3, part: "story", from: 12, to: 12, images: pic(1) }, { fetch: pages([], [st()]).f })).toMatchObject({ ok: false, code: "noKey" }); } finally { process.env.GEMINI_API_KEY = key; }

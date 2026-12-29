@@ -253,6 +253,8 @@ export interface Report {
   words: number; sentences: number; picked: number; missing: string[]; foundWords: number;
   /** scanned book only: the two sources compared (WORD LIST and the red/bold words of the story) */
   source?: "OCR" | "DOCX"; markedNotInList?: string[]; listNotMarked?: string[]; /** DOCX only: the story has no bold word at all, so the WORD LIST alone was used */ boldMissing?: boolean;
+  /** which Gemini model wrote the variants, and whether the fallback model had to answer (503 / 429 on the main one) */
+  variants?: { model: string; fallback: boolean };
 }
 
 export async function createExercise(user: U, sectionId: string) {
@@ -322,7 +324,7 @@ async function removeExerciseFiles(exerciseId: string) {
 
 export async function makeVariants(user: U, exerciseId: string, deps: Deps = {}) {
   if (!isAdmin(user)) return fail("forbidden");
-  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, section: { select: { storyText: true } }, items: { orderBy: { order: "asc" }, select: { id: true, sentence: true, marks: true } } } });
+  const e = await db.pictureExercise.findUnique({ where: { id: exerciseId }, select: { status: true, report: true, section: { select: { storyText: true } }, items: { orderBy: { order: "asc" }, select: { id: true, sentence: true, marks: true } } } });
   if (!e) return fail("notFound");
   if (e.status !== "CONFIRMED" && e.status !== "DRAFT") return fail("wrongState");
   const asked = e.items.map((it, index) => ({ index, sentence: it.sentence, words: [...new Set((JSON.parse(it.marks) as Mark[]).map((m) => m.word))] }));
@@ -342,9 +344,9 @@ export async function makeVariants(user: U, exerciseId: string, deps: Deps = {})
         db.pictureOption.createMany({ data: v.options.map((o, k) => ({ itemId: it.id, order: k, kind: o.kind, isCorrect: o.kind === "CORRECT", text: o.text, imagePrompt: o.imagePrompt, note: o.note })) }),
       ];
     }),
-    db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "DRAFT", character: r.character, error: "" } }),
+    db.pictureExercise.update({ where: { id: exerciseId }, data: { status: "DRAFT", character: r.character, error: "", report: JSON.stringify({ ...(JSON.parse(e.report || "{}") as Report), variants: { model: r.model, fallback: r.fallback } }) } }),
   ]);
-  await audit({ actorId: user.id, action: "picture.variants.make", entityType: "PictureExercise", entityId: exerciseId, metadata: { items: e.items.length } });
+  await audit({ actorId: user.id, action: "picture.variants.make", entityType: "PictureExercise", entityId: exerciseId, metadata: { items: e.items.length, model: r.model, fallback: r.fallback } });
   return { ok: true as const };
 }
 

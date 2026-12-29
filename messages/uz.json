@@ -4248,7 +4248,9 @@
         "markedOk": "Hikoyada belgilangan hamma so‘z WORD LIST da bor.",
         "listNotMarked": "WORD LIST da bor, lekin hikoyada belgilanmagan ({n}): {list}",
         "listOk": "WORD LIST dagi hamma so‘z hikoyada ham belgilangan.",
-        "boldMissing": "Hikoyada qalin yozilgan so‘z topilmadi, shuning uchun gaplar faqat WORD LIST bo‘yicha tanlandi."
+        "boldMissing": "Hikoyada qalin yozilgan so‘z topilmadi, shuning uchun gaplar faqat WORD LIST bo‘yicha tanlandi.",
+        "model": "Variantlarni yozgan model: {model}",
+        "modelFallback": "Variantlarni zaxira model yozdi: {model} (asosiy model band yoki kvotasi tugagan edi)"
       },
       "sentences": {
         "title": "Yangi so‘z qatnashgan gaplar",

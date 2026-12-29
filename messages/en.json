@@ -4248,7 +4248,9 @@
         "markedOk": "Every word marked in the story is in the WORD LIST.",
         "listNotMarked": "In the WORD LIST but not marked in the story ({n}): {list}",
         "listOk": "Every WORD LIST word is also marked in the story.",
-        "boldMissing": "No word written in bold was found in the story, so the sentences were chosen by the WORD LIST alone."
+        "boldMissing": "No word written in bold was found in the story, so the sentences were chosen by the WORD LIST alone.",
+        "model": "Variants written by model: {model}",
+        "modelFallback": "Variants were written by the fallback model: {model} (the main model was busy or out of quota)"
       },
       "sentences": {
         "title": "Sentences with new words",

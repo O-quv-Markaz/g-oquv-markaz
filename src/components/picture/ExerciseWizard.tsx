@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export interface WOption { id: string; order: number; kind: string; isCorrect: boolean; text: string; imagePrompt: string; note: string; imageStatus: string; imageError: string; imageVersion: number }
 export interface WItem { id: string; order: number; sentence: string; marks: { word: string; start: number; end: number }[]; selected: boolean; question: string; scenePrompt: string; sceneStatus: string; sceneError: string; sceneVersion: number; options: WOption[] }
-export interface WExercise { id: string; title: string; status: string; character: string; error: string; report: { words: number; sentences: number; picked: number; missing: string[]; foundWords: number; source?: "OCR" | "DOCX"; markedNotInList?: string[]; listNotMarked?: string[]; boldMissing?: boolean }; groupIds: string[]; items: WItem[]; book: { title: string }; unit: number }
+export interface WExercise { id: string; title: string; status: string; character: string; error: string; report: { words: number; sentences: number; picked: number; missing: string[]; foundWords: number; source?: "OCR" | "DOCX"; markedNotInList?: string[]; listNotMarked?: string[]; boldMissing?: boolean; variants?: { model: string; fallback: boolean } }; groupIds: string[]; items: WItem[]; book: { title: string }; unit: number }
 export interface Keys { gemini: boolean; images: boolean }
 
 const STEPS = ["SELECTING", "CONFIRMED", "DRAFT", "PUBLISHED"] as const;
@@ -47,6 +47,7 @@ function Report({ r }: { r: WExercise["report"] }) {
       <p className={cn("text-sm", r.missing.length ? "font-semibold text-[#8a6100] dark:text-sun" : "text-muted")} data-testid="ps-report-missing">
         {r.missing.length ? t("report.missing", { n: r.missing.length, list: r.missing.join(", ") }) : t("report.noneMissing")}
       </p>
+      {r.variants && <p className={cn("text-sm", r.variants.fallback ? "font-semibold text-[#8a6100] dark:text-sun" : "text-muted")} data-testid="ps-report-model">{t(r.variants.fallback ? "report.modelFallback" : "report.model", { model: r.variants.model })}</p>}
       {r.source && (
         <div className="space-y-1 border-t border-line/70 pt-2 text-sm" data-testid="ps-report-compare">
           <p className="font-semibold text-muted">{t("report.compareTitle")}</p>

@@ -5,23 +5,31 @@ import { OCR_MIN_WORDS, OCR_MIN_WORDS_PER_PAGE, checkOcrStoryPage, checkOcrWords
 /**
  * The two outside services of the picture story. Keys are read from the server environment only and never leave this file
  * (nothing here is imported by client code, and no key is put in a URL, a log line or an error text).
- *   Gemini                  GEMINI_API_KEY (+ optional GEMINI_MODEL)         the variants of every sentence, as strict JSON
+ *   Gemini                  GEMINI_API_KEY (+ optional GEMINI_MODEL, GEMINI_FALLBACK_MODEL)   the variants of every sentence, as strict JSON
  *   Cloudflare Workers AI   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN      the pictures (flux-1-schnell)
  */
 type Fetch = typeof fetch;
-/** Only a hiccup is tried again; a wrong key, a missing model, a too big or malformed request would fail the same way every time. */
-const RETRY = new Set<GeminiKind>(["server", "network", "empty"]);
-export const MAX_RETRIES = 2; // after the first answer: at most two more tries, then the admin sees the error
-/** The Gemini model used for the variants and for reading scanned pages (vision). `GEMINI_MODEL` overrides it. gemini-2.5-flash accepts images. */
-export const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
-export const geminiModel = () => process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
+/** A hiccup is tried again (and then on the other model): overload / server error, a used-up quota, no answer, an empty answer.
+ *  A wrong key, a too big or a malformed request would fail the same way on every model, so those stop at once. */
+const TRANSIENT = new Set<GeminiKind>(["server", "network", "empty", "quota"]);
+export const MAX_RETRIES = 2; // a broken (not JSON / incomplete) answer is asked for again: at most two more times
+/** The Gemini model used for the variants and for reading scanned pages (vision). `GEMINI_MODEL` overrides it. */
+export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash";
+/** Used when the main model is overloaded (503) or its quota is used up (429). `GEMINI_FALLBACK_MODEL` overrides it. */
+export const GEMINI_FALLBACK_DEFAULT_MODEL = "gemini-3.5-flash-lite";
+export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL;
+export const geminiFallbackModel = () => process.env.GEMINI_FALLBACK_MODEL?.trim() || GEMINI_FALLBACK_DEFAULT_MODEL;
+/** At most 2 tries on each model, so one question costs at most 4 requests in total (the quota is not burnt on a model that keeps saying no). */
+export const TRIES_PER_MODEL = 2;
+/** The pause between two tries on the same model (a quota answer waits twice as long). The tests set it to 0. */
+export const aiTiming = { waitMs: 2000 };
 export const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
 export const aiConfigured = () => ({ gemini: !!process.env.GEMINI_API_KEY, images: !!process.env.CLOUDFLARE_ACCOUNT_ID && !!process.env.CLOUDFLARE_AI_TOKEN });
 
 export interface AskItem { index: number; sentence: string; words: string[] }
 export type VariantsResult =
-  | { ok: true; character: string; items: Map<number, VariantItem> }
+  | { ok: true; character: string; items: Map<number, VariantItem>; /** the model that answered (the last one, if more than one did) and whether any answer came from the fallback model */ model: string; fallback: boolean }
   | { ok: false; code: "noKey" | "quota" | "invalid" | "http"; message: string; kind?: GeminiKind };
 
 function instructions(story: string, items: AskItem[], fix?: Map<number, string>): string {
@@ -73,10 +81,41 @@ export function cleanGeminiText(text: string): string {
   return t.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]").replace(/\s+/g, " ").trim().slice(0, 400);
 }
 
-type GeminiFail = { ok: false; code: "quota" | "http"; kind: GeminiKind; message: string };
-async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], temperature = 0.6, what = "text"): Promise<{ ok: true; text: string } | GeminiFail> {
-  const model = geminiModel();
-  const fail = (kind: GeminiKind, message: string): GeminiFail => ({ ok: false, code: kind === "quota" ? "quota" : "http", kind, message });
+type GeminiFail = { ok: false; code: "quota" | "http"; kind: GeminiKind; message: string; /** a daily quota: waiting for a minute does not help, so the same model is not asked again */ daily?: boolean };
+type GeminiGood = { ok: true; text: string; model: string; fallback: boolean; calls: number };
+const sleep = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/**
+ * One question to Gemini with the main model; when it is busy (503 / 5xx), its quota is used up (429) or it has no answer, the fallback model is asked.
+ * At most TRIES_PER_MODEL tries on each model, with a pause between two tries. Which model answered is logged and returned.
+ */
+async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], temperature = 0.6, what = "text"): Promise<GeminiGood | (GeminiFail & { calls: number })> {
+  const models = [geminiModel()];
+  const fb = geminiFallbackModel();
+  if (fb !== models[0]) models.push(fb);
+  let calls = 0, last: GeminiFail | null = null;
+  for (let m = 0; m < models.length; m++) {
+    const model = models[m]!;
+    for (let attempt = 1; attempt <= TRIES_PER_MODEL; attempt++) {
+      if (attempt > 1) await sleep(aiTiming.waitMs * (last?.kind === "quota" ? 2 : 1));
+      calls++;
+      const r = await geminiOnce(model, prompt, fetchImpl, images, temperature, what);
+      if (r.ok) {
+        console.info(`[gemini] ${what} answered by model=${model}${m > 0 ? " (fallback)" : ""}${calls > 1 ? ` after ${calls} requests` : ""}`);
+        return { ok: true, text: r.text, model, fallback: m > 0, calls };
+      }
+      last = r;
+      if (!TRANSIENT.has(r.kind) && r.kind !== "modelNotFound") return { ...r, calls }; // the same on every model: stop here
+      if (r.kind === "modelNotFound" || r.daily) break; // this model cannot be used now: no second try on it
+    }
+    if (m < models.length - 1) console.warn(`[gemini] ${what} model=${model} did not answer (${last?.kind}); trying the fallback model=${models[m + 1]}`);
+  }
+  console.error(`[gemini] ${what} failed on ${models.join(" and ")} after ${calls} requests (${last?.kind})`);
+  return { ...last!, calls };
+}
+
+async function geminiOnce(model: string, prompt: string, fetchImpl: Fetch, images: Buffer[], temperature: number, what: string): Promise<{ ok: true; text: string } | GeminiFail> {
+  const fail = (kind: GeminiKind, message: string, daily?: boolean): GeminiFail => ({ ok: false, code: kind === "quota" ? "quota" : "http", kind, message, ...(daily && { daily }) });
   let res: Response;
   try {
     res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -98,7 +137,7 @@ async function gemini(prompt: string, fetchImpl: Fetch, images: Buffer[] = [], t
     const message = cleanGeminiText(apiMessage) || "(no error text)";
     const kind = classifyGemini(res.status, apiStatus, message);
     console.error(`[gemini] ${what} model=${model} HTTP ${res.status}${apiStatus ? ` ${apiStatus}` : ""}: ${message}${images.length ? ` (pictures: ${images.length}, ${Math.round(images.reduce((a, b) => a + b.length, 0) / 1024)} KB)` : ""}`);
-    return fail(kind, `Gemini HTTP ${res.status}${apiStatus ? ` ${apiStatus}` : ""}: ${message}`);
+    return fail(kind, `Gemini HTTP ${res.status}${apiStatus ? ` ${apiStatus}` : ""}: ${message}`, kind === "quota" && /PerDay|per day|daily/i.test(raw));
   }
   try {
     const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string } };
@@ -117,10 +156,11 @@ export async function generateVariants(story: string, items: AskItem[], fetchImp
   let character = "";
   let todo = items.map((i) => i.index);
   let fix: Map<number, string> | undefined;
-  let last = "no answer";
+  let last = "no answer", model = geminiModel(), usedFallback = false;
   for (let attempt = 0; attempt <= MAX_RETRIES && todo.length > 0; attempt++) {
     const r = await gemini(instructions(story, items.filter((i) => todo.includes(i.index)), fix), fetchImpl, [], 0.6, "variants");
-    if (!r.ok) { if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind }; last = r.message; continue; }
+    if (!r.ok) return { ok: false, code: r.code, message: r.message, kind: r.kind }; // both models were tried already
+    model = r.model; usedFallback ||= r.fallback;
     let raw: unknown;
     try { raw = extractJson(r.text); } catch { last = "the reply is not JSON"; fix = new Map(todo.map((i) => [i, "the reply was not valid JSON"])); continue; }
     const c = checkVariants(raw, todo);
@@ -132,7 +172,7 @@ export async function generateVariants(story: string, items: AskItem[], fetchImp
     last = [...c.problems].map(([i, m]) => `#${i}: ${m}`).join("; ") || last;
   }
   if (todo.length > 0 || !character) return { ok: false, code: "invalid", message: `Gemini did not return a valid answer after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})` };
-  return { ok: true, character, items: good };
+  return { ok: true, character, items: good, model, fallback: usedFallback };
 }
 
 export type ImageResult = { ok: true; image: Buffer } | { ok: false; code: "noKey" | "quota" | "failed"; message: string };
@@ -200,21 +240,18 @@ type PageOk<T> = { ok: true; kind: PageKind; value: T[] };
  * The page is logged: its number, the kind Gemini gave and how many words/sentences came out.
  */
 async function readPage<T>(part: "words" | "story", image: Buffer, page: number, fetchImpl: Fetch, instr: (fix?: string, hint?: string) => string, check: (raw: unknown) => PageRead<T>, hint?: string): Promise<PageOk<T> | Extract<OcrResult<never>, { ok: false }>> {
-  let fix: string | undefined, last = "no answer", lastKind: GeminiKind | undefined, lastCode: "invalid" | "http" = "invalid";
+  let fix: string | undefined, last = "no answer", lastCode: "invalid" = "invalid";
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const r = await gemini(instr(fix, hint), fetchImpl, [image], 0, `ocr page ${page}`);
-    if (!r.ok) {
-      if (r.code === "quota" || !RETRY.has(r.kind)) return { ok: false, code: r.code, message: r.message, kind: r.kind };
-      last = r.message; lastCode = "http"; lastKind = r.kind; continue;
-    }
+    if (!r.ok) return { ok: false, code: r.code, message: r.message, kind: r.kind }; // both models were tried already
     let raw: unknown;
     try { raw = extractJson(r.text); } catch { fix = "the reply was not valid JSON"; last = fix; lastCode = "invalid"; continue; }
     const c = check(raw);
-    if (c.ok) { console.info(`[gemini-ocr] part=${part} page=${page} kind=${c.kind} ${part === "words" ? "words" : "sentences"}=${c.value.length}${attempt ? ` (try ${attempt + 1})` : ""}`); return c; }
+    if (c.ok) { console.info(`[gemini-ocr] part=${part} page=${page} kind=${c.kind} ${part === "words" ? "words" : "sentences"}=${c.value.length} model=${r.model}${attempt ? ` (try ${attempt + 1})` : ""}`); return c; }
     fix = c.message; last = c.message; lastCode = "invalid";
   }
   console.error(`[gemini-ocr] part=${part} page=${page} FAILED after ${MAX_RETRIES + 1} tries: ${last}`);
-  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer for page ${page} after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})`, kind: lastKind };
+  return { ok: false, code: lastCode, message: `Gemini did not return a valid answer for page ${page} after ${MAX_RETRIES + 1} tries (${last.slice(0, 300)})` };
 }
 
 /**
