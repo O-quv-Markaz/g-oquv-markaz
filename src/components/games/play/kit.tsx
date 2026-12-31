@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MatchConfig } from "@/lib/game-schema";
 import { cn } from "@/lib/utils";
 import { beep } from "./sound";
+import { useCountUp } from "./fx";
 
 export interface PlayTeam { id: string; name: string; color: string; startScore: number; members: string[] }
 export interface PlayQuestion { text: string; answer: string; points: number; difficulty: number; category: string }
@@ -52,7 +53,7 @@ export function Timer({ seconds }: { seconds: number }) {
 }
 
 /** One large question: category, points, text, the timer, and the answer once it is revealed. */
-export function QuestionPanel({ q, seconds, revealed, onReveal, label, children }: { q: PlayQuestion; seconds: number; revealed: boolean; onReveal: () => void; label?: string; children?: ReactNode }) {
+export function QuestionPanel({ q, seconds, revealed, onReveal, label, children, delayText }: { q: PlayQuestion; seconds: number; revealed: boolean; onReveal: () => void; label?: string; children?: ReactNode; delayText?: boolean }) {
   const t = useTranslations("games");
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-6 text-center" data-testid="game-question">
@@ -60,10 +61,13 @@ export function QuestionPanel({ q, seconds, revealed, onReveal, label, children 
         <span className="rounded-full bg-white/15 px-4 py-1">{q.category}</span>
         <span className="rounded-full bg-sun px-4 py-1 text-deep">{label ?? q.points}</span>
       </div>
-      <p className="font-display text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl" data-testid="game-q-text">{q.text}</p>
+      <p className={cn("font-display text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl", delayText ? "g-text-in" : "g-pop")} data-testid="game-q-text">{q.text}</p>
       <Timer seconds={seconds} />
       {revealed ? (
-        <p className="rounded-3xl bg-mint px-8 py-4 font-display text-4xl font-extrabold text-deep motion-safe:animate-[pop_0.3s_ease-out] lg:text-5xl" data-testid="game-answer">{q.answer}</p>
+        <div className="relative">
+          <div className="g-glow pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-mint blur-2xl" aria-hidden />
+          <p className="g-rise relative rounded-3xl bg-mint px-8 py-4 font-display text-4xl font-extrabold text-deep lg:text-5xl" data-testid="game-answer">{q.answer}</p>
+        </div>
       ) : (
         <button type="button" onClick={onReveal} className="inline-flex items-center gap-2 rounded-2xl bg-white/15 px-6 py-3 text-xl font-bold hover:bg-white/25" data-testid="game-reveal"><Eye className="h-6 w-6" aria-hidden />{t("play.reveal")} <kbd className="rounded bg-white/20 px-2 text-sm">Space</kbd></button>
       )}
@@ -86,16 +90,22 @@ export function TeamButtons({ teams, onPick, label, testid = "game-team-btn" }: 
   );
 }
 
+/** One team's score: counts up to the new value and pulses once when it grew. `data-score-id` lets the flying "+300" find it. */
+function ScoreTile({ team, value }: { team: PlayTeam; value: number }) {
+  const { shown, pulsing } = useCountUp(value);
+  return (
+    <div className={cn("min-w-32 rounded-2xl px-4 py-2 text-center text-white", pulsing && "g-pulse")} style={{ backgroundColor: team.color }} data-score-id={team.id}>
+      <div className="truncate text-sm font-bold opacity-90">{team.name}</div>
+      <div className="font-display text-3xl font-extrabold tabular-nums" data-testid={`game-score-${team.id}`} data-value={value}>{shown}</div>
+    </div>
+  );
+}
+
 /** The score of every team along the bottom of the screen. */
 export function ScoreBar({ teams, scores }: { teams: PlayTeam[]; scores: Record<string, number> }) {
   return (
     <div className="flex flex-wrap justify-center gap-3" data-testid="game-scores">
-      {teams.map((tm) => (
-        <div key={tm.id} className="min-w-32 rounded-2xl px-4 py-2 text-center text-white" style={{ backgroundColor: tm.color }}>
-          <div className="truncate text-sm font-bold opacity-90">{tm.name}</div>
-          <div className="font-display text-3xl font-extrabold tabular-nums" data-testid={`game-score-${tm.id}`}>{scores[tm.id] ?? 0}</div>
-        </div>
-      ))}
+      {teams.map((tm) => <ScoreTile key={tm.id} team={tm} value={scores[tm.id] ?? 0} />)}
     </div>
   );
 }

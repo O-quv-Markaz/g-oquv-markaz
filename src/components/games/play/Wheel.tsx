@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { removeItem, sliceAt, spinWheel, wheelAngle } from "@/lib/game-core";
 import { Button } from "@/components/ui/Button";
+import { Confetti } from "./fx";
 import { useKeys, type GameProps } from "./kit";
 import { beep } from "./sound";
 
@@ -63,6 +64,7 @@ export function Wheel({ data, state, update, finish, finishing }: GameProps<Whee
                 </g>
               );
             })}
+            {result !== null && !spinning && <path key={`${result}-${state.history.length}`} d={slicePath(result, n)} fill="#fff" className="g-flash" data-testid="game-wheel-flash" />}
           </g>
           <circle r="9" fill="#fff" />
         </svg>
@@ -70,8 +72,9 @@ export function Wheel({ data, state, update, finish, finishing }: GameProps<Whee
       <div className="flex max-w-xl flex-col items-center gap-5 text-center">
         {result !== null ? (
           <div className="space-y-4" data-testid="game-wheel-result">
+            <Confetti n={30} />
             <p className="text-xl font-bold opacity-80">{t("play.wheelResult")}</p>
-            <p className="font-display text-5xl font-extrabold leading-tight text-sun motion-safe:animate-[pop_0.4s_ease-out] lg:text-7xl">{items[result]}</p>
+            <p className="font-display text-5xl font-extrabold leading-tight text-sun g-win lg:text-7xl">{items[result]}</p>
             <Button onClick={next} data-testid="game-wheel-next">{remove ? t("play.removeNext") : t("play.again")} <kbd className="rounded bg-black/20 px-2 text-sm">Space</kbd></Button>
           </div>
         ) : (

@@ -91,18 +91,36 @@ async function login(ctx, phone) {
   check("the projector screen covers the window", await p.evaluate(() => { const r = document.querySelector('[data-testid="game-screen"]').getBoundingClientRect(); return r.width >= innerWidth - 1 && r.height >= innerHeight - 1; }));
   await T(p, "game-cell-0-0").click();
   check("the question opens large", await T(p, "game-q-text").isVisible());
+  check("the card flips in (flip class, grows out of its cell)", (await T(p, "game-card").getAttribute("data-phase")) === "in" && /g-flip-in/.test(await T(p, "game-card").getAttribute("class")));
+  check("the question text appears a little later (delayed text animation)", /g-text-in/.test(await T(p, "game-q-text").getAttribute("class")));
   await p.keyboard.press(" ");
   check("Space shows the answer", await T(p, "game-answer").isVisible());
-  await p.keyboard.press("1"); await p.waitForTimeout(400);
-  check("key 1 gives the points to team 1 and closes the cell", (await T(p, "game-cell-0-0").isDisabled()) && /100/.test(await T(p, "game-scores").innerText()));
+  check("the answer slides up with a glow", /g-rise/.test(await T(p, "game-answer").getAttribute("class")) && (await p.locator(".g-glow").count()) >= 1);
+  await p.keyboard.press("1"); await p.waitForTimeout(250);
+  check("a +100 flies towards the team", (await p.locator('[data-testid="game-fly"]').count()) >= 1 && /\+100/.test(await p.locator('[data-testid="game-fly"]').first().innerText()));
+  check("the team tile pulses", (await p.locator("[data-score-id].g-pulse").count()) >= 1);
+  await p.waitForTimeout(1500);
+  check("key 1 gives the points to team 1 (counted up to the end) and closes the cell", (await T(p, "game-cell-0-0").isDisabled()) && (await p.locator('[data-testid^="game-score-"]').evaluateAll((els) => els.some((e) => e.getAttribute("data-value") === "100" && e.textContent === "100"))));
+  check("the closed cell is dimmed", /g-dim/.test(await T(p, "game-cell-0-0").getAttribute("class")));
+  // a wrong answer / nobody (0): the card shakes
+  await T(p, "game-cell-1-0").click(); await p.keyboard.press(" "); await p.keyboard.press("0"); await p.waitForTimeout(150);
+  check("nobody (0): the card shakes", (await T(p, "game-card").getAttribute("data-phase")) === "shake");
+  await p.waitForTimeout(1500);
   await p.waitForTimeout(900);
   await p.reload({ waitUntil: "networkidle" });
   check("a refresh keeps the game", await T(p, "game-cell-0-0").isDisabled());
-  for (let i = 0; i < 30; i++) {
+  let sawBonus = false;
+  for (let i = 0; i < 40; i++) {
+    await p.waitForFunction(() => !document.querySelector('[data-testid="game-card-layer"]'), null, { timeout: 15000 });
     const cells = p.locator('[data-testid^="game-cell-"]:enabled');
     if ((await cells.count()) === 0) break;
-    await cells.first().click(); await p.keyboard.press(" "); await p.keyboard.press("1");
+    await cells.first().click();
+    if (await p.locator('[data-testid="game-bonus-text"]').count()) { sawBonus = true; check("the x2 bonus cell shows its own gold glow and the x2 BONUS text", (await p.locator('[data-testid="game-bonus-glow"]').count()) === 1 && /g-bonus/.test(await T(p, "game-bonus-text").getAttribute("class"))); }
+    await p.keyboard.press(" "); await p.keyboard.press("1");
   }
+  check("the bonus cell was met on the board", sawBonus);
+  await T(p, "game-jeopardy-done").waitFor({ timeout: 15000 });
+  check("the end of Jeopardy: winner card and confetti", (await p.locator('[data-testid="game-winner-card"]').count()) >= 1 && (await p.locator('[data-testid="game-confetti"]').count()) === 1);
   await T(p, "game-finish-match").click();
   await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
   const jm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "JEOPARDY" }, include: { results: true } });
@@ -119,9 +137,11 @@ async function login(ctx, phone) {
   await p.keyboard.press(" "); await p.keyboard.press("1"); await p.waitForTimeout(900);
   const pct1 = Number(await T(p, "game-marker").getAttribute("data-pct"));
   check("the marker moves towards the team that answered", pct0 === 50 && pct1 < 50, `${pct0} -> ${pct1}`);
+  check("the marker slides with a transform (not left/top)", await p.evaluate(() => { const m = document.querySelector('[data-testid="game-marker"]'); return getComputedStyle(m).transform !== "none" && getComputedStyle(m).transitionProperty.includes("transform"); }));
+  check("the rope gets a pull effect on the winning side", /g-tug-a/.test(await T(p, "game-rope").getAttribute("class")));
   await p.keyboard.press("1");
   await T(p, "game-tug-done").waitFor({ timeout: 10000 });
-  check("reaching the line ends the game with a winner", true);
+  check("reaching the line ends the game with a winner card and confetti", (await T(p, "game-winner-card").isVisible()) && (await p.locator('[data-testid="game-confetti"]').count()) === 1);
   await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
   const tm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "TUG" }, include: { results: true } });
   check("tug of war is saved: 100 and 0", tm.status === "FINISHED" && tm.results.map((r) => r.score).sort((a, b) => a - b).join() === "0,100");
@@ -133,7 +153,10 @@ async function login(ctx, phone) {
   await T(p, "game-lanes").waitFor();
   await p.keyboard.press("2"); await p.waitForTimeout(300);
   check("a correct answer moves the lane forward", Number(await T(p, "game-lane-1").getAttribute("data-distance")) === 1);
+  check("the hero hops at the step", (await p.locator(".g-hop").count()) >= 1);
   await p.keyboard.press("2"); await p.keyboard.press("2");
+  await p.waitForSelector('[data-testid="game-lane-win"]', { state: "attached", timeout: 10000 });
+  check("the winner's lane flashes at the finish", (await p.locator('[data-testid="game-lane-win"]').count()) === 1);
   await T(p, "game-race-done").waitFor({ timeout: 10000 });
   await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
   const rm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "RACE" }, include: { results: true } });
@@ -148,6 +171,10 @@ async function login(ctx, phone) {
   const angle = Number(await p.locator('[data-testid="game-wheel-rot"]').getAttribute("data-angle"));
   const idx = Math.floor((((360 - (angle % 360)) % 360) / 360) * 2);
   check("the wheel stops on the slice it announced", ["Team 1", "Team 2"].includes(winnerName) && winnerName === `Team ${idx + 1}`, `${winnerName} @${angle}`);
+  check("the chosen slice lights up and confetti falls", (await p.locator('[data-testid="game-wheel-flash"]').count()) === 1 && (await p.locator('[data-testid="game-confetti"]').count()) === 1);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  check("prefers-reduced-motion: the animations are off", await p.evaluate(() => { const f = document.querySelector('[data-testid="game-wheel-flash"]'); const c = document.querySelector(".g-confetti"); return getComputedStyle(f).animationName === "none" && getComputedStyle(c).display === "none"; }));
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   check("sound is off by default and can be switched", (await T(p, "game-sound").getAttribute("aria-pressed")) === "false");
   await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
 

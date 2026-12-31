@@ -4611,7 +4611,8 @@
       "again": "Spin again",
       "removeNext": "Remove and continue",
       "wheelEmpty": "Add at least two items to spin.",
-      "history": "Chosen"
+      "history": "Chosen",
+      "bonusTitle": "x2 BONUS"
     },
     "prizes": {
       "title": "Prizes",

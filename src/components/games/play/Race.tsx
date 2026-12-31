@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { placePoints, raceAdvance, raceFinished, raceStandings, type RaceState } from "@/lib/game-core";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
+import { Confetti } from "./fx";
 import { QuestionPanel, TeamButtons, useKeys, type GameProps } from "./kit";
 import { beep } from "./sound";
 
@@ -39,8 +41,12 @@ export function Race({ data, state, update, finish, finishing }: GameProps<RaceG
               <div className="absolute inset-y-0 right-0 w-3 bg-[repeating-linear-gradient(0deg,#fff_0_8px,#222_8px_16px)]" />
               <div className="absolute inset-y-0 left-0 flex items-center px-3 text-sm font-extrabold text-white" style={{ backgroundColor: tm.color, width: "9rem" }}><span className="truncate">{tm.name}</span></div>
               <div className="absolute inset-y-0 left-36 right-6">
-                <div className="absolute top-1/2 -translate-y-1/2 text-4xl transition-[left] duration-700 ease-out motion-reduce:transition-none" style={{ left: `${(d / race.finish) * 92}%` }}>{HEROES[i % HEROES.length]}</div>
+                {/* the hero moves with transform only (a layer as wide as the lane, shifted by a percentage of its width) and hops at every step */}
+                <div className="absolute inset-0 transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translate3d(${(d / race.finish) * 92}%, 0, 0)` }}>
+                  <span key={d} className={cn("absolute left-0 top-1/2 -mt-5 block text-4xl", d > 0 && "g-hop")}>{HEROES[i % HEROES.length]}</span>
+                </div>
               </div>
+              {race.order[0] === tm.id && <div className="g-flash pointer-events-none absolute inset-0 rounded-2xl bg-sun" aria-hidden data-testid="game-lane-win" />}
             </div>
           );
         })}
@@ -48,14 +54,18 @@ export function Race({ data, state, update, finish, finishing }: GameProps<RaceG
       <div className="flex flex-1 items-center">
         {over ? (
           <div className="mx-auto flex flex-col items-center gap-4 text-center" data-testid="game-race-done">
-            <Trophy className="h-20 w-20 text-sun motion-safe:animate-bounce" aria-hidden />
-            <ol className="space-y-1 text-3xl font-extrabold">
-              {standings.map((s) => <li key={s.id}>{s.rank}. {data.teams.find((x) => x.id === s.id)?.name} <span className="text-sun">+{placePoints(s.rank)}</span></li>)}
+            <Confetti />
+            <Trophy className="h-20 w-20 text-sun" aria-hidden />
+            <ol className="space-y-2 text-3xl font-extrabold">
+              {standings.map((s) => {
+                const tm = data.teams.find((x) => x.id === s.id);
+                return <li key={s.id} className={cn("rounded-2xl px-6 py-2", s.rank === 1 && "g-win text-5xl text-white shadow-2xl")} style={s.rank === 1 ? { backgroundColor: tm?.color } : undefined} data-testid={s.rank === 1 ? "game-winner-card" : undefined}>{s.rank}. {tm?.name} <span className={s.rank === 1 ? "text-white/90" : "text-sun"}>+{placePoints(s.rank)}</span></li>;
+              })}
             </ol>
             <Button onClick={finish} loading={finishing} data-testid="game-finish-match">{t("play.finish")}</Button>
           </div>
         ) : q ? (
-          <QuestionPanel q={q} seconds={cfg.timer ?? 0} revealed={revealed} onReveal={() => setRevealed(true)} label={`+${q.difficulty}`}>
+          <QuestionPanel key={state.index} q={q} seconds={cfg.timer ?? 0} revealed={revealed} onReveal={() => setRevealed(true)} label={`+${q.difficulty}`}>
             <TeamButtons teams={teams} onPick={advance} label={(tm) => `${tm.name} ✓`} />
             <button type="button" onClick={() => advance(null)} data-testid="game-nobody" className="rounded-xl bg-white/15 px-4 py-2 font-bold hover:bg-white/25">{t("play.nobody")} <kbd className="rounded bg-white/20 px-2 text-sm">0</kbd></button>
           </QuestionPanel>

@@ -64,7 +64,7 @@ export function GameScreen({ data }: { data: PlayData }) {
   }
   const props = { data, state: state as never, update: update as never, finish, finishing };
   return (
-    <div ref={root} className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-gradient-to-br from-[#1c1560] via-[#2a1f86] to-[#0b3c5d] p-4 text-white sm:p-6" data-testid="game-screen" data-type={data.type}>
+    <div ref={root} className="g-fade fixed inset-0 z-[70] flex flex-col overflow-hidden bg-gradient-to-br from-[#1c1560] via-[#2a1f86] to-[#0b3c5d] p-4 text-white sm:p-6" data-testid="game-screen" data-type={data.type}>
       <header className="mb-4 flex shrink-0 items-center gap-3">
         <button type="button" onClick={() => router.push(back)} aria-label={t("play.back")} className="inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-2 font-bold hover:bg-white/25" data-testid="game-back"><ArrowLeft className="h-5 w-5" aria-hidden /><span className="hidden sm:inline">{t("play.back")} <kbd className="rounded bg-white/20 px-1.5 text-xs">Esc</kbd></span></button>
         <h1 className="min-w-0 flex-1 truncate text-center font-display text-xl font-extrabold sm:text-2xl">{data.competition.title} · {tf(`type.${data.type}`)}</h1>
