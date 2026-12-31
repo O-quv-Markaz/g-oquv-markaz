@@ -1459,6 +1459,8 @@ model GameQuestion {
   points     Int          @default(100)
   text       String
   answer     String
+  /// JSON array of wrong answers (from the CSV import); empty = none
+  options    String       @default("")
   /// MANUAL | TRANSCRIPTION | SPELLING | BLANK | POS (the last four are made from a book's word list)
   kind       String       @default("MANUAL")
   bookId     String?

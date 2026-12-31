@@ -6,6 +6,7 @@ import {
   splitRandom, type JeopardyState, type RaceState, type TugState,
 } from "./game-core";
 import type { MatchConfig } from "./game-schema";
+import { parseQuestions, questionKey, type ImportIssue, type ParsedImport } from "./game-import";
 import { can } from "./permissions";
 import { splitSentences } from "./picture-core";
 
@@ -45,7 +46,7 @@ export async function listQuestions(u: U, f: { level?: string; categoryId?: stri
   return db.gameQuestion.findMany({
     where: { ...(f.level && { level: f.level }), ...(f.categoryId && { categoryId: f.categoryId }) },
     orderBy: [{ categoryId: "asc" }, { points: "asc" }, { createdAt: "desc" }], take: 500,
-    select: { id: true, categoryId: true, level: true, difficulty: true, points: true, text: true, answer: true, kind: true, category: { select: { name: true } } },
+    select: { id: true, categoryId: true, level: true, difficulty: true, points: true, text: true, answer: true, options: true, kind: true, category: { select: { name: true } } },
   });
 }
 
@@ -109,6 +110,39 @@ export async function generateFromBook(u: U, o: { bookId: string; levelFrom: num
   }
   await audit({ actorId: u.id, action: "game.question.fromBook", entityType: "PictureBook", entityId: o.bookId, metadata: { from: o.levelFrom, to: o.levelTo, created, skipped } });
   return { ok: true as const, created, skipped };
+}
+
+export type ImportReport =
+  | { ok: false; code: "forbidden" | "empty" | "missingHeader" | "tooLarge" | "tooManyRows"; missing?: string[] }
+  | { ok: true; committed: boolean; total: number; valid: number; created: number; duplicates: { line: number; text: string }[]; errors: ImportIssue[]; newCategories: string[] };
+
+/**
+ * CSV import. `commit: false` only checks (what would happen); `commit: true` saves the good rows and skips the bad ones.
+ * The same question (text + level) is never added twice; a category that is not in the bank is created.
+ */
+export async function importQuestions(u: U, csv: string, commit: boolean): Promise<ImportReport> {
+  if (!manage(u)) return { ok: false, code: "forbidden" };
+  const p: ParsedImport = parseQuestions(csv);
+  if (!p.ok) return p;
+  const levels = [...new Set(p.rows.map((r) => r.level))];
+  const have = new Set((await db.gameQuestion.findMany({ where: { level: { in: levels } }, select: { level: true, text: true } })).map((q) => questionKey(q.level, q.text)));
+  const duplicates = [...p.duplicates];
+  const fresh = p.rows.filter((r) => { if (have.has(questionKey(r.level, r.text))) { duplicates.push({ line: r.line, text: r.text.slice(0, 60) }); return false; } return true; });
+  const cats = new Map((await db.gameCategory.findMany({ select: { id: true, name: true } })).map((c) => [c.name.toLowerCase(), c.id]));
+  const newCategories: string[] = [];
+  for (const r of fresh) if (!cats.has(r.category.toLowerCase()) && !newCategories.some((n) => n.toLowerCase() === r.category.toLowerCase())) newCategories.push(r.category);
+  duplicates.sort((a, b) => a.line - b.line);
+  const report = { ok: true as const, total: p.total, valid: fresh.length, duplicates, errors: p.errors, newCategories };
+  if (!commit || fresh.length === 0) return { ...report, committed: false, created: 0 };
+  await db.$transaction(async (tx) => {
+    let order = ((await tx.gameCategory.aggregate({ _max: { order: true } }))._max.order ?? 0);
+    for (const name of newCategories) cats.set(name.toLowerCase(), (await tx.gameCategory.create({ data: { name, order: ++order } })).id);
+    await tx.gameQuestion.createMany({
+      data: fresh.map((r) => ({ categoryId: cats.get(r.category.toLowerCase())!, level: r.level, difficulty: r.difficulty, points: r.points, text: r.text, answer: r.answer, options: r.options.length ? JSON.stringify(r.options) : "", createdById: u.id })),
+    });
+  });
+  await audit({ actorId: u.id, action: "game.question.import", entityType: "GameQuestion", entityId: "csv", metadata: { created: fresh.length, duplicates: duplicates.length, errors: p.errors.length, newCategories: newCategories.length } });
+  return { ...report, committed: true, created: fresh.length };
 }
 
 // ───────── competitions ─────────

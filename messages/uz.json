@@ -4578,7 +4578,10 @@
       "allCategories": "Barcha kategoriyalar",
       "empty": "Hali savol yoʻq.",
       "deleteTitle": "Savol oʻchirilsinmi?",
-      "deleteText": "U bankdan olib tashlanadi. Yaratilgan oʻyinlar ishlayveradi."
+      "deleteText": "U bankdan olib tashlanadi. Yaratilgan oʻyinlar ishlayveradi.",
+      "options": "Notoʻgʻri variantlar",
+      "diff4": "Juda qiyin",
+      "diff5": "Mutaxassis darajasi"
     },
     "play": {
       "back": "Orqaga",
@@ -4659,6 +4662,41 @@
       "exists": "Bu allaqachon mavjud",
       "notTeacherStudent": "Faqat oʻz guruhlaringiz oʻquvchilaridan foydalanish mumkin",
       "needTeams": "Avval kamida ikkita jamoa yarating"
+    },
+    "import": {
+      "button": "Import",
+      "title": "Savollarni CSV dan import qilish",
+      "format": "Fayl ustunlari (birinchi qator — sarlavha):",
+      "formatHint": "level: BEGINNER, ELEMENTARY, PRE_INTERMEDIATE yoki INTERMEDIATE. options: | bilan ajratilgan notoʻgʻri javoblar, boʻsh boʻlishi mumkin. difficulty: 1-5, boʻsh = 1. Ixtiyoriy points ustuni (100-500), boʻsh = difficulty x 100. Ustunlar vergul yoki nuqtali vergul bilan ajratiladi.",
+      "sample": "Namuna CSV yuklab olish",
+      "pick": "CSV faylni tanlash",
+      "valid": "ta savol toʻgʻri",
+      "duplicates": "ta savol allaqachon bor (oʻtkazib yuboriladi)",
+      "errors": "ta qatorda xato (oʻtkazib yuboriladi)",
+      "newCategories": "Yangi kategoriyalar yaratiladi",
+      "line": "Qator",
+      "reason": "Xato",
+      "skipped": "Xato qatorlar oʻtkazib yuboriladi, qolgan savollar yuklanadi.",
+      "go": "{n} ta savolni yuklash",
+      "done": "{n} ta savol yuklandi",
+      "close": "Yopish",
+      "err": {
+        "forbidden": "Bu amalga ruxsat yoʻq",
+        "empty": "Fayl boʻsh",
+        "missingHeader": "Sarlavhada ustunlar yoʻq: {cols}",
+        "tooLarge": "Fayl juda katta (ko‘pi bilan 1 MB)",
+        "tooManyRows": "Qatorlar juda koʻp (ko‘pi bilan 2000)"
+      },
+      "rowErr": {
+        "category": "category boʻsh",
+        "level": "level notoʻgʻri",
+        "question": "question boʻsh",
+        "answer": "answer boʻsh",
+        "difficulty": "difficulty 1-5 boʻlishi kerak",
+        "points": "points 100-500 (100 qadam bilan) boʻlishi kerak",
+        "tooLong": "qiymat juda uzun",
+        "columns": "ustunlar sarlavhadagidan koʻp"
+      }
     }
   }
 }

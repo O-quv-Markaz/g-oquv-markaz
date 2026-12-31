@@ -5,6 +5,8 @@
  * Test data: names with "EGames", phones +99871004xxxx, e-mail @egames.invalid; everything is removed at the end. The password is random and never printed.
  */
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
 try { process.loadEnvFile(path.join(__dirname, "..", ".env")); } catch { /* optional */ }
@@ -156,6 +158,32 @@ async function login(ctx, phone) {
   await p.locator('[role=dialog] button:has-text("Finish competition")').click(); await p.waitForTimeout(1800);
   const comp = await db.gameCompetition.findUnique({ where: { id: compId }, include: { teams: true } });
   check("the competition is finished with ranks and one winner", comp.status === "FINISHED" && comp.teams.filter((t) => t.isWinner).length === 1 && comp.teams.every((t) => t.finalScore !== null));
+
+  // ---- CSV import of questions
+  await p.goto(`${BASE}/en/admin/games/questions`, { waitUntil: "networkidle", timeout: 120000 });
+  check("the question bank has an Import button", await T(p, "game-import-open").isVisible());
+  await T(p, "game-import-open").click();
+  const [dl] = await Promise.all([p.waitForEvent("download"), T(p, "game-import-sample").click()]);
+  const sampleText = fs.readFileSync(await dl.path(), "utf8");
+  check("the sample CSV downloads with the header and example rows", /category,level,question,answer,options,difficulty/.test(sampleText) && /Vocabulary,BEGINNER/.test(sampleText));
+  const csvFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gq-")), "q.csv");
+  fs.writeFileSync(csvFile, ["category,level,question,answer,options,difficulty", "EGames Import Topic,BEGINNER,EGames imp one,a,b|c,2", "Grammar,Elementary,EGames imp two,a,,", "Grammar,WRONG,EGames imp bad level,a,,1", "Grammar,BEGINNER,EGames imp no answer,,,1", "grammar,Elementary,egames imp two,again,,1", ""].join("\n"));
+  await p.setInputFiles('[data-testid="game-import-file"]', csvFile);
+  await T(p, "game-import-report").waitFor({ timeout: 30000 });
+  check("the check shows 2 good rows, 1 duplicate, 2 errors with their lines", (await T(p, "game-import-valid").innerText()) === "2" && (await T(p, "game-import-dups").innerText()) === "1" && (await T(p, "game-import-errs").innerText()) === "2");
+  const errTable = await T(p, "game-import-error-rows").innerText();
+  check("the bad lines (4 and 5) are named", /\b4\b/.test(errTable) && /\b5\b/.test(errTable));
+  check("nothing is saved by the check", (await db.gameQuestion.count({ where: { text: { startsWith: "EGames imp" } } })) === 0);
+  await T(p, "game-import-go").click(); await T(p, "game-import-close").waitFor({ timeout: 30000 });
+  const imported = await db.gameQuestion.findMany({ where: { text: { startsWith: "EGames imp" } }, include: { category: true } });
+  check("the good rows are saved, the bad and duplicate ones are skipped", imported.length === 2 && imported.every((q) => !/bad level|no answer/.test(q.text)));
+  check("the new category is created", imported.some((q) => q.category.name === "EGames Import Topic"));
+  await T(p, "game-import-close").click();
+  await p.setInputFiles('[data-testid="game-import-file"]', csvFile).catch(() => {});
+  await T(p, "game-import-open").click(); await p.setInputFiles('[data-testid="game-import-file"]', csvFile);
+  await T(p, "game-import-report").waitFor({ timeout: 30000 });
+  check("the same file again: nothing new to import", (await T(p, "game-import-valid").innerText()) === "0" && (await T(p, "game-import-go").isDisabled()));
+  check("no raw message keys in the import window", !RAW.test(await p.locator("body").innerText()));
 
   // ---- student
   const sctx = await browser.newContext({ viewport: { width: 390, height: 800 } });

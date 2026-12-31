@@ -4578,7 +4578,10 @@
       "allCategories": "All categories",
       "empty": "No questions yet.",
       "deleteTitle": "Delete the question?",
-      "deleteText": "It is removed from the bank. Games already created keep working."
+      "deleteText": "It is removed from the bank. Games already created keep working.",
+      "options": "Wrong options",
+      "diff4": "Very hard",
+      "diff5": "Expert"
     },
     "play": {
       "back": "Back",
@@ -4659,6 +4662,41 @@
       "exists": "It already exists",
       "notTeacherStudent": "You can use only students of your own groups",
       "needTeams": "Create at least two teams first"
+    },
+    "import": {
+      "button": "Import",
+      "title": "Import questions from CSV",
+      "format": "Columns of the file (the first line is the header):",
+      "formatHint": "level: BEGINNER, ELEMENTARY, PRE_INTERMEDIATE or INTERMEDIATE. options: wrong answers separated by |, may be empty. difficulty: 1-5, empty = 1. Optional column points (100-500), empty = difficulty x 100. A comma or a semicolon may separate the columns.",
+      "sample": "Download a sample CSV",
+      "pick": "Choose a CSV file",
+      "valid": "questions are fine",
+      "duplicates": "already exist (skipped)",
+      "errors": "rows with errors (skipped)",
+      "newCategories": "New categories will be created",
+      "line": "Line",
+      "reason": "Problem",
+      "skipped": "The rows with errors are skipped; all the other questions are saved.",
+      "go": "Import {n} questions",
+      "done": "{n} questions imported",
+      "close": "Close",
+      "err": {
+        "forbidden": "You are not allowed to do this",
+        "empty": "The file is empty",
+        "missingHeader": "The header is missing columns: {cols}",
+        "tooLarge": "The file is too large (1 MB at most)",
+        "tooManyRows": "Too many rows (2000 at most)"
+      },
+      "rowErr": {
+        "category": "category is empty",
+        "level": "unknown level",
+        "question": "question is empty",
+        "answer": "answer is empty",
+        "difficulty": "difficulty must be 1-5",
+        "points": "points must be 100-500 in steps of 100",
+        "tooLong": "a value is too long",
+        "columns": "more cells than header columns"
+      }
     }
   }
 }

@@ -5,7 +5,7 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 export const levelSchema = z.enum(LEVELS);
 export const competitionSchema = z.object({ title: text(120), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), description: z.string().trim().max(1000).default(""), level: levelSchema });
 export const questionSchema = z.object({
-  id: z.string().optional(), categoryId: z.string().min(1), level: levelSchema, difficulty: z.number().int().min(1).max(3), points: z.number().int().min(100).max(500),
+  id: z.string().optional(), categoryId: z.string().min(1), level: levelSchema, difficulty: z.number().int().min(1).max(5), points: z.number().int().min(100).max(500),
   text: text(500), answer: text(300),
 });
 export const teamSchema = z.object({

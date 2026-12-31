@@ -80,3 +80,12 @@ export async function awardPrizeAction(competitionId: string, prizeName: string,
   if (!p.success) return bad;
   return done(await g.awardPrize(u, competitionId, p.data.prizeName, p.data.to));
 }
+
+/** CSV import: `commit` false = only check, true = save the good rows. */
+export async function importQuestionsAction(csv: string, commit: boolean): Promise<g.ImportReport> {
+  const u = await staffActor(); if (!u) return { ok: false, code: "forbidden" };
+  if (typeof csv !== "string") return { ok: false, code: "empty" };
+  const r = await g.importQuestions(u, csv, commit === true);
+  if (r.ok && r.committed) revalidatePath("/", "layout");
+  return r;
+}

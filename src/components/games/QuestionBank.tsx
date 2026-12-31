@@ -10,9 +10,10 @@ import { Field, TextInput } from "@/components/forms/fields";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
 import { CELL_POINTS, LEVELS } from "@/lib/game-core";
+import { QuestionImport } from "./QuestionImport";
 import { selectCls, useGameToast } from "./shared";
 
-interface Q { id: string; categoryId: string; level: string; difficulty: number; points: number; text: string; answer: string; kind: string; category: { name: string } }
+interface Q { options: string; id: string; categoryId: string; level: string; difficulty: number; points: number; text: string; answer: string; kind: string; category: { name: string } }
 interface Book { id: string; title: string; number: number | null; units: number[] }
 const empty = { id: undefined as string | undefined, categoryId: "", level: "BEGINNER", difficulty: 1, points: 100, text: "", answer: "" };
 
@@ -51,6 +52,7 @@ export function QuestionBank({ questions, categories, books, level, categoryId }
 
   return (
     <div className="space-y-6" data-testid="game-bank">
+      <div className="flex justify-end"><QuestionImport /></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <form onSubmit={save} className="card space-y-3 p-4" data-testid="game-q-form">
           <h3 className="font-display font-semibold">{form.id ? t("bank.edit") : t("bank.add")}</h3>
@@ -58,7 +60,7 @@ export function QuestionBank({ questions, categories, books, level, categoryId }
             <Field label={t("bank.category")}><select className={selectCls} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
             <Field label={t("comp.level")}><select className={selectCls} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>{LEVELS.map((l) => <option key={l} value={l}>{tf(`levels.${l}`)}</option>)}</select></Field>
             <Field label={t("bank.points")}><select className={selectCls} value={form.points} onChange={(e) => setForm({ ...form, points: Number(e.target.value) })}>{CELL_POINTS.map((p) => <option key={p} value={p}>{p}</option>)}</select></Field>
-            <Field label={t("bank.difficulty")}><select className={selectCls} value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: Number(e.target.value) })}>{[1, 2, 3].map((d) => <option key={d} value={d}>{tf(`bank.diff${d}`)}</option>)}</select></Field>
+            <Field label={t("bank.difficulty")}><select className={selectCls} value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{tf(`bank.diff${d}`)}</option>)}</select></Field>
           </div>
           <Field label={t("bank.question")}><TextInput value={form.text} maxLength={500} required onChange={(e) => setForm({ ...form, text: e.target.value })} data-testid="game-q-text" /></Field>
           <Field label={t("bank.answer")}><TextInput value={form.answer} maxLength={300} required onChange={(e) => setForm({ ...form, answer: e.target.value })} data-testid="game-q-answer" /></Field>
@@ -110,7 +112,7 @@ export function QuestionBank({ questions, categories, books, level, categoryId }
           <li key={q.id} className="card flex flex-wrap items-center gap-3 p-3" data-testid="game-q-row">
             <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">{q.category.name}</span>
             <span className="rounded-full bg-line/70 px-2.5 py-0.5 text-xs font-bold">{tf(`levels.${q.level}`)} · {q.points}</span>
-            <span className="min-w-0 flex-1 basis-60"><b>{q.text}</b><span className="text-muted"> → {q.answer}</span></span>
+            <span className="min-w-0 flex-1 basis-60"><b>{q.text}</b><span className="text-muted"> → {q.answer}</span>{q.options && <span className="block text-xs text-muted">{t("bank.options")}: {(JSON.parse(q.options) as string[]).join(" | ")}</span>}</span>
             <button aria-label={t("bank.edit")} className="grid h-9 w-9 place-items-center rounded-xl hover:bg-line/60" onClick={() => { setForm({ id: q.id, categoryId: q.categoryId, level: q.level, difficulty: q.difficulty, points: q.points, text: q.text, answer: q.answer }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Pencil className="h-4 w-4" /></button>
             <button aria-label={t("delete")} className="grid h-9 w-9 place-items-center rounded-xl text-pink hover:bg-pink/10" onClick={() => setDel(q.id)}><Trash2 className="h-4 w-4" /></button>
           </li>

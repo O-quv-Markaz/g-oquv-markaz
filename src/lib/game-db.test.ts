@@ -80,6 +80,41 @@ describe("question bank and categories", () => {
   });
 });
 
+describe("CSV import", () => {
+  const csv = (rows: string[]) => `category,level,question,answer,options,difficulty\n${rows.join("\n")}\n`;
+  const file = csv(["Brand New Topic,BEGINNER,Import Q one,a,b|c,2", "Grammar,BEGINNER,Import Q two,a,,", "Grammar,NOPE,Broken row,a,,1", "grammar,BEGINNER,import q two,again,,1"]);
+  it("a student cannot import, a check saves nothing", async () => {
+    expect(await G.importQuestions(who(student), file, true)).toMatchObject({ ok: false, code: "forbidden" });
+    const r = await G.importQuestions(who(teacher), file, false);
+    expect(r).toMatchObject({ ok: true, committed: false, total: 4, valid: 2, created: 0, newCategories: ["Brand New Topic"] });
+    expect(await db.gameQuestion.count({ where: { text: { startsWith: "Import Q" } } })).toBe(0);
+    expect(await db.gameCategory.count({ where: { name: "Brand New Topic" } })).toBe(0);
+  });
+  it("saves the good rows, creates the category, reports the bad line and the duplicate", async () => {
+    const r = await G.importQuestions(who(teacher), file, true);
+    expect(r).toMatchObject({ ok: true, committed: true, created: 2 });
+    if (!r.ok) return;
+    expect(r.errors.map((e) => e.line)).toEqual([4]);
+    expect(r.duplicates.map((d) => d.line)).toEqual([5]);
+    const q = await db.gameQuestion.findFirstOrThrow({ where: { text: "Import Q one" }, include: { category: true } });
+    expect(q).toMatchObject({ level: "BEGINNER", difficulty: 2, points: 200, answer: "a", options: '["b","c"]', createdById: teacher.id });
+    expect(q.category.name).toBe("Brand New Topic");
+    expect((await db.gameQuestion.findFirstOrThrow({ where: { text: "Import Q two" }, include: { category: true } })).category.name).toBe("Grammar"); // an existing category is reused, not repeated
+    expect(await db.gameCategory.count({ where: { name: { equals: "grammar", mode: "insensitive" } } })).toBe(1);
+  });
+  it("importing the same file again adds nothing (question + level already there)", async () => {
+    const r = await G.importQuestions(who(admin), file, true);
+    expect(r).toMatchObject({ ok: true, created: 0, valid: 0 });
+    if (r.ok) expect(r.duplicates.map((d) => d.line)).toEqual([2, 3, 5]);
+    expect(await db.gameQuestion.count({ where: { text: "Import Q one" } })).toBe(1);
+    // the same text at ANOTHER level is a different question
+    expect(await G.importQuestions(who(admin), csv(["Grammar,ELEMENTARY,Import Q two,a,,1"]), true)).toMatchObject({ ok: true, created: 1 });
+  });
+  it("a file with a wrong header changes nothing", async () => {
+    expect(await G.importQuestions(who(admin), "foo,bar\n1,2\n", true)).toMatchObject({ ok: false, code: "missingHeader" });
+  });
+});
+
 describe("a whole competition", () => {
   let compId = "";
   it("validates teams: one student one team, a teacher only uses their own students", async () => {
