@@ -101,6 +101,10 @@ model User {
 
   @@index([role, status])
   @@index([nameSearch])
+  gameQuestions    GameQuestion[]    @relation("GameQuestionCreator")
+  gameCompetitions GameCompetition[] @relation("GameCompetitionCreator")
+  gameMemberships  GameTeamMember[]  @relation("GameMemberStudent")
+  gameAwards       GamePrizeAward[]  @relation("GameAwardStudent")
 }
 
 model OnboardingAnswer {
@@ -1431,4 +1435,141 @@ model PictureAnswer {
   answeredAt DateTime       @default(now())
 
   @@unique([attemptId, itemId])
+}
+
+// ───────── Sunday competitions: games section ─────────
+
+model GameCategory {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  builtIn   Boolean        @default(false)
+  order     Int            @default(0)
+  createdAt DateTime       @default(now())
+  questions GameQuestion[]
+}
+
+model GameQuestion {
+  id         String       @id @default(cuid())
+  categoryId String
+  category   GameCategory @relation(fields: [categoryId], references: [id])
+  /// BEGINNER | ELEMENTARY | PRE_INTERMEDIATE | INTERMEDIATE
+  level      String
+  /// 1 easy, 2 medium, 3 hard (the race distance follows it)
+  difficulty Int          @default(1)
+  points     Int          @default(100)
+  text       String
+  answer     String
+  /// MANUAL | TRANSCRIPTION | SPELLING | BLANK | POS (the last four are made from a book's word list)
+  kind       String       @default("MANUAL")
+  bookId     String?
+  unit       Int?
+  /// stops the same book question from being made twice
+  sourceKey  String?      @unique
+  createdById String
+  createdBy  User         @relation("GameQuestionCreator", fields: [createdById], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@index([categoryId, level])
+}
+
+model GameCompetition {
+  id          String   @id @default(cuid())
+  title       String
+  date        DateTime
+  description String   @default("")
+  level       String
+  /// DRAFT | ACTIVE | FINISHED
+  status      String   @default("DRAFT")
+  createdById String
+  createdBy   User     @relation("GameCompetitionCreator", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  finishedAt  DateTime?
+
+  teams   GameTeam[]
+  members GameTeamMember[]
+  matches GameMatch[]
+  awards  GamePrizeAward[]
+
+  @@index([status, date])
+}
+
+model GameTeam {
+  id            String          @id @default(cuid())
+  competitionId String
+  competition   GameCompetition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  name          String
+  color         String          @default("#6c5ce7")
+  startScore    Int             @default(0)
+  order         Int             @default(0)
+  sourceGroupId String?
+  finalScore    Int?
+  finalRank     Int?
+  isWinner      Boolean         @default(false)
+
+  members GameTeamMember[]
+  results GameMatchResult[]
+  awards  GamePrizeAward[]
+}
+
+model GameTeamMember {
+  id            String          @id @default(cuid())
+  competitionId String
+  competition   GameCompetition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  teamId        String
+  team          GameTeam        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User            @relation("GameMemberStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  /// one student, one team, per competition
+  @@unique([competitionId, studentId])
+  @@index([studentId])
+}
+
+model GameMatch {
+  id            String          @id @default(cuid())
+  competitionId String
+  competition   GameCompetition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  /// JEOPARDY | TUG | RACE | WHEEL
+  type          String
+  /// PENDING | FINISHED
+  status        String          @default("PENDING")
+  config        String          @default("{}")
+  /// JSON: the live state of the game, so a page refresh does not lose it
+  state         String          @default("{}")
+  order         Int             @default(0)
+  createdAt     DateTime        @default(now())
+  finishedAt    DateTime?
+
+  results GameMatchResult[]
+}
+
+model GameMatchResult {
+  id        String    @id @default(cuid())
+  matchId   String
+  match     GameMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  teamId    String
+  team      GameTeam  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  score     Int
+  rank      Int
+  isWinner  Boolean   @default(false)
+
+  @@unique([matchId, teamId])
+}
+
+model GamePrize {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  active Boolean @default(true)
+}
+
+model GamePrizeAward {
+  id            String          @id @default(cuid())
+  competitionId String
+  competition   GameCompetition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  prizeName     String
+  teamId        String?
+  team          GameTeam?       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  studentId     String?
+  student       User?           @relation("GameAwardStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt     DateTime        @default(now())
 }

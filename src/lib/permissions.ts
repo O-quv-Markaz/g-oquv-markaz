@@ -38,7 +38,9 @@ export type Action =
   // Stage 6: payment receipts. A student sends / reads their own, a parent those of a linked child; only the admin reviews (approves / rejects).
   | "receipt:submit" | "receipt:read" | "receipt:review"
   // Picture story: only the admin uploads books and builds exercises; a student plays what is published to one of their ACTIVE groups.
-  | "picture:manage" | "picture:play";
+  | "picture:manage" | "picture:play"
+  // Sunday competitions: admin and teachers run them (teachers: only competitions they created, only their own groups); students only read finished results.
+  | "game:manage" | "game:view";
 
 /** Facts about the target, loaded by the caller (never taken from the client). */
 export interface Resource {
@@ -88,6 +90,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
   if (actor.role === "TEACHER") {
     const owns = !!res.teacherId && res.teacherId === actor.id;
     switch (action) {
+      case "game:manage":
+        return !res.createdById || res.createdById === actor.id; // a competition is its creator's; a new one has no owner yet
       case "group:list":
       case "group:create":
       case "student:list":
@@ -195,6 +199,8 @@ export function can(actor: Actor | null | undefined, action: Action, res: Resour
       case "receipt:submit":
       case "receipt:read":
         return res.id === actor.id; // own invoices, payments and receipts only
+      case "game:view":
+        return true; // finished results only; the loaders never return questions or answers
       case "content:view":
       case "picture:play":
         return res.entitled === true && res.published === true; // PUBLISHED and visible to ALL or one of their ACTIVE groups

@@ -46,6 +46,7 @@ const config: Config = {
           "80%": { transform: "rotate(-8deg)" },
           "90%": { transform: "rotate(14deg)" },
         },
+        pop: { "0%": { transform: "scale(0.8)", opacity: "0" }, "100%": { transform: "scale(1)", opacity: "1" } },
         flame: {
           "0%,100%": { transform: "scale(1) rotate(-2deg)" },
           "50%": { transform: "scale(1.1) rotate(3deg)" },

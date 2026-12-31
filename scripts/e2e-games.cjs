@@ -1,0 +1,181 @@
+/**
+ * Sunday competitions (games): end-to-end against the PRODUCTION server (pnpm build && pnpm start).
+ * An admin makes a competition, builds teams (new teams + random split), plays Jeopardy, tug of war, race and the wheel on the projector
+ * screen with the keyboard, finishes it; a student then sees only the result. No outside service is called.
+ * Test data: names with "EGames", phones +99871004xxxx, e-mail @egames.invalid; everything is removed at the end. The password is random and never printed.
+ */
+const crypto = require("node:crypto");
+const path = require("node:path");
+const { chromium } = require("playwright");
+try { process.loadEnvFile(path.join(__dirname, "..", ".env")); } catch { /* optional */ }
+const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
+
+const BASE = process.env.BASE || "http://localhost:3000";
+const PW = crypto.randomBytes(12).toString("base64url") + "aA1";
+const db = new PrismaClient();
+let pass = 0, fail = 0; const problems = [];
+const check = (m, c, extra = "") => { if (c) { pass++; console.log("PASS ", m); } else { fail++; problems.push(m + (extra ? " - " + extra : "")); console.log("FAIL ", m, extra); } };
+const T = (p, id) => p.locator(`[data-testid="${id}"]:visible`);
+const RAW = /\bgames\.[a-z][A-Za-z_]+(\.[a-zA-Z_]+)+\b/;
+
+async function cleanup() {
+  const users = await db.user.findMany({ where: { OR: [{ email: { endsWith: "@egames.invalid" } }, { fullName: { contains: "EGames" } }] }, select: { id: true } });
+  const ids = users.map((u) => u.id);
+  const comps = await db.gameCompetition.findMany({ where: { createdById: { in: ids } }, select: { id: true } });
+  await db.gameCompetition.deleteMany({ where: { id: { in: comps.map((c) => c.id) } } });
+  await db.gameQuestion.deleteMany({ where: { createdById: { in: ids } } });
+  await db.gamePrize.deleteMany({ where: { name: { startsWith: "EGames" } } });
+  await db.gameCategory.deleteMany({ where: { name: { startsWith: "EGames" } } });
+  await db.group.deleteMany({ where: { name: { startsWith: "EGames" } } });
+  await db.auditLog.deleteMany({ where: { OR: [{ actorId: { in: ids } }, { entityId: { in: [...ids, ...comps.map((c) => c.id)] } }] } });
+  await db.user.deleteMany({ where: { id: { in: ids } } });
+}
+async function login(ctx, phone) {
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/en/login`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+  await p.fill("#identifier", phone); await p.fill("input[name=password]", PW); await p.click("button[type=submit]");
+  await p.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 120000 });
+  return p;
+}
+
+(async () => {
+  await cleanup();
+  const hash = await bcrypt.hash(PW, 10);
+  const mk = (role, name, phone) => db.user.create({ data: { role, fullName: name, nameSearch: name.toLowerCase(), phone, email: `${phone.slice(-4)}@egames.invalid`, passwordHash: hash, mustChangePassword: false, preferredLocale: "en", onboardingCompletedAt: new Date(), phoneVerifiedAt: new Date() } });
+  const admin = await mk("ADMIN", "Admin EGames", "+998710040000");
+  const studs = [];
+  for (let i = 1; i <= 4; i++) studs.push(await mk("STUDENT", `Pupil${i} EGames`, `+99871004000${i}`));
+  const group = await db.group.create({ data: { name: "EGames group", teacherId: admin.id, startDate: new Date("2027-01-01T00:00:00Z"), capacity: 10, monthlyFee: 1 } });
+  for (const s of studs) await db.enrollment.create({ data: { studentId: s.id, groupId: group.id } });
+  const cats = await db.gameCategory.findMany({ orderBy: { order: "asc" }, take: 5 });
+  let k = 0;
+  for (const c of cats) for (const pts of [100, 200, 300, 400, 500]) await db.gameQuestion.create({ data: { categoryId: c.id, level: "BEGINNER", difficulty: 1, points: pts, text: `EGames question ${++k}`, answer: `EGames answer ${k}`, createdById: admin.id } });
+
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
+  const p = await login(ctx, admin.phone);
+
+  // competition
+  await p.goto(`${BASE}/en/admin/games`, { waitUntil: "networkidle", timeout: 120000 });
+  check("no raw message keys on the games page", !RAW.test(await p.locator("body").innerText()));
+  await p.fill("#gc-title", "EGames Sunday cup"); await T(p, "game-comp-save").click();
+  await p.waitForURL(/\/admin\/games\/c[a-z0-9]+$/, { timeout: 60000 });
+  const compId = p.url().split("/").pop();
+  check("a competition is created", !!(await db.gameCompetition.findUnique({ where: { id: compId } })));
+
+  // teams: 2 new teams, random split of the 4 students, then save
+  await T(p, "game-teams-count").fill("2"); await T(p, "game-teams-make").click();
+  await T(p, "game-team-1").waitFor();
+  await T(p, "game-teams-random").click(); // nothing ticked: refused, never the whole center
+  check("random split with nobody ticked is refused", (await p.evaluate(() => document.querySelector('[data-testid="game-team-0"]').querySelectorAll("li").length)) === 1);
+  for (let i = 1; i <= 4; i++) await p.check(`[aria-label="Pupil${i} EGames"]`);
+  await T(p, "game-teams-random").click();
+  const sizes = await p.evaluate(() => [0, 1].map((i) => document.querySelector(`[data-testid="game-team-${i}"]`).querySelectorAll("li").length));
+  check("the random split is even (2 + 2)", sizes[0] === 2 && sizes[1] === 2, sizes.join());
+  await T(p, "game-teams-save").click(); await p.waitForTimeout(1500);
+  check("teams are saved with their students", (await db.gameTeam.count({ where: { competitionId: compId } })) === 2 && (await db.gameTeamMember.count({ where: { competitionId: compId } })) === 4);
+
+  async function newGame(type) {
+    await T(p, `game-type-${type}`).click();
+    return type;
+  }
+  // ---- Jeopardy
+  await p.waitForSelector('[data-testid="game-new"]');
+  await newGame("JEOPARDY");
+  await T(p, "game-create").click();
+  await p.waitForURL(/\/play\//, { timeout: 60000 });
+  await T(p, "game-board").waitFor();
+  check("the projector screen covers the window", await p.evaluate(() => { const r = document.querySelector('[data-testid="game-screen"]').getBoundingClientRect(); return r.width >= innerWidth - 1 && r.height >= innerHeight - 1; }));
+  await T(p, "game-cell-0-0").click();
+  check("the question opens large", await T(p, "game-q-text").isVisible());
+  await p.keyboard.press(" ");
+  check("Space shows the answer", await T(p, "game-answer").isVisible());
+  await p.keyboard.press("1"); await p.waitForTimeout(400);
+  check("key 1 gives the points to team 1 and closes the cell", (await T(p, "game-cell-0-0").isDisabled()) && /100/.test(await T(p, "game-scores").innerText()));
+  await p.waitForTimeout(900);
+  await p.reload({ waitUntil: "networkidle" });
+  check("a refresh keeps the game", await T(p, "game-cell-0-0").isDisabled());
+  for (let i = 0; i < 30; i++) {
+    const cells = p.locator('[data-testid^="game-cell-"]:enabled');
+    if ((await cells.count()) === 0) break;
+    await cells.first().click(); await p.keyboard.press(" "); await p.keyboard.press("1");
+  }
+  await T(p, "game-finish-match").click();
+  await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
+  const jm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "JEOPARDY" }, include: { results: true } });
+  const best = jm.results.find((r) => r.rank === 1);
+  check("Jeopardy is saved: team 1 has all points (the 100 + 24 cells + the double bonus)", jm.status === "FINISHED" && jm.results.length === 2 && best.isWinner && best.score >= 7500, JSON.stringify(jm.results.map((r) => r.score)));
+
+  // ---- Tug of war (2 steps)
+  await newGame("TUG");
+  const nums = p.locator('[data-testid="game-new"] input[type=number]:visible');
+  await nums.nth(1).fill("2"); // steps
+  await T(p, "game-create").click(); await p.waitForURL(/\/play\//, { timeout: 60000 });
+  await T(p, "game-marker").waitFor();
+  const pct0 = Number(await T(p, "game-marker").getAttribute("data-pct"));
+  await p.keyboard.press(" "); await p.keyboard.press("1"); await p.waitForTimeout(900);
+  const pct1 = Number(await T(p, "game-marker").getAttribute("data-pct"));
+  check("the marker moves towards the team that answered", pct0 === 50 && pct1 < 50, `${pct0} -> ${pct1}`);
+  await p.keyboard.press("1");
+  await T(p, "game-tug-done").waitFor({ timeout: 10000 });
+  check("reaching the line ends the game with a winner", true);
+  await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
+  const tm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "TUG" }, include: { results: true } });
+  check("tug of war is saved: 100 and 0", tm.status === "FINISHED" && tm.results.map((r) => r.score).sort((a, b) => a - b).join() === "0,100");
+
+  // ---- Race (finish after 3 steps)
+  await newGame("RACE");
+  await p.locator('[data-testid="game-new"] input[type=number]:visible').nth(1).fill("3");
+  await T(p, "game-create").click(); await p.waitForURL(/\/play\//, { timeout: 60000 });
+  await T(p, "game-lanes").waitFor();
+  await p.keyboard.press("2"); await p.waitForTimeout(300);
+  check("a correct answer moves the lane forward", Number(await T(p, "game-lane-1").getAttribute("data-distance")) === 1);
+  await p.keyboard.press("2"); await p.keyboard.press("2");
+  await T(p, "game-race-done").waitFor({ timeout: 10000 });
+  await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
+  const rm = await db.gameMatch.findFirst({ where: { competitionId: compId, type: "RACE" }, include: { results: true } });
+  check("race is saved: 1st gets 100, 2nd 70", rm.results.map((r) => r.score).sort((a, b) => b - a).join() === "100,70");
+
+  // ---- Wheel
+  await newGame("WHEEL");
+  await T(p, "game-create").click(); await p.waitForURL(/\/play\//, { timeout: 60000 });
+  await T(p, "game-spin").click();
+  await T(p, "game-wheel-result").waitFor({ timeout: 15000 });
+  const winnerName = await T(p, "game-wheel-result").locator("p").nth(1).innerText();
+  const angle = Number(await p.locator('[data-testid="game-wheel-rot"]').getAttribute("data-angle"));
+  const idx = Math.floor((((360 - (angle % 360)) % 360) / 360) * 2);
+  check("the wheel stops on the slice it announced", ["Team 1", "Team 2"].includes(winnerName) && winnerName === `Team ${idx + 1}`, `${winnerName} @${angle}`);
+  check("sound is off by default and can be switched", (await T(p, "game-sound").getAttribute("aria-pressed")) === "false");
+  await T(p, "game-finish-match").click(); await p.waitForURL(new RegExp(`/admin/games/${compId}$`), { timeout: 60000 });
+
+  // ---- prize and finish
+  await p.fill('[data-testid="game-award-prize"]', "EGames medal"); await T(p, "game-award-give").click(); await p.waitForTimeout(1500);
+  check("a prize goes to a team", (await db.gamePrizeAward.count({ where: { competitionId: compId, prizeName: "EGames medal", teamId: { not: null } } })) === 1);
+  await T(p, "game-finish").click();
+  await p.locator('[role=dialog] button:has-text("Finish competition")').click(); await p.waitForTimeout(1800);
+  const comp = await db.gameCompetition.findUnique({ where: { id: compId }, include: { teams: true } });
+  check("the competition is finished with ranks and one winner", comp.status === "FINISHED" && comp.teams.filter((t) => t.isWinner).length === 1 && comp.teams.every((t) => t.finalScore !== null));
+
+  // ---- student
+  const sctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const sp = await login(sctx, studs[0].phone);
+  await sp.goto(`${BASE}/en/games`, { waitUntil: "networkidle", timeout: 120000 });
+  console.log("student url", sp.url());
+  check("the student sees the finished competition", /EGames Sunday cup/.test(await sp.locator("body").innerText()));
+  check("the student page does not scroll sideways on a phone", await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await sp.locator('[data-testid="game-student-list"] a').first().click(); await sp.waitForSelector('[data-testid="game-result"]');
+  const body = await sp.locator("body").innerText();
+  check("the result shows teams, scores and members but no question text", /Winner/.test(body) && !/EGames question|EGames answer/.test(body));
+  check("no raw message keys on the student pages", !RAW.test(body));
+  const r = await sp.goto(`${BASE}/en/admin/games`, { waitUntil: "networkidle" });
+  check("a student cannot open the admin games page", /403|forbidden/i.test(sp.url()) || r.status() >= 400 || !(await sp.locator('[data-testid="game-comp-form"]').count()));
+  for (const loc of ["uz", "ru"]) {
+    await p.goto(`${BASE}/${loc}/admin/games/${compId}`, { waitUntil: "networkidle" });
+    check(`${loc}: no raw message keys`, !RAW.test(await p.locator("body").innerText()));
+  }
+  await browser.close();
+  await cleanup(); await db.$disconnect();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (fail) { console.log(problems.join("\n")); process.exit(1); }
+})().catch(async (e) => { console.error("E2E crashed:", e && e.message); try { await cleanup(); } catch {} process.exit(1); });

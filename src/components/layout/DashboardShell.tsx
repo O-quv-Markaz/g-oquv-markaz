@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bell, FileSpreadsheet, Images, ReceiptText, NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
+import { Bell, FileSpreadsheet, Gamepad2, Images, ReceiptText, NotebookPen, Banknote, PieChart, Receipt, BarChart3, ScrollText, Megaphone, ClipboardList, BookOpen, CalendarCheck, LineChart, MoreHorizontal, CreditCard, HandCoins, Wallet, CalendarDays, ChevronDown, GraduationCap, Home, LogOut, Dumbbell, Presentation, QrCode, Search, Settings, Swords, Trophy, UserRound, Users, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
@@ -43,6 +43,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const timp = useTranslations("imp");
   const trcp = useTranslations("rcp");
   const tps = useTranslations("ps");
+  const tg = useTranslations("games");
   const tm = useTranslations("my");
   const tat = useTranslations("att");
   const tpay = useTranslations("pay.nav");
@@ -67,6 +68,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "announcements", label: tn("announcements"), Icon: Megaphone, href: "/announcements" },
         { key: "homework", label: thw("title"), Icon: NotebookPen, href: "/homework" },
         { key: "picture-story", label: tps("title"), Icon: Images, href: "/picture-story" },
+        { key: "games", label: tg("title"), Icon: Gamepad2, href: "/games" },
         { key: "learn", label: tn("learn"), Icon: GraduationCap, href: "/learn" },
         { key: "library", label: tn("library"), Icon: BookOpen, href: "/library" },
         { key: "progress", label: tn("progress"), Icon: LineChart, href: "/progress" },
@@ -86,6 +88,7 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
         { key: "courses", label: tn("courses"), Icon: GraduationCap, href: "/admin/courses" },
         { key: "materials", label: tn("materials"), Icon: BookOpen, href: "/admin/materials" },
         ...(user.role === "ADMIN" ? [{ key: "picture-story", label: tps("title"), Icon: Images, href: "/admin/picture-story" }] : []),
+        { key: "games", label: tg("title"), Icon: Gamepad2, href: "/admin/games" },
         { key: "attendance", label: ta("attendance"), Icon: CalendarCheck, href: "/admin/attendance" },
         { key: "payments", label: tpay("payments"), Icon: Wallet, href: "/admin/payments" },
         { key: "debtors", label: tpay("debtors"), Icon: HandCoins, href: "/admin/debtors" },
