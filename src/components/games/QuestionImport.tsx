@@ -12,7 +12,9 @@ import { Modal } from "@/components/ui/Modal";
 import { useRouter } from "@/i18n/navigation";
 
 /** "Import": pick a CSV, see how many rows are fine and which lines are wrong, then save the good ones. */
-export function QuestionImport() {
+export type ImportRunner = (csv: string, commit: boolean) => Promise<ImportReport>;
+/** `runner` = the offline app (the file is read and saved in the browser); without it the server action is used. */
+export function QuestionImport({ runner, onDone }: { runner?: ImportRunner; onDone?: () => void } = {}) {
   const t = useTranslations("games");
   const tf = t as unknown as (key: string, values?: Record<string, string | number>) => string;
   const router = useRouter();
@@ -32,11 +34,11 @@ export function QuestionImport() {
   }
   async function run(text: string, commit: boolean) {
     setBusy(true);
-    const r = await importQuestionsAction(text, commit);
+    const r = runner ? await runner(text, commit) : await importQuestionsAction(text, commit);
     setBusy(false);
     setReport(r);
     if (!r.ok) setError(tf(`import.err.${r.code}`, { cols: r.missing?.join(", ") ?? "" }));
-    else { setError(undefined); if (r.committed) { toast.success(t("import.done", { n: r.created })); router.refresh(); } }
+    else { setError(undefined); if (r.committed) { toast.success(t("import.done", { n: r.created })); if (onDone) onDone(); else router.refresh(); } }
   }
   function sample() {
     const url = URL.createObjectURL(new Blob(["\uFEFF", SAMPLE_CSV], { type: "text/csv;charset=utf-8" }));

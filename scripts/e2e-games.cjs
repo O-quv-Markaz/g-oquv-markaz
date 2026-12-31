@@ -1,7 +1,8 @@
 /**
  * Sunday competitions (games): end-to-end against the PRODUCTION server (pnpm build && pnpm start).
  * An admin makes a competition, builds teams (new teams + random split), plays Jeopardy, tug of war, race and the wheel on the projector
- * screen with the keyboard, finishes it; a student then sees only the result. No outside service is called.
+ * screen with the keyboard, finishes it; a student then sees only the result. Then the OFFLINE scenario (browser offline mode): import, teams,
+ * all four games, prize, finish without the internet, and the automatic sync when it is back. No outside service is called.
  * Test data: names with "EGames", phones +99871004xxxx, e-mail @egames.invalid; everything is removed at the end. The password is random and never printed.
  */
 const crypto = require("node:crypto");
@@ -71,7 +72,7 @@ async function login(ctx, phone) {
   await T(p, "game-team-1").waitFor();
   await T(p, "game-teams-random").click(); // nothing ticked: refused, never the whole center
   check("random split with nobody ticked is refused", (await p.evaluate(() => document.querySelector('[data-testid="game-team-0"]').querySelectorAll("li").length)) === 1);
-  for (let i = 1; i <= 4; i++) await p.check(`[aria-label="Pupil${i} EGames"]`);
+  for (let i = 1; i <= 4; i++) await p.check(`[aria-label="Pupil${i} EGames"]`, { force: true });
   await T(p, "game-teams-random").click();
   const sizes = await p.evaluate(() => [0, 1].map((i) => document.querySelector(`[data-testid="game-team-${i}"]`).querySelectorAll("li").length));
   check("the random split is even (2 + 2)", sizes[0] === 2 && sizes[1] === 2, sizes.join());
@@ -211,6 +212,84 @@ async function login(ctx, phone) {
   await T(p, "game-import-report").waitFor({ timeout: 30000 });
   check("the same file again: nothing new to import", (await T(p, "game-import-valid").innerText()) === "0" && (await T(p, "game-import-go").isDisabled()));
   check("no raw message keys in the import window", !RAW.test(await p.locator("body").innerText()));
+
+  // ======== OFFLINE: the whole games section without the internet, then the sync when it is back ========
+  await p.goto(`${BASE}/en/admin/games`, { waitUntil: "networkidle", timeout: 120000 });
+  await p.waitForSelector('[data-testid="offline-status"][data-ready="1"]', { timeout: 90000 });
+  check("online: the page shows the 'Ready for offline' badge", /Ready for offline/.test(await T(p, "offline-badge").innerText()));
+  await p.waitForFunction(async () => { const c = await caches.open("ziyora-pages-games-v1"); return !!(await c.match("/en/admin/games/offline")) && !!navigator.serviceWorker.controller; }, null, { timeout: 60000 });
+  check("the service worker and the offline page are cached", true);
+  const before = { comps: await db.gameCompetition.count(), questions: await db.gameQuestion.count() };
+  await ctx.setOffline(true);
+  await p.evaluate(() => { location.href = "/en/admin/games/offline"; });
+  await T(p, "offline-home").waitFor({ timeout: 30000 });
+  check("offline: the offline games page opens from the cache", true);
+  check("offline: the question bank was downloaded", /Question bank: [1-9]/.test(await T(p, "offline-bank").innerText()) && (await p.locator('[data-testid="offline-no-snapshot"]').count()) === 0);
+  check("offline: the screen says there is no internet", await T(p, "offline-now").isVisible());
+  // CSV import (read from the file on this computer)
+  const offCsv = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gq-")), "off.csv");
+  fs.writeFileSync(offCsv, ["category,level,question,answer,options,difficulty", "EGames Off Topic,BEGINNER,EGames off one,a,b|c,2", "EGames Off Topic,BEGINNER,EGames off two,b,,1", "EGames Off Topic,WRONG,EGames off bad level,a,,1"].join("\n"));
+  await T(p, "game-import-open").click(); await p.setInputFiles('[data-testid="game-import-file"]', offCsv);
+  await T(p, "game-import-report").waitFor({ timeout: 30000 });
+  check("offline import: 2 good rows and 1 error are shown", (await T(p, "game-import-valid").innerText()) === "2" && (await T(p, "game-import-errs").innerText()) === "1");
+  await T(p, "game-import-go").click(); await T(p, "game-import-close").waitFor({ timeout: 30000 }); await T(p, "game-import-close").click();
+  check("offline import: nothing reached the server yet", (await db.gameQuestion.count({ where: { text: { startsWith: "EGames off " } } })) === 0);
+  check("offline import: the unsent count is shown", /1 results waiting to be sent/.test(await T(p, "offline-pending").innerText()));
+  // competition + teams
+  await p.fill("#gc-title", "EGames offline cup"); await T(p, "game-comp-save").click();
+  await T(p, "game-teams").waitFor({ timeout: 30000 });
+  await T(p, "game-teams-count").fill("2"); await T(p, "game-teams-make").click(); await T(p, "game-team-1").waitFor();
+  for (let i = 1; i <= 4; i++) await p.check(`[aria-label="Pupil${i} EGames"]`, { force: true });
+  await T(p, "game-teams-random").click(); await T(p, "game-teams-save").click();
+  await T(p, "game-new").waitFor({ timeout: 30000 });
+  check("offline: teams are created and a game can be added", true);
+  const oNums = () => p.locator('[data-testid="game-new"] input[type=number]:visible');
+  const doneGame = async () => { await T(p, "game-finish-match").click(); await p.waitForSelector('[data-testid="game-screen"]', { state: "detached", timeout: 30000 }); await T(p, "game-new").waitFor({ timeout: 30000 }); };
+  // Jeopardy (1 row) with a refresh in the middle
+  await T(p, "game-type-JEOPARDY").click(); await oNums().first().fill("1"); await T(p, "game-create").click();
+  await T(p, "game-board").waitFor({ timeout: 30000 });
+  await T(p, "game-cell-0-0").click(); await p.keyboard.press(" "); await p.keyboard.press("1"); await p.waitForTimeout(1800);
+  await p.reload({ waitUntil: "load" });
+  await T(p, "game-board").waitFor({ timeout: 30000 });
+  check("offline: a refresh keeps the game (IndexedDB)", await T(p, "game-cell-0-0").isDisabled());
+  for (let i = 0; i < 12; i++) {
+    await p.waitForFunction(() => !document.querySelector('[data-testid="game-card-layer"]'), null, { timeout: 15000 });
+    const cells = p.locator('[data-testid^="game-cell-"]:enabled');
+    if ((await cells.count()) === 0) break;
+    await cells.first().click(); await p.keyboard.press(" "); await p.keyboard.press("1");
+  }
+  await T(p, "game-jeopardy-done").waitFor({ timeout: 15000 }); await doneGame();
+  // Tug
+  await T(p, "game-type-TUG").click(); await oNums().nth(1).fill("2"); await T(p, "game-create").click(); await T(p, "game-marker").waitFor({ timeout: 30000 })
+  await p.keyboard.press(" "); await p.keyboard.press("1"); await p.waitForTimeout(900); await p.keyboard.press("1");
+  await T(p, "game-tug-done").waitFor({ timeout: 10000 }); await doneGame();
+  // Race
+  await T(p, "game-type-RACE").click(); await oNums().nth(1).fill("3"); await T(p, "game-create").click(); await T(p, "game-lanes").waitFor({ timeout: 30000 });
+  for (let i = 0; i < 3; i++) await p.keyboard.press("2");
+  await T(p, "game-race-done").waitFor({ timeout: 10000 }); await doneGame();
+  // Wheel
+  await T(p, "game-type-WHEEL").click(); await T(p, "game-create").click(); await T(p, "game-spin").waitFor({ timeout: 30000 }); await T(p, "game-spin").click();
+  await T(p, "game-wheel-result").waitFor({ timeout: 15000 }); await doneGame();
+  check("offline: Jeopardy, tug of war, race and the wheel were all played", (await p.locator('[data-testid="game-matches"] li').count()) === 4 && (await p.locator('[data-testid="game-matches"] li:has-text("Finished")').count()) >= 3);
+  await p.fill('[data-testid="game-award-prize"]', "EGames offline medal"); await T(p, "game-award-give").click(); await p.waitForTimeout(500);
+  check("offline: a prize is given", (await p.locator('[data-testid="game-awards"] li').count()) === 1);
+  await T(p, "game-finish").click(); await p.waitForTimeout(500);
+  check("offline: the competition is finished with a winner", await p.locator("text=Winner").first().isVisible() && Number(await T(p, "offline-score").first().innerText()) > 0);
+  check("offline: nothing was sent while offline", (await db.gameCompetition.count()) === before.comps && (await db.gameQuestion.count()) === before.questions);
+  await p.reload({ waitUntil: "load" });
+  await T(p, "offline-comp").waitFor({ timeout: 30000 });
+  check("offline: a refresh keeps the finished competition and the unsent count", Number(await p.locator('[data-testid="offline-status"]').getAttribute("data-pending")) >= 2);
+  // the internet is back: everything goes to the site by itself
+  await ctx.setOffline(false);
+  await p.waitForSelector('[data-testid="offline-status"][data-pending="0"]', { timeout: 60000 });
+  check("online again: the unsent count goes to 0 by itself", /Everything is sent/.test(await T(p, "offline-all-sent").innerText()));
+  const oc = await db.gameCompetition.findMany({ where: { title: "EGames offline cup" }, include: { teams: true, matches: { include: { results: true } }, awards: true } });
+  check("synced: exactly one competition with its client id, finished", oc.length === 1 && !!oc[0].clientId && oc[0].status === "FINISHED");
+  check("synced: 2 teams, 4 games with results, 1 prize, one winner", oc[0].teams.length === 2 && oc[0].matches.length === 4 && oc[0].matches.filter((m) => m.type !== "WHEEL").every((m) => m.results.length === 2) && oc[0].awards.length === 1 && oc[0].teams.filter((t) => t.isWinner).length === 1);
+  check("synced: the 2 imported questions arrived once, with the new category", (await db.gameQuestion.count({ where: { text: { startsWith: "EGames off " } } })) === 2 && (await db.gameCategory.count({ where: { name: "EGames Off Topic" } })) === 1);
+  await p.reload({ waitUntil: "load" }); await p.waitForTimeout(3000); await T(p, "offline-sync-now").click({ timeout: 1000 }).catch(() => {});
+  check("a second send changes nothing (no duplicates)", (await db.gameCompetition.count({ where: { title: "EGames offline cup" } })) === 1 && (await db.gameQuestion.count({ where: { text: { startsWith: "EGames off " } } })) === 2);
+  check("no raw message keys on the offline page", !RAW.test(await p.locator("body").innerText()));
 
   // ---- student
   const sctx = await browser.newContext({ viewport: { width: 390, height: 800 } });

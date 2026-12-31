@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 import { selectCls, useGameToast } from "./shared";
 
 /** Adds a game (Jeopardy / tug of war / race / wheel) to a competition and opens its projector screen. */
-export function MatchCreator({ competitionId, teams, categories }: { competitionId: string; teams: { id: string; name: string }[]; categories: { id: string; name: string }[] }) {
+/** `onCreate` = the offline app (saves in the browser and opens its own screen); without it the server action is used. */
+export function MatchCreator({ competitionId, teams, categories, onCreate }: { competitionId: string; teams: { id: string; name: string }[]; categories: { id: string; name: string }[]; onCreate?: (cfg: unknown) => Promise<{ ok: boolean; code?: string; id?: string }> }) {
   const t = useTranslations("games");
   const tf = t as unknown as (key: string) => string;
   const router = useRouter();
@@ -35,11 +36,11 @@ export function MatchCreator({ competitionId, teams, categories }: { competition
     else if (type === "RACE") cfg = { type, teamIds: raceTeams, questions, finish, categoryIds: cats, timer };
     else cfg = { type, source, custom: custom.split("\n").map((s) => s.trim()).filter(Boolean), removeChosen };
     setBusy(true);
-    const r = await createMatchAction(competitionId, cfg);
+    const r = onCreate ? await onCreate(cfg) : await createMatchAction(competitionId, cfg);
     setBusy(false);
     if (!check(r)) return;
     toast.success(t("saved"));
-    if (r.ok && r.id) router.push(`/admin/games/${competitionId}/play/${r.id}`);
+    if (r.ok && r.id && !onCreate) router.push(`/admin/games/${competitionId}/play/${r.id}`);
   }
   const catPicker = (
     <div className="flex flex-wrap gap-2" data-testid="game-cats">

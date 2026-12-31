@@ -11,7 +11,7 @@ import { LEVELS } from "@/lib/game-core";
 import { selectCls, useGameToast } from "./shared";
 
 /** Create (no id) or edit a competition: name, date, description and the level its questions come from. */
-export function CompetitionForm({ id, initial, onDone }: { id?: string; initial?: { title: string; date: string; description: string; level: string }; onDone?: () => void }) {
+export function CompetitionForm({ id, initial, onDone, onCreate }: { id?: string; initial?: { title: string; date: string; description: string; level: string }; onDone?: () => void; onCreate?: (v: { title: string; date: string; description: string; level: string }) => Promise<{ ok: boolean; code?: string; id?: string }> }) {
   const t = useTranslations("games");
   const tf = t as unknown as (key: string) => string;
   const router = useRouter();
@@ -21,10 +21,11 @@ export function CompetitionForm({ id, initial, onDone }: { id?: string; initial?
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = id ? await updateCompetitionAction(id, v) : await createCompetitionAction(v);
+    const r = onCreate ? await onCreate(v) : id ? await updateCompetitionAction(id, v) : await createCompetitionAction(v);
     setBusy(false);
     if (!check(r)) return;
     toast.success(t("saved"));
+    if (onCreate) { onDone?.(); return; }
     if (!id && r.ok && r.id) router.push(`/admin/games/${r.id}`); else { router.refresh(); onDone?.(); }
   }
   return (

@@ -1472,6 +1472,8 @@ model GameQuestion {
   createdAt  DateTime     @default(now())
 
   @@index([categoryId, level])
+  /// id made on the device that created it offline: sending the same one twice never makes a second row
+  clientId String? @unique
 }
 
 model GameCompetition {
@@ -1493,6 +1495,8 @@ model GameCompetition {
   awards  GamePrizeAward[]
 
   @@index([status, date])
+  /// id made on the device that created it offline: sending the same one twice never makes a second row
+  clientId String? @unique
 }
 
 model GameTeam {
@@ -1511,6 +1515,8 @@ model GameTeam {
   members GameTeamMember[]
   results GameMatchResult[]
   awards  GamePrizeAward[]
+  /// id made on the device that created it offline: sending the same one twice never makes a second row
+  clientId String? @unique
 }
 
 model GameTeamMember {
@@ -1543,6 +1549,8 @@ model GameMatch {
   finishedAt    DateTime?
 
   results GameMatchResult[]
+  /// id made on the device that created it offline: sending the same one twice never makes a second row
+  clientId String? @unique
 }
 
 model GameMatchResult {
@@ -1574,4 +1582,6 @@ model GamePrizeAward {
   studentId     String?
   student       User?           @relation("GameAwardStudent", fields: [studentId], references: [id], onDelete: Cascade)
   createdAt     DateTime        @default(now())
+  /// id made on the device that created it offline: sending the same one twice never makes a second row
+  clientId String? @unique
 }

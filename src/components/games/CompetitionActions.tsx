@@ -29,15 +29,16 @@ export function CompetitionActions({ id, status, canFinish }: { id: string; stat
 }
 
 /** A prize for a team, or for one student of the competition. */
-export function AwardForm({ competitionId, prizes, teams, students }: { competitionId: string; prizes: string[]; teams: { id: string; name: string }[]; students: { id: string; name: string }[] }) {
+export function AwardForm({ competitionId, prizes, teams, students, onGive }: { competitionId: string; prizes: string[]; teams: { id: string; name: string }[]; students: { id: string; name: string }[]; onGive?: (prize: string, to: { teamId?: string; studentId?: string }) => Promise<{ ok: boolean; code?: string }> }) {
   const t = useTranslations("games");
   const router = useRouter();
   const check = useGameToast();
   const [prize, setPrize] = useState(prizes[0] ?? ""), [to, setTo] = useState(teams[0] ? `t:${teams[0].id}` : "");
   async function give() {
     const [kind, id] = to.split(":") as ["t" | "s", string];
-    const r = await awardPrizeAction(competitionId, prize, kind === "t" ? { teamId: id } : { studentId: id });
-    if (check(r)) { toast.success(t("saved")); router.refresh(); }
+    const to2 = kind === "t" ? { teamId: id } : { studentId: id };
+    const r = onGive ? await onGive(prize, to2) : await awardPrizeAction(competitionId, prize, to2);
+    if (check(r)) { toast.success(t("saved")); if (!onGive) router.refresh(); }
   }
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid="game-award">

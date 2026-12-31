@@ -6,7 +6,8 @@ import {
   splitRandom, type JeopardyState, type RaceState, type TugState,
 } from "./game-core";
 import type { MatchConfig } from "./game-schema";
-import { parseQuestions, questionKey, type ImportIssue, type ParsedImport } from "./game-import";
+import { buildMatchState, matchResults, planImport } from "./game-build";
+import { questionKey, type ImportIssue } from "./game-import";
 import { can } from "./permissions";
 import { splitSentences } from "./picture-core";
 
@@ -122,16 +123,11 @@ export type ImportReport =
  */
 export async function importQuestions(u: U, csv: string, commit: boolean): Promise<ImportReport> {
   if (!manage(u)) return { ok: false, code: "forbidden" };
-  const p: ParsedImport = parseQuestions(csv);
-  if (!p.ok) return p;
-  const levels = [...new Set(p.rows.map((r) => r.level))];
-  const have = new Set((await db.gameQuestion.findMany({ where: { level: { in: levels } }, select: { level: true, text: true } })).map((q) => questionKey(q.level, q.text)));
-  const duplicates = [...p.duplicates];
-  const fresh = p.rows.filter((r) => { if (have.has(questionKey(r.level, r.text))) { duplicates.push({ line: r.line, text: r.text.slice(0, 60) }); return false; } return true; });
+  const have = new Set((await db.gameQuestion.findMany({ select: { level: true, text: true } })).map((q) => questionKey(q.level, q.text)));
   const cats = new Map((await db.gameCategory.findMany({ select: { id: true, name: true } })).map((c) => [c.name.toLowerCase(), c.id]));
-  const newCategories: string[] = [];
-  for (const r of fresh) if (!cats.has(r.category.toLowerCase()) && !newCategories.some((n) => n.toLowerCase() === r.category.toLowerCase())) newCategories.push(r.category);
-  duplicates.sort((a, b) => a.line - b.line);
+  const p = planImport(csv, have, [...cats.keys()]);
+  if (!p.ok) return p;
+  const { fresh, duplicates, newCategories } = p;
   const report = { ok: true as const, total: p.total, valid: fresh.length, duplicates, errors: p.errors, newCategories };
   if (!commit || fresh.length === 0) return { ...report, committed: false, created: 0 };
   await db.$transaction(async (tx) => {
@@ -252,34 +248,15 @@ export async function createMatch(u: U, competitionId: string, cfg: MatchConfig)
   if (isErr(c)) return c;
   if (c.status === "FINISHED") return fail("locked");
   const teams = await db.gameTeam.findMany({ where: { competitionId }, orderBy: { order: "asc" }, select: { id: true, name: true, members: { select: { student: { select: { fullName: true } } } } } });
-  if (teams.length < 2) return fail("needTeams");
-  const teamIds = new Set(teams.map((t) => t.id));
   const bank = await db.gameQuestion.findMany({ where: { level: c.level }, select: { id: true, categoryId: true, level: true, points: true, difficulty: true } });
-  let state: unknown;
-  if (cfg.type === "JEOPARDY") {
-    const b = buildBoard(bank, { level: c.level, categoryIds: cfg.categoryIds, rows: cfg.rows, bonus: cfg.bonus });
-    if (!b.ok) return fail(b.code, b.missing ? JSON.stringify(b.missing) : undefined);
-    state = { board: b.board, scores: Object.fromEntries(teams.map((t) => [t.id, 0])) } satisfies JeopardyState;
-  } else if (cfg.type === "TUG") {
-    if (cfg.teamIds.some((id) => !teamIds.has(id)) || cfg.teamIds[0] === cfg.teamIds[1]) return fail("invalid");
-    const queue = pickQueue(bank, { level: c.level, categoryIds: cfg.categoryIds, count: cfg.questions }).map((q) => q.id);
-    if (queue.length === 0) return fail("notEnoughQuestions");
-    state = { tug: newTug(cfg.steps, Math.min(cfg.questions, queue.length)), queue, index: 0 };
-  } else if (cfg.type === "RACE") {
-    if (cfg.teamIds.some((id) => !teamIds.has(id)) || new Set(cfg.teamIds).size !== cfg.teamIds.length) return fail("invalid");
-    const queue = pickQueue(bank, { level: c.level, categoryIds: cfg.categoryIds, count: cfg.questions }).map((q) => q.id);
-    if (queue.length === 0) return fail("notEnoughQuestions");
-    state = { race: newRace(cfg.teamIds, cfg.finish), queue, index: 0 };
-  } else {
-    let items: string[] = [];
-    if (cfg.source === "TEAMS") items = teams.map((t) => t.name);
-    else if (cfg.source === "STUDENTS") items = teams.flatMap((t) => t.members.map((m) => m.student.fullName));
-    else if (cfg.source === "CATEGORIES") items = (await db.gameCategory.findMany({ orderBy: { order: "asc" }, select: { name: true } })).map((x) => x.name);
-    else if (cfg.source === "PRIZES") items = (await db.gamePrize.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true } })).map((x) => x.name);
-    else items = cfg.custom;
-    if (items.length < 2) return fail("invalid");
-    state = { items, history: [] as string[] };
-  }
+  const wheel = cfg.type === "WHEEL";
+  const built = buildMatchState(cfg, {
+    level: c.level, bank, teams: teams.map((t) => ({ id: t.id, name: t.name, members: t.members.map((m) => m.student.fullName) })),
+    categoryNames: wheel && cfg.source === "CATEGORIES" ? (await db.gameCategory.findMany({ orderBy: { order: "asc" }, select: { name: true } })).map((x) => x.name) : [],
+    prizeNames: wheel && cfg.source === "PRIZES" ? (await db.gamePrize.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true } })).map((x) => x.name) : [],
+  });
+  if (!built.ok) return fail(built.code, built.message);
+  const state = built.state;
   const order = await db.gameMatch.count({ where: { competitionId } });
   const m = await db.gameMatch.create({ data: { competitionId, type: cfg.type, config: JSON.stringify(cfg), state: JSON.stringify(state), order } });
   await db.gameCompetition.update({ where: { id: competitionId }, data: { status: "ACTIVE" } });
@@ -325,19 +302,7 @@ export async function finishMatch(u: U, matchId: string, state: unknown) {
   if (!m) return fail("notFound");
   if (!manage(u, m.competition.createdById)) return fail("forbidden");
   if (m.status === "FINISHED") return fail("locked");
-  const st = state as Record<string, unknown>;
-  let rows: { teamId: string; score: number; rank: number; isWinner: boolean }[] = [];
-  if (m.type === "JEOPARDY") {
-    const scores = (st.scores ?? {}) as Record<string, number>;
-    rows = rankTeams(Object.entries(scores).map(([id, score]) => ({ id, score: Number(score) || 0 }))).map((r) => ({ teamId: r.id, score: r.score, rank: r.rank, isWinner: r.isWinner }));
-  } else if (m.type === "TUG") {
-    const cfg = parse<{ teamIds: string[] }>(m.config, { teamIds: [] });
-    const w = (st.tug as TugState | undefined)?.winner ?? null;
-    const [a, b] = cfg.teamIds as [string, string];
-    rows = [{ teamId: a, score: w === "A" ? 100 : w === null ? 50 : 0, rank: w === "A" || w === null ? 1 : 2, isWinner: w === "A" }, { teamId: b, score: w === "B" ? 100 : w === null ? 50 : 0, rank: w === "B" || w === null ? 1 : 2, isWinner: w === "B" }];
-  } else if (m.type === "RACE") {
-    rows = raceStandings(st.race as RaceState).map((r) => ({ teamId: r.id, score: placePoints(r.rank), rank: r.rank, isWinner: r.rank === 1 }));
-  }
+  const rows = matchResults(m.type, parse<{ teamIds?: string[] }>(m.config, {}), state);
   await db.$transaction(async (tx) => {
     await tx.gameMatchResult.deleteMany({ where: { matchId } });
     if (rows.length) await tx.gameMatchResult.createMany({ data: rows.map((r) => ({ matchId, ...r })) });

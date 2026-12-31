@@ -20,7 +20,8 @@ interface Team { name: string; color: string; startScore: number; sourceGroupId:
  * Teams of a competition. A: from existing groups (group name = team name, its students come along). B: new teams (count, pick students from any
  * group, random split, names editable). One student is in one team only: the screen refuses a second team and the server checks again.
  */
-export function TeamBuilder({ competitionId, groups, students, initial, locked }: { competitionId: string; groups: Group[]; students: Student[]; initial: Team[]; locked: boolean }) {
+/** `onSave` = the offline app (saves in the browser); without it the server action is used. */
+export function TeamBuilder({ competitionId, groups, students, initial, locked, onSave }: { competitionId: string; groups: Group[]; students: Student[]; initial: Team[]; locked: boolean; onSave?: (teams: Team[]) => Promise<{ ok: boolean; code?: string }> }) {
   const t = useTranslations("games");
   const router = useRouter();
   const check = useGameToast();
@@ -62,9 +63,9 @@ export function TeamBuilder({ competitionId, groups, students, initial, locked }
     const bad = checkTeams(teams);
     if (bad) { toast.error(t(`err.${bad}` as never)); return; }
     setBusy(true);
-    const r = await saveTeamsAction(competitionId, teams);
+    const r = onSave ? await onSave(teams) : await saveTeamsAction(competitionId, teams);
     setBusy(false);
-    if (check(r)) { toast.success(t("saved")); router.refresh(); }
+    if (check(r)) { toast.success(t("saved")); if (!onSave) router.refresh(); }
   }
 
   if (locked) return <p className="text-sm text-muted">{t("teams.locked")}</p>;

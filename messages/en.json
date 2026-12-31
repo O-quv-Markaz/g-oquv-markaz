@@ -4698,6 +4698,26 @@
         "tooLong": "a value is too long",
         "columns": "more cells than header columns"
       }
+    },
+    "offline": {
+      "title": "Offline games",
+      "subtitle": "Play without internet: everything is stored in this browser and sent to the site automatically when the internet is back.",
+      "open": "Offline mode",
+      "ready": "Ready for offline",
+      "preparing": "Downloading for offline…",
+      "offlineNow": "No internet — games run offline",
+      "pending": "{n} results waiting to be sent",
+      "syncNow": "Send now",
+      "allSent": "Everything is sent",
+      "willRetry": "Could not send, will retry shortly",
+      "needLogin": "Session expired — sign in again to send",
+      "rejected": "{n} records were not accepted by the site (kept in the browser)",
+      "retry": "Retry",
+      "notFound": "This competition was not found in this browser.",
+      "synced": "sent",
+      "notSynced": "not sent",
+      "noSnapshot": "Offline data is not downloaded yet. Open the Games section while online first.",
+      "bank": "Question bank: {n} questions"
     }
   }
 }

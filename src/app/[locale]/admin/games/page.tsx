@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmptyState, PageHeader } from "@/components/admin/common";
 import { requireCan } from "@/components/admin/guard";
 import { CompetitionForm } from "@/components/games/CompetitionForm";
+import { OfflineStatus } from "@/components/games/OfflineStatus";
 import { Link } from "@/i18n/navigation";
 import { listCompetitions } from "@/lib/game-db";
 import { requireUser } from "@/lib/session";
@@ -22,6 +23,11 @@ export default async function GamesPage({ params }: { params: Promise<{ locale: 
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
       <div className="flex flex-wrap gap-2">
         {links.map(([href, Icon, label]) => <Link key={href} href={`/admin/games/${href}` as never} className="inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2 font-semibold shadow-soft hover:shadow-lift" data-testid={`game-link-${href}`}><Icon className="h-4 w-4 text-primary" aria-hidden />{label}</Link>)}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <OfflineStatus locale={locale} prepare />
+        {/* a plain link on purpose: a full page load, so the service worker can answer it without the internet */}
+        <a href={`/${locale}/admin/games/offline`} className="inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2 font-semibold shadow-soft hover:shadow-lift" data-testid="game-link-offline">{t("offline.open")}</a>
       </div>
       <section className="card p-5"><h2 className="mb-3 font-display text-lg font-bold">{t("comp.new")}</h2><CompetitionForm /></section>
       {rows.length === 0 ? <EmptyState title={t("comp.emptyTitle")} text={t("comp.emptyText")} /> : (

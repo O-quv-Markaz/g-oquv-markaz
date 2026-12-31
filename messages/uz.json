@@ -4698,6 +4698,26 @@
         "tooLong": "qiymat juda uzun",
         "columns": "ustunlar sarlavhadagidan koʻp"
       }
+    },
+    "offline": {
+      "title": "Offline oʻyinlar",
+      "subtitle": "Internet boʻlmasa ham oʻyin oʻynang: hammasi shu brauzerda saqlanadi va internet qaytganda saytga avtomatik yuboriladi.",
+      "open": "Offline rejim",
+      "ready": "Offlinega tayyor",
+      "preparing": "Offline uchun yuklanmoqda…",
+      "offlineNow": "Internet yoʻq — oʻyinlar offline ishlayapti",
+      "pending": "{n} ta natija yuborilishni kutmoqda",
+      "syncNow": "Hozir yuborish",
+      "allSent": "Hammasi yuborilgan",
+      "willRetry": "Yuborib boʻlmadi, birozdan soʻng qayta uriniladi",
+      "needLogin": "Sessiya tugagan — yuborish uchun qayta kiring",
+      "rejected": "{n} ta yozuv saytga qabul qilinmadi (brauzerda saqlangan)",
+      "retry": "Qayta urinish",
+      "notFound": "Bu musobaqa bu brauzerda topilmadi.",
+      "synced": "yuborilgan",
+      "notSynced": "yuborilmagan",
+      "noSnapshot": "Offline maʻlumotlar hali yuklanmagan. Avval internetda «Oʻyinlar» boʻlimini oching.",
+      "bank": "Savollar banki: {n} ta savol"
     }
   }
 }
